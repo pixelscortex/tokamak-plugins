@@ -1,0 +1,66 @@
+plugins/ai/src/server/choices.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 1,3,24,32-33,39
+plugins/ai/src/client/lib/turn.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 20
+plugins/ai/src/server/folder-access.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 2-7,9-12,14-17
+  s_9cb896dbf82e94::t_0820c4e3ddb51b 1,8,13
+plugins/chat/DESIGN.md
+  s_9cb896dbf82e94::t_44cb73a98b4eba 11-15
+plugins/ai/src/client/ui/agent-row.tsx
+  s_9cb896dbf82e94::t_44cb73a98b4eba 88,97,102,110,112
+plugins/chat/src/server/folders/folders.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 8-26,29-31,43-46
+  s_9cb896dbf82e94::t_d6b23f4fceee94 6
+plugins/ai/src/client/lib/turn-controls.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 2,17,21,25
+tests/server/fixtures/member-folder-probe/package.json
+  s_9cb896dbf82e94::t_0f4e2d4594c2a6 1-5
+plugins/ai/DESIGN.md
+  s_9cb896dbf82e94::t_44cb73a98b4eba 11-15
+tests/server/fixtures/member-folder-probe/src/server/folders.ts
+  s_9cb896dbf82e94::t_0f4e2d4594c2a6 1-28
+plugins/chat/src/server/api.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 18
+tests/server/ai-turns-driver.mjs
+  s_9cb896dbf82e94::t_d6b23f4fceee94 9,31,789,841,927,944-946,948
+  s_9cb896dbf82e94::t_0f4e2d4594c2a6 22-24,30,764-770,788,882-926,928-943,947,949-989
+  s_9cb896dbf82e94::t_baed574b433bbd 990
+plugins/ai/src/server/run.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 146-147
+tests/server/ai-threads-driver.mjs
+  s_9cb896dbf82e94::t_0f4e2d4594c2a6 294,321,325
+tests/server/fixtures/member-folder-probe/src/server/schema.ts
+  s_9cb896dbf82e94::t_0f4e2d4594c2a6 1-14
+plugins/chat/README.md
+  s_9cb896dbf82e94::t_e1fed8fc683020 26-30
+  s_9cb896dbf82e94::t_44cb73a98b4eba 50-51
+plugins/chat/src/contracts.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 31-49
+tests/server/fixtures/member-folder-probe/plugin.ts
+  s_9cb896dbf82e94::t_0f4e2d4594c2a6 1-4
+plugins/ai/src/server/turns.ts
+  s_9cb896dbf82e94::t_44cb73a98b4eba 18-19,47-52,117-118,232-233,243-244,249,257-260,273,289,298
+plugins/ai/src/server/_generated/api.ts
+  s_9cb896dbf82e94::t_a5351266af856c 33,79
+plugins/ai/tests/agent-row.test.tsx
+  s_9cb896dbf82e94::t_faa41e6731c3b0 34,84,141,181,185,194-203
+plugins/chat/src/server/_generated/api.ts
+  s_9cb896dbf82e94::t_28c8c20f89c4a3 5,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fab22d4f377ab01a5999c2fe60e9aa435ad34d80",
+  "prompts": {},
+  "sessions": {
+    "s_9cb896dbf82e94": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a223ae-75a4-7b71-a2ed-32cee6e6b886",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

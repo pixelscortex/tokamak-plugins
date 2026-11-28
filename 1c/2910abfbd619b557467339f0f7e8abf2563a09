@@ -1,0 +1,72 @@
+plugins/code-sync/src/server/schema.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-28
+plugins/code-sync/src/client/tsconfig.json
+  s_c2a55d9ef10835::t_3b33b1f0483ddc 3-9
+plugins/code-sync/src/server/hooks.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-37
+scripts/suites.ts
+  s_4a7838fee736d0::t_bda6ed6d93c70d 17
+plugins/code-sync/src/client/api.tsx
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-2
+README.md
+  s_4a7838fee736d0::t_bda6ed6d93c70d 95
+plugins/code-sync/src/server/tsconfig.json
+  s_4a7838fee736d0::t_9e1d2ebe311115 3-10
+plugins/code-sync/src/local/git.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-40
+plugins/code-sync/src/local/base.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-50
+plugins/code-sync/src/server/copies.ts
+  s_4a7838fee736d0::t_bda6ed6d93c70d 1-5,9-28,30-49
+  s_4a7838fee736d0::t_5c8a995f1cf521 6-8,29
+tests/server/code-sync-driver.mjs
+  s_4a7838fee736d0::t_bda6ed6d93c70d 1-251
+  s_c2a55d9ef10835::t_1679839de60129 252-259
+plugins/code-sync/src/server/_functions.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-18
+plugins/code-sync/src/server/bases.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-30
+plugins/code-sync/src/server/folders.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 1-10
+plugins/code-sync/src/server/base.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 5-8,15-23,28-30
+  s_c2a55d9ef10835::t_290b02a7978037 1-4,9-14,24-27,31-36
+plugins/code-sync/src/local/copies.ts
+  s_4a7838fee736d0::t_bda6ed6d93c70d 1-136
+plugins/code-sync/src/client/_generated/components.d.ts
+  s_4a7838fee736d0::t_5c8a995f1cf521 1-4
+plugins/code-sync/plugin.ts
+  s_4a7838fee736d0::t_9e1d2ebe311115 3-10
+plugins/code-sync/DESIGN.md
+  s_4a7838fee736d0::t_bda6ed6d93c70d 1-4,8-25,29-33
+plugins/code-sync/src/server/_generated/api.ts
+  s_4a7838fee736d0::t_87a1d91bb72cb1 1-24
+plugins/code-sync/src/server/_generated/internal.ts
+  s_4a7838fee736d0::t_776d2e5077cbb7 1-4
+plugins/code-sync/src/server/thread-deleted.ts
+  s_c2a55d9ef10835::t_da9e25b38e3383 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c2910abfbd619b557467339f0f7e8abf2563a09",
+  "prompts": {},
+  "sessions": {
+    "s_4a7838fee736d0": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a223e1-47e6-7db2-8cc9-33116a54ecf1",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    },
+    "s_c2a55d9ef10835": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "095a19fd-9d69-4e16-a614-a6f986357db2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

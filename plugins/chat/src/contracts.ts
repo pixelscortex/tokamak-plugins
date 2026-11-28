@@ -6,6 +6,8 @@ export interface DeletedServerThread {
 }
 
 export interface ThreadDeletedServer {
+  /** Distinguishes multiple cleanup providers from the same plugin. */
+  readonly id?: string;
   after(thread: DeletedServerThread): Promise<void>;
 }
 
@@ -17,6 +19,8 @@ export interface DeletedThread {
 }
 
 export interface ThreadDeletedLocal {
+  /** Distinguishes multiple cleanup providers from the same plugin. */
+  readonly id?: string;
   after(thread: DeletedThread): Promise<void>;
 }
 

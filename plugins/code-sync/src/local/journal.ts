@@ -3,15 +3,27 @@ import type { CallerActionContext, Id } from "@tokamak/sdk";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
+import type { Decision, Reason, Side } from "./merge-rule";
 
 export type Pending = { threadId: Id<"threads">; turnId: string; folder: string; startVersion: number };
 export type Position = { threadId: Id<"threads">; root: string; version: number; commit: string };
 
 export type Version = Pick<Position, "version" | "commit">;
+export type SetAside = { number: number; ref: string; commit: string; paths: { path: string; reason: Reason }[] };
+export type PlannedPath = {
+  path: string;
+  decision: Exclude<Decision, { kind: "needsMerge" }>["kind"] | "blocked";
+  /** The original and expected final entries. Undefined means absent. */
+  expected?: Side;
+  final?: Side;
+};
+export type UpdatePlan = { paths: PlannedPath[]; setAside?: SetAside };
+
 export type Update = Pick<Position, "threadId" | "root"> & {
   from: Version;
   to: Version & { head?: string; branch?: string };
   startedAt: number;
+  plan?: UpdatePlan;
 };
 
 export function key(...parts: string[]) {

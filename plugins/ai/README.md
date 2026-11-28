@@ -185,8 +185,8 @@ never sent to windows. A queued row has no reply until it starts.
 
 ### The `turnHooks` contract
 
-Plugins use `provide(ai.turnHooks, { before, after })` with either or both
-members. On the QuickJS Runner, each receives plain data in the provider's
+Plugins use `provide(ai.turnHooks, { before, note, after })` with any of
+these members. On the QuickJS Runner, each receives plain data in the provider's
 process: `threadId`, `turnId`, and `folder`. Use
 `action({ on: "caller", handler: (ctx, turn: ai.TurnInfo) => … })`. The
 SDK supplies `turn.signal` in the provider on QuickJS; Bun passes the live
@@ -194,6 +194,10 @@ signal. Use `turnId` to find anything saved for the turn.
 
 - A `before` failure or timeout ends the turn with a reason and skips the agent
   and all `after` hooks.
+- Once all before hooks succeed, `note` hooks can return text. AI appends it
+  to the prompt before budgeting agent history. Notes do not change the chat
+  message. Failed notes and notes past their shared 60-second deadline are
+  skipped with a local notice; the agent still starts.
 - After the agent ends, `after` hooks run together before the thread is freed.
   Errors or timeouts appear as a local notice and leave the outcome in place.
 - Each before hook has 60 seconds; all after hooks share one 60-second

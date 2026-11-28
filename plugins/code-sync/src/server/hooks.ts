@@ -64,13 +64,30 @@ export const baseHooks = provide(turnHooks, {
       }
     },
   }),
+  note: action({
+    on: "caller",
+    handler: async (ctx, { threadId, turnId }: TurnInfo) => {
+      const rows = await ctx.runMutation(api["set-asides"].carry, { threadId, turnId });
+      if (!rows.length) return;
+      return [
+        "Newer code arrived while this member had hand edits. The folder now holds the newer code for these files; the member's version was set aside:",
+        ...rows.flatMap(({ ref, paths }) => paths.map(({ path }) =>
+          `- ${JSON.stringify(path)}: inspect ${JSON.stringify(ref + ":" + path)} with git show. If that path is absent there, the member deleted it.`)),
+        "Combine the member's change with the newer code in these files.",
+      ].join("\n");
+    },
+  }),
   after: action({
     on: "caller",
     handler: async (ctx, turn: TurnInfo) => {
       try {
-        await publishAfter(ctx, turn);
-      } catch (cause) {
-        throw publishNotice(cause);
+        await ctx.runMutation(api["set-asides"].finishNote, { threadId: turn.threadId, turnId: turn.turnId });
+      } finally {
+        try {
+          await publishAfter(ctx, turn);
+        } catch (cause) {
+          throw publishNotice(cause);
+        }
       }
     },
   }),

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { api as code } from "plugin:code/server";
 import { api as chat } from "plugin:chat/server";
+import { refKey } from "../refs";
 import { api } from "../server/_generated/api";
 import { git, isAncestor } from "./git";
 import { dropPending, dropPosition, listPending, readPending, readPosition, recordPosition, type Pending } from "./journal";
@@ -17,12 +18,6 @@ class PublishNotice extends Error {}
 
 export function publishNotice(cause: unknown) {
   return cause instanceof PublishNotice ? cause : new Error(NOT_PUBLISHED);
-}
-
-function refKey(id: string) {
-  const key = id.slice(id.lastIndexOf(":") + 1);
-  if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error("Invalid thread or turn ID.");
-  return key;
 }
 
 export function versionRefs(threadId: string) {

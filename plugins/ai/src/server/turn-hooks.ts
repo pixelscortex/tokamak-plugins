@@ -32,13 +32,15 @@ export function hooksFor(ctx: CallerActionContext, turn: Omit<TurnInfo, "signal"
     return notices.size ? [...notices].join("\n") : undefined;
   }
 
-  async function withinDeadline<T>(operation: () => T | Promise<T>, timeout: () => string): Promise<T> {
+  async function withinDeadline<T>(
+    operation: () => T | Promise<T>, timeout: () => string, onTimeout = cancel,
+  ): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
         new Promise<never>((_, reject) => {
           interrupt = (reason) => reject(new Error(reason));
-          timer = setTimeout(() => cancel(timeout()), HOOK_DEADLINE_MS);
+          timer = setTimeout(() => onTimeout(timeout()), HOOK_DEADLINE_MS);
         }),
         Promise.resolve().then(operation),
       ]);
@@ -78,6 +80,35 @@ export function hooksFor(ctx: CallerActionContext, turn: Omit<TurnInfo, "signal"
       } finally {
         beforeCalls = undefined;
       }
+    },
+    async notes(): Promise<string[]> {
+      const notes: string[] = [];
+      const calls = (beforeCalls = new AbortController());
+      const timeout = () => "A turn note hook timed out.";
+      try {
+        // Notes share a deadline, separate from the before and after phases.
+        await withinDeadline(async () => {
+          const hooks = await lookup(calls.signal);
+          if (calls.signal.aborted) return;
+          await Promise.all(hooks.map(async (hook, index) => {
+            if (!hook.note) return;
+            try {
+              const note = await hook.note(input);
+              if (!calls.signal.aborted && typeof note === "string" && note.trim()) notes[index] = note;
+            } catch (cause) {
+              if (!calls.signal.aborted) notices.add(errorText(cause));
+            }
+          }));
+        }, timeout, (reason) => {
+          interrupt?.(reason);
+          calls.abort();
+        });
+      } catch (cause) {
+        if (!stopped && !input.signal.aborted) notices.add(errorText(cause));
+      } finally {
+        beforeCalls = undefined;
+      }
+      return notes.filter((note) => note !== undefined);
     },
     async after(): Promise<string | undefined> {
       if (input.signal.aborted) return notice();

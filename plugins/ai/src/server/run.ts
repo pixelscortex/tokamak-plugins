@@ -200,10 +200,13 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
   try {
     let ending: Pick<ArgsOf<typeof api.turns.finish>, "state" | "error" | "sessionId">;
     const beforeError = lost ?? launchError ?? setupError ?? (await hooks.before());
+    const notes = lost === undefined && beforeError === undefined && !hooks.stoppedBefore && control.active
+      ? await hooks.notes()
+      : [];
     const lostBefore = lost;
     if (lostBefore !== undefined) {
       ending = { state: "interrupted", error: lostBefore };
-    } else if (hooks.stoppedBefore) {
+    } else if (hooks.stoppedBefore || (!control.active && beforeError === undefined)) {
       ending = { state: "stopped" };
     } else if (beforeError !== undefined) {
       ending = { state: "failed", error: beforeError };
@@ -213,7 +216,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
         void writer.broke.then(() => control.forceStop()).catch(() => {});
         const input = {
           folder,
-          prompt,
+          prompt: [prompt, ...notes].join("\n\n"),
           ...settings,
           history,
           ...(launchSettings && { launchSettings }),
@@ -226,6 +229,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
           reports,
           questions,
           control,
+          notes.length > 0,
         );
         ending = result
           ? {

@@ -7,7 +7,7 @@ import { api as chat } from "plugin:chat/server";
 import { api } from "../server/_generated/api";
 import { applyUpdate, type Difference } from "./apply-update";
 import { folderPath } from "./git";
-import { directory, key, readPosition, readUpdate, recordPosition, recordUpdate, type Version } from "./journal";
+import { directory, key, readPosition, readUpdate, recordPosition, recordUpdate, type SetAside, type Version } from "./journal";
 import { recoverPending, turnVersionRef, versionRefs } from "./publish";
 import { pauseCatchUp } from "./test-pause";
 import { transport } from "./transport";
@@ -15,7 +15,7 @@ import { checkedGit } from "./version-tree";
 
 export const NOT_CAUGHT_UP = "Couldn't bring this folder to the newest code version.";
 type Signal = CallerActionContext["signal"];
-type Result = { version: number; from?: number; differs: Difference[]; skipped?: { path: string; size: number }[] }
+type Result = { version: number; from?: number; differs: Difference[]; setAside?: Omit<SetAside, "commit">; skipped?: { path: string; size: number }[] }
   | { skipped: "TurnRunning" };
 const catchingUp = new Map<string, Promise<Result>>();
 
@@ -58,8 +58,13 @@ async function catchUpFolder(
   const run = checkedGit(ctx, root, signal);
   const interrupted = await readUpdate(ctx, threadId);
   const differs = new Map<string, Difference>();
-  const collect = (paths: Difference[]) => {
-    for (const difference of paths) differs.set(difference.path, difference);
+  let setAside: Omit<SetAside, "commit"> | undefined;
+  const collect = (result: Awaited<ReturnType<typeof applyUpdate>>) => {
+    for (const difference of result.differs) differs.set(difference.path, difference);
+    if (result.setAside) {
+      const { number, ref, paths } = result.setAside;
+      setAside = { number, ref, paths };
+    }
   };
   if (interrupted) {
     if (interrupted.root !== root || interrupted.threadId !== threadId)
@@ -84,6 +89,7 @@ async function catchUpFolder(
     if (copy && reached > copy.version) await ctx.runMutation(api.copies.reached, { threadId, version: reached });
     return {
       version: reached, from: interrupted?.from.version ?? version, differs: [...differs.values()],
+      ...(setAside && { setAside }),
       skipped: Array.from(skipped, ([path, size]) => ({ path, size })),
     };
   };

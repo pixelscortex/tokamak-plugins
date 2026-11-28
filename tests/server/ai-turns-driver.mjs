@@ -988,6 +988,30 @@ async function memberWithSuppliedFolder() {
   assert.equal((await sent.run).state, "done");
 
   await memberTurnControls({ owner, member, outsider, threadId, ownerFolder, folder, device, user });
+  await noteHooks(owner);
+}
+
+async function noteHooks(owner) {
+  for (const outcome of ["provided", "throws"]) {
+    const folder = await h.folder("note-probe-" + outcome);
+    await h.gate(folder, "go");
+    const typed = "The original chat message";
+    const { threadId, messageId } = await owner.mutation(chat.threads.start, {
+      text: typed, folder: { kind: "chosen", path: folder },
+    });
+    const result = await owner.action(ai.run.turn, { threadId, messageId, folder, agentId: AGENT.id, model: "echo" });
+    assert.equal(result.state, "done", JSON.stringify(result));
+    const [turn] = await owner.query(ai.turns.list, { threadId });
+    const messages = await owner.query(chat.messages.list, { threadId });
+    assert.equal(messages.find((message) => message._id === messageId).parts[0].text, typed);
+    const reply = messages.find((message) => message._id === turn.replyId);
+    assert.equal(reply.parts[0].text, "Reading your message. You wrote: " + typed +
+      (outcome === "provided" ? "\n\nnote from the provider" : ""));
+    if (outcome === "throws") assert.match(result.hookNotice, /The test note threw/);
+    else assert.equal(result.hookNotice, undefined);
+    assert.equal(await readFile(join(folder, "after-" + turn._id.split(":").at(-1)), "utf8"), turn._id);
+  }
+  console.log("ai turns: notes run after before hooks, reach only the agent prompt, and throwing notes leave the turn and after hooks running");
 }
 
 async function memberTurnControls({ owner, member, outsider, threadId, ownerFolder, folder, device, user }) {

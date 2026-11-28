@@ -1,0 +1,80 @@
+plugins/ai/src/server/run.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 43,189,248,292,300-322
+  s_e6e4994d35bf0d::t_b6a42d9067144e 323-324
+tests/server/fixtures/member-folder-probe/plugin.ts
+  s_e6e4994d35bf0d::t_598f179bb0860d 4
+plugins/ai/tests/agent-row.test.tsx
+  s_e6e4994d35bf0d::t_4491f6df42fe63 40,42,50,61,68-69,151-152,200,203,205-206,208-209,241,254-255,258-264,266-268,270-276,278-279
+  s_e6e4994d35bf0d::t_cc85c70414511e 252-253,277
+plugins/ai/src/client/lib/turn-controls.ts
+  s_e6e4994d35bf0d::t_9e7067eb5127bf 28-33
+  s_e6e4994d35bf0d::t_4bb0a32f5807b9 8,11-27,34-37,40,49,53,57-61,65,76,80-96,98-101
+plugins/chat/src/server/api.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 14
+tests/fake-agent/replays/stop-gated.jsonl
+  s_e6e4994d35bf0d::t_598f179bb0860d 1-7
+tests/server/fixtures/member-folder-probe/src/server/hooks.ts
+  s_e6e4994d35bf0d::t_598f179bb0860d 1-10,12-13
+  s_e6e4994d35bf0d::t_4491f6df42fe63 11
+plugins/ai/src/server/turns.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 16,25-27,68,70,116-117,121-123,133-134,215,223-226,360,367,407-441,452,457-464,683-695,700-714,750-752
+  s_e6e4994d35bf0d::t_f905d908edbb6a 69
+tests/server/ai-turns-driver.mjs
+  s_e6e4994d35bf0d::t_4491f6df42fe63 1086
+  s_e6e4994d35bf0d::t_598f179bb0860d 31,686-688,790-792,813-822,910-911,925,928-930,942,989-1028,1030-1085,1087-1113
+  s_e6e4994d35bf0d::t_22231e1f8d61aa 1029
+plugins/ai/src/client/ui/agent-row.tsx
+  s_e6e4994d35bf0d::t_9e7067eb5127bf 50
+  s_e6e4994d35bf0d::t_4491f6df42fe63 1,57
+  s_e6e4994d35bf0d::t_934b11204afc64 6,29,54-56,58-59,62-63,66,71,73,85,87-93,102,118,125
+plugins/ai/src/client/ui/queued-message.tsx
+  s_e6e4994d35bf0d::t_4491f6df42fe63 93
+  s_e6e4994d35bf0d::t_617f79b73351f0 1-92,94-108
+plugins/chat/src/server/messages/messages.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 83-95
+plugins/chat/DESIGN.md
+  s_e6e4994d35bf0d::t_1f774b8a522638 26-27,39,42,56-61,78,92-93
+plugins/ai/src/client/api.tsx
+  s_e6e4994d35bf0d::t_9e7067eb5127bf 55-59
+  s_e6e4994d35bf0d::t_ecaffbb246346c 12,50-54,60-61
+plugins/ai/src/server/schema.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 153
+tests/e2e/browser/ai.spec.ts
+  s_e6e4994d35bf0d::t_598f179bb0860d 231-238,269,273,290
+plugins/chat/src/server/replies/replies.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 64
+plugins/ai/src/shared/turn-timing.ts
+  s_e6e4994d35bf0d::t_cb791257f5920f 2-3
+plugins/chat/src/client/ui/message.tsx
+  s_e6e4994d35bf0d::t_cb791257f5920f 24,29
+plugins/ai/DESIGN.md
+  s_e6e4994d35bf0d::t_1f774b8a522638 16-34,56-59,137,139-141,178-181,208
+plugins/ai/src/client/_generated/components.d.ts
+  s_e6e4994d35bf0d::t_eaa1f7911e6004 61,71-92,94,100,104-105,107,123-124,128-133,137-149,151-152,166-167,169-172,176-189,192-193
+plugins/ai/src/client/lib/queue.ts
+  s_e6e4994d35bf0d::t_1e67f34faa3bb8 4,80
+plugins/ai/src/client/lib/turn.ts
+  s_e6e4994d35bf0d::t_d5cc774689c22e 3,26
+plugins/ai/src/client/ui/turn-controls.tsx
+  s_e6e4994d35bf0d::t_dc49e7350a4d0c 1,3,5-8,16-33,35,54-74,79,81-85
+plugins/ai/src/server/_generated/api.ts
+  s_e6e4994d35bf0d::t_9b1a7a7b8a2967 34-35,43,54,56,85-86,94,105,107
+plugins/chat/src/server/_generated/plugin.ts
+  s_e6e4994d35bf0d::t_5ee06a5d4b68d1 8,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1bebfff26c0b789138e7661988ee3760a6f5ecc1",
+  "prompts": {},
+  "sessions": {
+    "s_e6e4994d35bf0d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a223e2-d266-7513-891f-90c1e9d73ae3",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

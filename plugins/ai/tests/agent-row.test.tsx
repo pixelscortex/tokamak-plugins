@@ -31,6 +31,7 @@ let stored: JsonValue = null;
 let scoped: typeof installed | undefined;
 let requestedScope: JsonValue;
 let creator: JsonValue = { id: "local", name: "Sam" };
+let canRun = true;
 let asked = 0;
 let hasMachine = true;
 let active: JsonValue = null;
@@ -80,6 +81,7 @@ const chip = (value = ".+") => new RegExp(`^Agent: ?${value}$`);
 function answer(name: string): JsonValue {
   if (name === "ai/choices:get") return stored;
   if (name === "ai/choices:creator") return creator;
+  if (name === "ai/turns:canRun") return canRun;
   if (name === "ai/turns:ready") return queued;
   if (name === "ai/turns:questions") return [];
   if (name === "ai/turns:active") return active;
@@ -136,6 +138,7 @@ afterEach(() => {
   scoped = undefined;
   requestedScope = null;
   creator = { id: "local", name: "Sam" };
+  canRun = true;
   asked = 0;
   hasMachine = true;
   active = null;
@@ -175,16 +178,27 @@ test("a thread whose agent plugin was removed keeps that agent, says it isn't in
   expect(isHeld(composer("t2"))).toBe(false);
 });
 
-test("in someone else's thread the row names the creator and hides the agent pickers", async () => {
+test("without a folder the row names the creator and hides the agent picker", async () => {
   installed = [{ id: "solo", name: "Solo", info: ready }];
   stored = { agent: { id: "gone", name: "Gone" }, model: "opus", access: "ask" };
   creator = { id: "morgan", name: "Morgan" };
+  canRun = false;
   mount("t1");
   const status = await screen.findByRole("status");
   expect(status.textContent).toBe("Only Morgan can run the agent here");
   expect(screen.queryByRole("button")).toBeNull();
   // The creator's missing agent does not hold another member's text.
   expect(isHeld(composer("t1"))).toBe(false);
+});
+
+test("a member with a folder sees the normal agent picker and can intercept drafts", async () => {
+  installed = [{ id: "solo", name: "Solo", info: ready }];
+  creator = { id: "morgan", name: "Morgan" };
+  active = { _id: turnId, threadId, state: "running", sender: { id: "local", device: "here" } };
+  mount(threadId);
+  expect(await screen.findByRole("button", { name: chip("Solo · opus 5.5") })).toBeTruthy();
+  await expect(submitDraft({ threadId, text: "Follow up", intent: "steer" })).resolves.toBe(true);
+  expect(actions).toContain("ai/run:steer");
 });
 
 const sent = {

@@ -23,10 +23,11 @@ A thread's `folder` is `{ kind: "chosen", path }` or `{ kind: "own", path? }`
 folder goes through the local `folders:check` (expands `~`, must exist); a plain
 browser stores it as typed. `folders:resolve({ threadId })` (local) returns the
 folder ready to use and makes an own folder the first time it is asked for;
-only the thread's creator can store it (`threads:setFolder`). On anyone
-else's computer it returns null, so their Send stays plain chat. Without the
-client's data folder (`TOKAMAK_APP_DATA_DIR`), an own folder is a temporary one
-that is not stored.
+only the thread's creator can store it (`threads:setFolder`). For other members
+it returns the path supplied through `memberFolders` without making the folder,
+or null if none is supplied. A Send with no folder stays plain chat. Without
+the client's data folder (`TOKAMAK_APP_DATA_DIR`), an own folder is temporary
+and is not stored.
 
 ## Server functions and caller actions
 
@@ -46,6 +47,8 @@ that is not stored.
   `replies:write({ messageId, token, text, done?, outcome?, error? })` replaces its
   text, and only with that token. A finished reply can be cancelled or failed.
   Exported from `src/server/api.ts` as `startReply` / `writeReply`.
+- `folders:callerFolder({ threadId })` checks whether the caller started the
+  thread or has a supplied folder on this device. Exported as `callerFolder`.
 - Caller actions: `folders:resolve`, `folders:check`, `threads:removeLocal`. Call them
   with `client.action`; a window without a Runner receives `noMachine`.
   Only the creator can rename or delete a thread. The server calls the

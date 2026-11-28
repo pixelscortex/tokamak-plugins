@@ -1,5 +1,5 @@
 import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
-import { auth, state } from "@tokamak/sdk/client";
+import { state } from "@tokamak/sdk/client";
 import { onDraftSubmit, type DraftSubmission } from "plugin:chat/client";
 import type { TurnView } from "../../server/_functions";
 import { errorText } from "../../shared/turn-shared";
@@ -14,17 +14,15 @@ export function activeFor(threadId: string | undefined) {
   return turn?.threadId === threadId ? turn : null;
 }
 
-/** Intercept drafts for the creator using the same live identity and creator the row displays. */
+/** Intercept drafts when the caller can run the thread's agent on this device. */
 export function onTurnDraft(
   client: TokamakClient,
   threadId: () => string,
-  creatorId: () => string | undefined,
+  canRun: () => boolean,
 ) {
-  const me = auth.me();
   return onDraftSubmit(async (draft) => {
     if (draft.threadId !== threadId()) return false;
-    const id = creatorId();
-    return id !== undefined && id === me.id && submit(client, draft);
+    return canRun() && submit(client, draft);
   });
 }
 

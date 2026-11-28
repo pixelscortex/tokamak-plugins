@@ -17,7 +17,7 @@ export async function startTurn(client: TokamakClient, sent: Sent): Promise<void
   notice.set(undefined);
   machineNotice.set(undefined);
   try {
-    // Chat gives no folder on any computer but the thread creator's: their Send stays plain chat.
+    // Without the creator's folder or a supplied member folder, the Send stays plain chat.
     if (sent.folder === undefined) return;
     const resolved = await threadChoices(client, sent.threadId, sent.first);
     if (!resolved || unavailable(resolved.agent)) return;

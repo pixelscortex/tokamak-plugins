@@ -8,6 +8,11 @@ screen as the app draws it with every plugin on (code's branch chip, layout
 control and change card show too). Nothing is drawn on top of the artboards;
 the table under "What it adds to others" says which artboard shows each part.
 
+The creator can run a turn, as can a member with a folder supplied through
+`memberFolders` for this thread on this device. The server checks this when
+queuing and beginning a turn, and refuses a member's forged folder when
+beginning it. Without a supplied folder, a member's message stays plain chat.
+
 ## Screens
 
 All of these are chat screens with ai's parts in them. The client draws them

@@ -85,35 +85,31 @@ export function AgentRow(props: ComposerProps): JSX.Element {
 
 /**
  * An open thread's row: its stored choices, live; this device's last picks until it has any.
- * Someone who did not start the thread sees only who runs its agent; their Send posts text.
+ * A member without a folder here sees who started the thread; their Send posts text.
  */
 function OpenThreadRow(props: {
   client: TokamakClient;
   threadId: string;
   turnLine: () => string | undefined;
 }): JSX.Element {
-  const me = auth.me();
   const stored = useQuery(props.client, api.choices.get, () => ({ threadId: props.threadId }));
   const creator = useQuery(props.client, api.choices.creator, () => ({ threadId: props.threadId }));
+  const canRun = useQuery(props.client, api.turns.canRun, () => ({ threadId: props.threadId }));
   onCleanup(
     onTurnDraft(
       props.client,
       () => props.threadId,
-      () => creator.data()?.id,
+      () => canRun.data() === true,
     ),
   );
-  const othersThread = () => {
-    const started = creator.data();
-    return started && started.id !== me.id ? started : undefined;
-  };
   const resolved = (catalog?: readonly AgentEntry[]) => {
     const choices = stored.data();
     return choices ? storedChoices(choices, catalog) : deviceChoices(undefined, catalog);
   };
   return (
-    <Show when={!stored.loading() && !creator.loading()}>
+    <Show when={!stored.loading() && !creator.loading() && !canRun.loading()}>
       <Show
-        when={othersThread()}
+        when={!canRun.data() && creator.data()}
         fallback={
           <Row
             client={props.client}

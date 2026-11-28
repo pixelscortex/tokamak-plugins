@@ -6,7 +6,7 @@ import { testModules, testWindowConfig } from "../support/paths.mjs";
 // nobody but the sender's own device can write to a turn. Later agent
 // tickets extend this; add replays and fake agents rather than editing these.
 import assert from "node:assert/strict";
-import { cp, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
@@ -19,11 +19,16 @@ const h = await agentHarness({ binary: process.argv[2], name: "ai-turns" });
 const { ai, chat } = h.api;
 const probe = createApi("ai", ["probe:rows"]).probe;
 await installRowsProbe();
+const folderProbe = createApi("member-folder-probe", ["folders:supply"]).folders;
+const FOLDER_REQUIRED = /Only a member with this thread's folder on this device can run an agent/;
+const WRONG_FOLDER = /That folder is not your folder for this thread/;
 const AGENT = { id: "fake-agent", name: "Fake agent" };
 const replyOf = (turn) => (messages) => messages.find((message) => message._id === turn.replyId);
 
 try {
   await h.assertLocalRuntime();
+  await memberWithSuppliedFolder();
+  console.log("supplied folder: own Runner and device, queue, empty provider and forged folder verified");
   await localServer();
   await reportsReachTheReply();
   await steerTurn();
@@ -756,6 +761,13 @@ async function queueTurns() {
 async function sharedServer() {
   const address = await h.serve("shared", { shared: true });
   await memberSignsInAndRuns(address);
+  const owner = await h.connect(address, { token: h.ownerToken });
+  const without = await h.connect(address, { token: (await h.signInMember(address, "Clara")).key, local: true });
+  const { threadId } = await owner.mutation(chat.threads.start, {
+    text: "A thread with no folder supplier",
+    folder: { kind: "own" },
+  });
+  await memberWithoutFolder(without, threadId);
   const laptop = await h.connect(address, { token: await h.ownerDevice(address, "Laptop"), local: true });
   const desktop = await h.connect(address, { token: await h.ownerDevice(address, "Desktop") });
   const member = await h.connect(address, { token: (await h.signInMember(address, "Noor")).key });
@@ -773,8 +785,8 @@ async function sharedServer() {
     .until("owner's turn", (list) => list.length === 1);
   assert.equal(turn.access, "full", "every turn starts on Full access");
   for (const [who, refusal, queueRefusal] of [
-    // Another member always hears that only the creator runs the agent, busy thread or not.
-    [member, /Only the sender/, /Only the person who started this thread can run an agent/],
+    // A member without a folder gets the same refusal even while the thread is busy.
+    [member, /Only the sender/, FOLDER_REQUIRED],
     [desktop, /another of your devices/, /another of your devices/],
   ]) {
     await assert.rejects(who.mutation(ai.turns.write, { turnId: turn._id, text: "Hijacked" }), refusal);
@@ -826,7 +838,7 @@ async function sharedServer() {
       model: "echo",
       access: "full",
     }),
-    /Only the person who started this thread/,
+    FOLDER_REQUIRED,
   );
   const reply = (await member.query(chat.messages.list, { threadId: sent.threadId })).find(
     (message) => message._id === turn.replyId,
@@ -865,6 +877,115 @@ async function sharedServer() {
   }
   await laptop.action(ai.run.answer, { turnId: question.turnId, questionId: question.id, answer: "decline" });
   assert.equal((await asking).state, "done");
+}
+
+/** A member's Send starts an agent only when the caller action returns a folder. */
+async function sendAsMember(member, threadId, text, model) {
+  const messageId = await member.mutation(chat.messages.post, { threadId, text });
+  const folder = await member.action(chat.folders.resolve, { threadId });
+  const run = folder === null ? null : member.action(ai.run.turn, {
+    threadId, messageId, folder, agentId: AGENT.id, model,
+  });
+  return { messageId, folder, run };
+}
+
+/** Whether the supplier is missing or empty, a member's Send remains plain chat. */
+async function memberWithoutFolder(member, threadId) {
+  const args = { threadId };
+  const settings = { agent: AGENT, model: "edit", access: "full" };
+  const text = "A plain message";
+  const { messageId, folder, run } = await sendAsMember(member, threadId, text, settings.model);
+  assert.equal(folder, null);
+  assert.equal(run, null);
+  assert.equal(await member.query(ai.turns.canRun, args), false);
+  await assert.rejects(member.mutation(ai.turns.enqueue, { ...args, ...settings, text }), FOLDER_REQUIRED);
+  await assert.rejects(
+    member.mutation(ai.turns.begin, { ...args, ...settings, messageId, replyToken: "ab".repeat(32) }),
+    FOLDER_REQUIRED,
+  );
+  assert.deepEqual(await member.query(ai.turns.list, args), []);
+  const transcript = await member.query(chat.messages.list, args);
+  assert.deepEqual(transcript.at(-1).parts, [{ type: "text", text }]);
+}
+
+/** An existing thread can use a supplied folder only on the member's own device. */
+async function memberWithSuppliedFolder() {
+  const id = "member-folder-probe";
+  const pluginsDir = join(h.scratch, "with-member-folders");
+  const source = join(h.scratch, "sources", id);
+  await cp(h.plugins, pluginsDir, { recursive: true });
+  await copySource(new URL(`./fixtures/${id}`, import.meta.url).pathname, source, testModules);
+  build(source);
+  await cp(join(source, "dist"), join(pluginsDir, id), { recursive: true });
+  const address = await h.serve("shared-member-folder", { shared: true, pluginsDir });
+  const owner = await h.connect(address, { token: h.ownerToken });
+  const { key } = await h.signInMember(address, "Ari");
+  const member = await h.connect(address, { token: key, local: true, pluginsDir });
+  const outsider = await h.connect(address, { token: (await h.signInMember(address, "Bea")).key });
+  const { user, device } = await member.query(authCaller, {});
+  const ownerFolder = await h.folder("owner-project");
+  const folder = join(h.scratch, "member-project");
+  const forged = await h.folder("forged-project");
+  const { threadId } = await owner.mutation(chat.threads.start, {
+    text: "Owner's thread",
+    folder: { kind: "chosen", path: ownerFolder },
+  });
+  const args = { threadId };
+  const settings = { agent: AGENT, model: "edit", access: "full" };
+  await memberWithoutFolder(member, threadId);
+
+  const access = h.watch(member, ai.turns.canRun, args);
+  await access.until("no folder supplied yet", (value) => value === false);
+  await owner.mutation(folderProbe.supply, { ...args, userId: user.id, deviceId: device.id, path: folder });
+  await access.until("supplied folder is available", (value) => value === true);
+  assert.deepEqual(await member.query(chat.folders.callerFolder, args), { kind: "member", path: folder });
+  assert.deepEqual(await owner.query(chat.folders.callerFolder, args), { kind: "creator" });
+  assert.equal(await outsider.query(chat.folders.callerFolder, args), null);
+  assert.equal(await member.action(chat.folders.resolve, args), folder);
+  await assert.rejects(stat(folder), { code: "ENOENT" });
+  await mkdir(folder);
+  await assert.rejects(
+    outsider.query(chat.folders.callerFolder, { ...args, deviceId: device.id }),
+    /userId|deviceId|unexpected|extra/i,
+  );
+  await member.mutation(ai.choices.set, { ...args, ...settings });
+  assert.deepEqual(await owner.query(ai.choices.get, args), settings);
+
+  const forgedMessage = await member.mutation(chat.messages.post, { ...args, text: "Wrong folder" });
+  await assert.rejects(
+    member.action(ai.run.turn, { ...args, messageId: forgedMessage, folder: forged, agentId: AGENT.id, model: "edit" }),
+    WRONG_FOLDER,
+  );
+  await assert.rejects(
+    member.mutation(ai.turns.begin, {
+      ...args, ...settings, messageId: forgedMessage, folder: forged, replyToken: "ab".repeat(32),
+    }),
+    WRONG_FOLDER,
+  );
+  assert.deepEqual(await owner.query(ai.turns.list, args), []);
+  await assert.rejects(readFile(join(forged, "agent.txt")), { code: "ENOENT" });
+
+  const sent = await sendAsMember(member, threadId, "Edit in my project", settings.model);
+  assert.equal(sent.folder, folder);
+  assert.ok(sent.run);
+  const [turn] = await h.watch(owner, ai.turns.list, args)
+    .until("member's turn is running", (rows) => rows[0]?.state === "running");
+  assert.equal(turn.messageId, sent.messageId);
+  assert.equal(turn.sender.id, user.id);
+  assert.equal(turn.sender.device, device.id);
+  await h.waitFor(folder, "agent.txt");
+  assert.equal(await readFile(join(folder, "agent.txt"), "utf8"), "written by the agent\n");
+  await assert.rejects(readFile(join(ownerFolder, "agent.txt")), { code: "ENOENT" });
+
+  const queued = await member.mutation(ai.turns.enqueue, { ...args, ...settings, text: "Queue on my device" });
+  const rows = await owner.query(ai.turns.list, args);
+  assert.equal(rows.find((row) => row._id === queued.turnId)?.state, "queued");
+  await h.gate(folder, "go");
+  assert.equal((await sent.run).state, "done");
+  assert.equal((await member.query(ai.turns.next, args))._id, queued.turnId);
+  assert.equal((await member.action(ai.run.turn, {
+    ...args, messageId: queued.messageId, folder, agentId: AGENT.id,
+  })).state, "done");
 }
 
 /** Without an agent plugin, ai lists nothing and a turn has nothing to run. */

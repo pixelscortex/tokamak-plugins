@@ -2,6 +2,7 @@
 import { createApi, type ReferenceFromDefinition } from "@tokamak/sdk";
 type References = {
   readonly "folders": {
+    readonly "callerFolder": ReferenceFromDefinition<typeof import("../folders/folders")["callerFolder"]>;
     readonly "check": ReferenceFromDefinition<typeof import("../folders/folders")["check"]>;
     readonly "resolve": ReferenceFromDefinition<typeof import("../folders/folders")["resolve"]>;
   };
@@ -22,6 +23,7 @@ type References = {
   };
 };
 export const api: References = createApi("chat", [
+  "folders:callerFolder",
   "folders:check",
   "folders:resolve",
   "messages:list",

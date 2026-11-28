@@ -13,7 +13,7 @@ import { api as chat } from "plugin:chat/server";
 import { agentTurnHistory } from "@tokamak/sdk/agent-turn";
 import { isSendersDevice } from "../shared/turn-shared";
 import { FORCE_STOP_MS } from "../shared/turn-timing";
-import { ACTIVE, mutation, query, view, type Model, type Turn, activeTurnOf } from "./_functions";
+import { ACTIVE, mutation, query, view, type Model, type Turn, activeTurnOf, isActive } from "./_functions";
 import { putStep, summary } from "./_steps";
 import { save } from "./choices";
 import { folderAccess, requireFolder } from "./folder-access";
@@ -22,8 +22,9 @@ import { access, question, stepReport, task, usage, who } from "./schema";
 
 /**
  * A turn's rows. The sender’s Runner (`run:turn`) calls these mutations on
- * the window's session, so any member's window can reach them too: each one
- * checks inside that the caller is the turn's sender, on the sender's device.
+ * the window's session. Running the agent and writing its reports are sender-device
+ * operations. Any member who can see the thread may stop its turn, and members
+ * with a folder may queue. Only the author can edit or cancel their queued turn.
  */
 
 /** What one live answer may weigh, well under the 1 MiB frame; older turns drop off first. */
@@ -64,8 +65,9 @@ const agentSettings = {
 /** The turn holding the thread, including when it waits for an answer or is stopping. */
 export const active = query({
   args: { threadId: v.string() },
-  handler: async ({ db }, { threadId }) => {
-    const turn = await activeTurn(db, threadId);
+  handler: async (ctx, { threadId }) => {
+    if (!threadId || !(await canSee(ctx, threadId))) return null;
+    const turn = await activeTurn(ctx.db, threadId);
     return turn && view(turn);
   },
 });
@@ -111,15 +113,14 @@ export const ready = query({
 
 /** Stages the dashed message and its settings together, so reloading can't lose the queue. */
 export const enqueue = mutation({
-  args: { threadId: v.string(), text: v.string(), ...agentSettings },
-  handler: async (ctx, { threadId, text, ...settings }) => {
+  args: { threadId: v.string(), text: v.string(), ahead: v.optional(v.boolean()), ...agentSettings },
+  handler: async (ctx, { threadId, text, ahead, ...settings }) => {
     const { user, device } = ctx.auth;
     // Check folder access first, even when the thread is busy.
     await requireFolder(ctx, threadId);
-    const running = await activeTurn(ctx.db, threadId);
-    if (running) checkSender(running, ctx.auth);
-    const head = await firstQueued(ctx.db, threadId);
-    if (head && !isSendersDevice(head, ctx.auth)) return busy(head);
+    const running = ahead ? await activeTurn(ctx.db, threadId) : null;
+    if (running) await markStop(ctx, running);
+    const head = running ? await firstQueued(ctx.db, threadId) : null;
     const { messageId, createdAt } = await ctx
       .use(chat)
       .stageMessage({ threadId: threadId as ArgsOf<typeof chat.getThread>["threadId"], text });
@@ -129,7 +130,8 @@ export const enqueue = mutation({
       sender: { id: user.id, name: user.name, device: device.id },
       ...settings,
       state: "queued",
-      startedAt: createdAt,
+      // The queue index sorts by startedAt. Promotion resets it and re-dates the chat message.
+      startedAt: head ? Math.min(createdAt, head.startedAt - 1) : createdAt,
     });
     return { turnId, messageId };
   },
@@ -210,7 +212,7 @@ export const helper = query({
 });
 
 /** Whether the caller can see the thread: it is a thread chat shows them. */
-async function canSee(ctx: QueryContext<Model>, threadId: string): Promise<boolean> {
+async function canSee(ctx: QueryContext<Model> | MutationContext<Model>, threadId: string): Promise<boolean> {
   return (
     (await ctx.use(chat).getThread({ threadId: threadId as ArgsOf<typeof chat.getThread>["threadId"] })) !==
     null
@@ -218,7 +220,10 @@ async function canSee(ctx: QueryContext<Model>, threadId: string): Promise<boole
 }
 
 /** The turn, if it exists in a thread the caller can see. */
-async function visibleTurn(ctx: QueryContext<Model>, turnId: Id<"turns">): Promise<Turn | null> {
+async function visibleTurn(
+  ctx: QueryContext<Model> | MutationContext<Model>,
+  turnId: Id<"turns">,
+): Promise<Turn | null> {
   const turn = await ctx.db.get(turnId);
   return turn && (await canSee(ctx, turn.threadId)) ? turn : null;
 }
@@ -352,14 +357,14 @@ async function handOver(
   return { ...input, history: fitting };
 }
 
-/** The thread's last turn that began, before this one: queued ones have not. */
+/** The last turn that opened a reply; cancelled queued messages never ran the agent. */
 async function lastTurn(db: DatabaseReader<Model>, threadId: string): Promise<Turn | undefined> {
   const recent = await db
     .query("turns")
     .withIndex("by_threadId_startedAt", (q) => q.eq("threadId", threadId))
     .order("desc")
     .take(50);
-  return recent.find((turn) => turn.state !== "queued");
+  return recent.find((turn) => turn.replyId !== undefined);
 }
 
 function busy(turn: Turn) {
@@ -399,6 +404,41 @@ export const queuedForMessage = query({
   },
 });
 
+/** Finds the caller's queued turn for the controls under its staged message. */
+export const ownQueued = query({
+  args: { messageId: v.string() },
+  handler: async ({ db, auth }, { messageId }) => {
+    const turn = await db.query("turns").withIndex("by_messageId", (q) => q.eq("messageId", messageId)).first();
+    return turn?.state === "queued" && turn.sender.id === auth.user.id ? turn._id : null;
+  },
+});
+
+export const editQueued = mutation({
+  args: { turnId: v.id("turns"), text: v.string() },
+  handler: async (ctx, { turnId, text }) => {
+    const turn = await authorsQueuedTurn(ctx, turnId);
+    return ctx.use(chat).editStagedMessage({
+      messageId: turn.messageId as ArgsOf<typeof chat.editStagedMessage>["messageId"],
+      text,
+    });
+  },
+});
+
+export const cancelQueued = mutation({
+  args: { turnId: v.id("turns") },
+  handler: async (ctx, { turnId }) => {
+    await cancelStaged(ctx, await authorsQueuedTurn(ctx, turnId));
+    return null;
+  },
+});
+
+async function authorsQueuedTurn(ctx: MutationContext<Model>, turnId: Id<"turns">) {
+  const turn = await ctx.db.get(turnId);
+  if (turn?.sender.id !== ctx.auth.user.id) throw new Error("Only the sender can change this queued turn");
+  if (turn.state !== "queued") throw new Error("This turn is no longer queued");
+  return turn;
+}
+
 /** Queued messages that would otherwise be left behind by this device. */
 export const queuedForDevice = query({
   handler: async ({ db, auth }) =>
@@ -409,16 +449,18 @@ export const queuedForDevice = query({
 export const stopQueued = mutation({
   handler: async (ctx) => {
     const queued = await queuedOn(ctx.db, ctx.auth);
-    for (const turn of queued) {
-      await ctx.use(chat).deliverMessage({
-        messageId: turn.messageId as ArgsOf<typeof chat.writeReply>["messageId"],
-        stopped: true,
-      });
-      await ctx.db.patch(turn._id, { state: "stopped", finishedAt: Date.now() });
-    }
+    for (const turn of queued) await cancelStaged(ctx, turn);
     return queued.length;
   },
 });
+
+async function cancelStaged(ctx: MutationContext<Model>, turn: Turn) {
+  await ctx.use(chat).deliverMessage({
+    messageId: turn.messageId as ArgsOf<typeof chat.deliverMessage>["messageId"],
+    stopped: true,
+  });
+  await ctx.db.patch(turn._id, { state: "stopped", finishedAt: Date.now() });
+}
 
 // Reads every queued turn and keeps this device's: there is no index on state and
 // sender device. Queued turns are few (they run as soon as their thread is free),
@@ -638,8 +680,35 @@ export const requestStop = mutation({
   args: { turnId: v.id("turns") },
   handler: async (ctx, { turnId }) => {
     const turn = await sendersRunningTurn(ctx, turnId);
-    if (turn.stoppingAt === undefined) await ctx.db.patch(turnId, { stoppingAt: Date.now() });
+    await markStop(ctx, turn);
     return null;
+  },
+});
+
+/** Anyone who can see the thread may stop its active turn. */
+export const stop = mutation({
+  args: { turnId: v.id("turns") },
+  handler: async (ctx, { turnId }) => {
+    const turn = await visibleTurn(ctx, turnId);
+    if (!turn) throw new Error("Turn is not visible");
+    if (!isActive(turn)) throw new Error("This turn has ended");
+    await markStop(ctx, turn);
+    return null;
+  },
+});
+
+async function markStop({ db, auth }: MutationContext<Model>, turn: Turn) {
+  if (turn.stoppingAt !== undefined) return;
+  const { id, name } = auth.user;
+  await db.patch(turn._id, { stoppingAt: Date.now(), stoppedBy: { id, name } });
+}
+
+/** The sender's Runner checks for a stop requested from another window or device. */
+export const stopRequested = query({
+  args: { turnId: v.id("turns") },
+  handler: async ({ db, auth }, { turnId }) => {
+    const turn = await db.get(turnId);
+    return !!turn && isSendersDevice(turn, auth) && isActive(turn) && turn.stoppingAt !== undefined;
   },
 });
 
@@ -678,7 +747,9 @@ export const finish = mutation({
       token: turn.replyToken,
       text: turn.text ?? "",
       done: true,
-      ...(state === "stopped" ? { outcome: "cancelled" as const } : {}),
+      ...(state === "stopped"
+        ? { outcome: "cancelled" as const, ...(turn.stoppedBy && { error: `by ${turn.stoppedBy.name}` }) }
+        : {}),
       ...(state === "interrupted"
         ? { outcome: "interrupted" as const, error: reason ?? "The turn was interrupted." }
         : {}),

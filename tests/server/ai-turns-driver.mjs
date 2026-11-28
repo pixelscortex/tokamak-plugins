@@ -28,7 +28,7 @@ const replyOf = (turn) => (messages) => messages.find((message) => message._id =
 try {
   await h.assertLocalRuntime();
   await memberWithSuppliedFolder();
-  console.log("supplied folder: own Runner and device, queue, empty provider and forged folder verified");
+  console.log("supplied folder: own Runner, cross-member queue and Stop, queue edits and cancellation, Stop and send, and folder checks verified");
   await localServer();
   await reportsReachTheReply();
   await steerTurn();
@@ -683,6 +683,9 @@ async function stopTurns() {
     const [stopped] = await turns.until("stopped", (list) => list[0].state === "stopped");
     const reply = replyOf(stopped)(await desk.query(chat.messages.list, { threadId }));
     assert.equal(reply.status, "cancelled");
+    const { user } = await desk.query(authCaller, {});
+    assert.deepEqual(stopped.stoppedBy, { id: user.id, name: user.name });
+    assert.equal(reply.error, `by ${user.name}`);
     assert.equal(
       reply.parts[0].text,
       model === "stop" ? "Partial reply.stop" : "Partial reply from a stuck agent. Stop received.",
@@ -784,24 +787,13 @@ async function sharedServer() {
     .watch(member, ai.turns.list, { threadId: sent.threadId })
     .until("owner's turn", (list) => list.length === 1);
   assert.equal(turn.access, "full", "every turn starts on Full access");
-  for (const [who, refusal, queueRefusal] of [
-    // A member without a folder gets the same refusal even while the thread is busy.
-    [member, /Only the sender/, FOLDER_REQUIRED],
-    [desktop, /another of your devices/, /another of your devices/],
+  for (const [who, refusal] of [
+    [member, /Only the sender/],
+    [desktop, /another of your devices/],
   ]) {
     await assert.rejects(who.mutation(ai.turns.write, { turnId: turn._id, text: "Hijacked" }), refusal);
     await assert.rejects(who.mutation(ai.turns.steer, { turnId: turn._id, text: "Hijacked" }), refusal);
     await assert.rejects(who.mutation(ai.turns.requestStop, { turnId: turn._id }), refusal);
-    await assert.rejects(
-      who.mutation(ai.turns.enqueue, {
-        threadId: sent.threadId,
-        text: "Hijacked",
-        agent: AGENT,
-        model: "echo",
-        access: "full",
-      }),
-      queueRefusal,
-    );
     await assert.rejects(
       who.mutation(ai.turns.finish, { turnId: turn._id, state: "done", finishedAt: Date.now() }),
       refusal,
@@ -817,6 +809,16 @@ async function sharedServer() {
       replyToken: "ab".repeat(32),
     }),
     /Only the person who sent/,
+  );
+  await assert.rejects(
+    member.mutation(ai.turns.enqueue, {
+      threadId: sent.threadId,
+      text: "Hijacked",
+      agent: AGENT,
+      model: "echo",
+      access: "full",
+    }),
+    FOLDER_REQUIRED,
   );
   const queued = await laptop.mutation(ai.turns.enqueue, {
     threadId: sent.threadId,
@@ -905,6 +907,8 @@ async function memberWithoutFolder(member, threadId) {
   );
   assert.deepEqual(await member.query(ai.turns.list, args), []);
   const transcript = await member.query(chat.messages.list, args);
+  assert.equal(transcript.at(-1)._id, messageId);
+  assert.equal(transcript.at(-1).status, "complete");
   assert.deepEqual(transcript.at(-1).parts, [{ type: "text", text }]);
 }
 
@@ -918,10 +922,12 @@ async function memberWithSuppliedFolder() {
   build(source);
   await cp(join(source, "dist"), join(pluginsDir, id), { recursive: true });
   const address = await h.serve("shared-member-folder", { shared: true, pluginsDir });
-  const owner = await h.connect(address, { token: h.ownerToken });
+  const owner = await h.connect(address, { token: h.ownerToken, local: true, pluginsDir });
   const { key } = await h.signInMember(address, "Ari");
   const member = await h.connect(address, { token: key, local: true, pluginsDir });
-  const outsider = await h.connect(address, { token: (await h.signInMember(address, "Bea")).key });
+  const outsider = await h.connect(address, {
+    token: (await h.signInMember(address, "Bea")).key, local: true, pluginsDir,
+  });
   const { user, device } = await member.query(authCaller, {});
   const ownerFolder = await h.folder("owner-project");
   const folder = join(h.scratch, "member-project");
@@ -933,6 +939,7 @@ async function memberWithSuppliedFolder() {
   const args = { threadId };
   const settings = { agent: AGENT, model: "edit", access: "full" };
   await memberWithoutFolder(member, threadId);
+  await memberWithoutFolder(outsider, threadId);
 
   const access = h.watch(member, ai.turns.canRun, args);
   await access.until("no folder supplied yet", (value) => value === false);
@@ -977,15 +984,133 @@ async function memberWithSuppliedFolder() {
   assert.equal(await readFile(join(folder, "agent.txt"), "utf8"), "written by the agent\n");
   await assert.rejects(readFile(join(ownerFolder, "agent.txt")), { code: "ENOENT" });
 
-  const queued = await member.mutation(ai.turns.enqueue, { ...args, ...settings, text: "Queue on my device" });
-  const rows = await owner.query(ai.turns.list, args);
-  assert.equal(rows.find((row) => row._id === queued.turnId)?.state, "queued");
   await h.gate(folder, "go");
   assert.equal((await sent.run).state, "done");
-  assert.equal((await member.query(ai.turns.next, args))._id, queued.turnId);
-  assert.equal((await member.action(ai.run.turn, {
-    ...args, messageId: queued.messageId, folder, agentId: AGENT.id,
-  })).state, "done");
+
+  await memberTurnControls({ owner, member, outsider, threadId, ownerFolder, folder, device, user });
+}
+
+async function memberTurnControls({ owner, member, outsider, threadId, ownerFolder, folder, device, user }) {
+  const args = { threadId };
+  const settings = { agent: AGENT, model: "echo", access: "full" };
+  const turns = h.watch(owner, ai.turns.list, args);
+  const messages = h.watch(owner, chat.messages.list, args);
+  const getTurn = (turnId) => owner.query(ai.turns.list, args).then((rows) => rows.find((row) => row._id === turnId));
+  const getMessage = (client, id) => client.query(chat.messages.list, args).then((rows) => rows.find((row) => row._id === id));
+  const run = (client, messageId, folder, model) =>
+    client.action(ai.run.turn, { ...args, messageId, folder, agentId: AGENT.id, ...(model && { model }) });
+  const enqueue = (client, text, more = {}) => client.mutation(ai.turns.enqueue, { ...args, ...settings, text, ...more });
+  async function startOwner(model, replyStart) {
+    const messageId = await owner.mutation(chat.messages.post, { ...args, text: "Owner runs" });
+    const running = run(owner, messageId, ownerFolder, model);
+    void running.catch(() => {});
+    const rows = await turns.until("owner's turn is running", (rows) =>
+      rows.some((row) => row.messageId === messageId && row.state === "running"),
+    );
+    const turn = rows.find((row) => row.messageId === messageId);
+    await messages.until("owner's agent reached its wait", (rows) =>
+      replyOf(turn)(rows)?.parts[0]?.text.includes(replyStart),
+    );
+    return { turn, running };
+  }
+  async function assertStopped({ turn, running }, name) {
+    assert.deepEqual(await running, { turnId: turn._id, state: "stopped" });
+    const stopped = await getTurn(turn._id);
+    const reply = await getMessage(owner, stopped.replyId);
+    assert.equal(stopped.stoppedBy.name, name);
+    assert.equal(reply.status, "cancelled");
+    assert.equal(reply.error, `by ${name}`);
+    return stopped;
+  }
+
+  // Ari can queue while the owner runs, even behind the owner's queued message.
+  const first = await startOwner("echo", "Reading your message.");
+  await assert.rejects(member.mutation(ai.turns.steer, { turnId: first.turn._id, text: "No" }), /Only the sender/);
+  const ownerFollowup = await enqueue(owner, "Owner first", { model: "context" });
+  const edited = await enqueue(member, "Original text");
+  const cancelled = await enqueue(member, "Cancel this one");
+  assert.equal((await getTurn(edited.turnId)).state, "queued");
+  assert.equal(await owner.query(ai.turns.ownQueued, { messageId: edited.messageId }), null);
+  assert.equal(await member.query(ai.turns.ownQueued, { messageId: edited.messageId }), edited.turnId);
+
+  for (const caller of [owner, outsider]) {
+    await assert.rejects(caller.mutation(ai.turns.editQueued, { turnId: edited.turnId, text: "Hijacked" }), /Only the sender/);
+    await assert.rejects(caller.mutation(ai.turns.cancelQueued, { turnId: edited.turnId }), /Only the sender/);
+  }
+  await assert.rejects(member.mutation(ai.turns.editQueued, { turnId: edited.turnId, text: " " }), /must not be empty/);
+  assert.equal((await getTurn(edited.turnId)).state, "queued");
+  assert.equal((await getMessage(owner, edited.messageId)).parts[0].text, "Original text");
+  const queuedAt = (await getTurn(edited.turnId)).startedAt;
+  await member.mutation(ai.turns.editQueued, { turnId: edited.turnId, text: "Modified text" });
+  assert.equal((await getTurn(edited.turnId)).startedAt, queuedAt);
+  assert.equal((await getMessage(owner, edited.messageId)).parts[0].text, "Modified text");
+  await member.mutation(ai.turns.cancelQueued, { turnId: cancelled.turnId });
+  assert.equal((await getTurn(cancelled.turnId)).state, "stopped");
+  assert.ok((await getTurn(cancelled.turnId)).finishedAt);
+  const cancelledMessage = await getMessage(owner, cancelled.messageId);
+  assert.equal(cancelledMessage.status, "cancelled");
+  assert.equal(cancelledMessage.error, undefined);
+  await assert.rejects(member.mutation(ai.turns.editQueued, { turnId: cancelled.turnId, text: "Too late" }), /no longer queued/);
+  await assert.rejects(member.mutation(ai.turns.cancelQueued, { turnId: cancelled.turnId }), /no longer queued/);
+
+  await h.gate(ownerFolder, "go");
+  assert.equal((await first.running).state, "done");
+  assert.equal(await member.query(ai.turns.next, args), null);
+  assert.equal((await owner.query(ai.turns.next, args))._id, ownerFollowup.turnId);
+  assert.equal((await run(owner, ownerFollowup.messageId, ownerFolder)).state, "done");
+  const followupReply = await getMessage(owner, (await getTurn(ownerFollowup.turnId)).replyId);
+  assert.match(followupReply.parts[0].text, /^Carrying on /, "a cancelled message cannot reset the session");
+  assert.equal(await owner.query(ai.turns.next, args), null);
+  assert.equal((await member.query(ai.turns.next, args))._id, edited.turnId);
+  assert.equal((await member.query(ai.turns.ready, {}))[0]._id, edited.turnId);
+  assert.deepEqual(await run(member, edited.messageId, folder), { turnId: edited.turnId, state: "done" });
+  const delivered = await getTurn(edited.turnId);
+  assert.equal(delivered.sender.device, device.id);
+  assert.equal((await getMessage(member, delivered.replyId)).parts[0].text, "Reading your message. You wrote: Modified text");
+
+  // Hold the stop replay after the agent has received Stop so retries are deterministic.
+  const remote = await startOwner("stop-gated", "Partial reply.");
+  assert.notEqual(remote.turn.sender.device, device.id);
+  const stopArgs = { turnId: remote.turn._id };
+  await member.mutation(ai.turns.stop, stopArgs);
+  const marked = await getTurn(remote.turn._id);
+  assert.deepEqual(marked.stoppedBy, { id: user.id, name: "Ari" });
+  assert.ok(marked.stoppingAt);
+  await outsider.mutation(ai.turns.stop, stopArgs);
+  const repeated = await getTurn(remote.turn._id);
+  assert.equal(repeated.stoppingAt, marked.stoppingAt);
+  assert.deepEqual(repeated.stoppedBy, marked.stoppedBy);
+  await messages.until("agent got the remote Stop", (rows) => replyOf(remote.turn)(rows)?.parts[0]?.text.endsWith("stop"));
+  await h.gate(ownerFolder, "finish-stop");
+  await assertStopped(remote, "Ari");
+  assert.equal(await readFile(join(ownerFolder, `after-${remote.turn._id.split(":").at(-1)}`), "utf8"), remote.turn._id);
+
+  // Stop and send prioritizes Ari's queued turn ahead of the owner's existing head.
+  const priority = await startOwner("stop", "Partial reply.");
+  const a = await enqueue(owner, "A");
+  const b = await enqueue(member, "B", { ahead: true });
+  assert.equal((await getTurn(b.turnId)).state, "queued");
+  await assertStopped(priority, "Ari");
+  assert.equal(await owner.query(ai.turns.next, args), null);
+  assert.equal((await member.query(ai.turns.next, args))._id, b.turnId);
+  await h.closeGate(folder, "go");
+  const bRunning = run(member, b.messageId, folder);
+  void bRunning.catch(() => {});
+  await turns.until("B starts before A", (rows) => rows.some((row) => row._id === b.turnId && row.state === "running"));
+  assert.equal((await getTurn(a.turnId)).state, "queued");
+  await h.gate(folder, "go");
+  assert.equal((await bRunning).state, "done");
+  assert.equal((await owner.query(ai.turns.next, args))._id, a.turnId);
+  assert.equal((await run(owner, a.messageId, ownerFolder)).state, "done");
+
+  // Bea has no folder but still sees the thread and can stop its agent.
+  assert.equal(await outsider.query(ai.turns.canRun, args), false);
+  const folderless = await startOwner("stop", "Partial reply.");
+  assert.equal((await outsider.query(ai.turns.active, args))._id, folderless.turn._id);
+  await assert.rejects(enqueue(outsider, "No folder", { ahead: true }), FOLDER_REQUIRED);
+  assert.equal((await getTurn(folderless.turn._id)).stoppingAt, undefined);
+  await outsider.mutation(ai.turns.stop, { turnId: folderless.turn._id });
+  await assertStopped(folderless, "Bea");
 }
 
 /** Without an agent plugin, ai lists nothing and a turn has nothing to run. */

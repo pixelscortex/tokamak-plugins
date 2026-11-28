@@ -31,6 +31,8 @@ type References = {
     readonly "ask": ReferenceFromDefinition<typeof import("../turns")["ask"]>;
     readonly "begin": ReferenceFromDefinition<typeof import("../turns")["begin"]>;
     readonly "canRun": ReferenceFromDefinition<typeof import("../turns")["canRun"]>;
+    readonly "cancelQueued": ReferenceFromDefinition<typeof import("../turns")["cancelQueued"]>;
+    readonly "editQueued": ReferenceFromDefinition<typeof import("../turns")["editQueued"]>;
     readonly "enqueue": ReferenceFromDefinition<typeof import("../turns")["enqueue"]>;
     readonly "failQueued": ReferenceFromDefinition<typeof import("../turns")["failQueued"]>;
     readonly "finish": ReferenceFromDefinition<typeof import("../turns")["finish"]>;
@@ -38,6 +40,7 @@ type References = {
     readonly "helper": ReferenceFromDefinition<typeof import("../turns")["helper"]>;
     readonly "list": ReferenceFromDefinition<typeof import("../turns")["list"]>;
     readonly "next": ReferenceFromDefinition<typeof import("../turns")["next"]>;
+    readonly "ownQueued": ReferenceFromDefinition<typeof import("../turns")["ownQueued"]>;
     readonly "pending": ReferenceFromDefinition<typeof import("../turns")["pending"]>;
     readonly "questions": ReferenceFromDefinition<typeof import("../turns")["questions"]>;
     readonly "queuedForDevice": ReferenceFromDefinition<typeof import("../turns")["queuedForDevice"]>;
@@ -48,7 +51,9 @@ type References = {
     readonly "requestStop": ReferenceFromDefinition<typeof import("../turns")["requestStop"]>;
     readonly "steer": ReferenceFromDefinition<typeof import("../turns")["steer"]>;
     readonly "steps": ReferenceFromDefinition<typeof import("../turns")["steps"]>;
+    readonly "stop": ReferenceFromDefinition<typeof import("../turns")["stop"]>;
     readonly "stopQueued": ReferenceFromDefinition<typeof import("../turns")["stopQueued"]>;
+    readonly "stopRequested": ReferenceFromDefinition<typeof import("../turns")["stopRequested"]>;
     readonly "thinking": ReferenceFromDefinition<typeof import("../turns")["thinking"]>;
     readonly "write": ReferenceFromDefinition<typeof import("../turns")["write"]>;
   };
@@ -77,6 +82,8 @@ export const api: References = createApi("ai", [
   "turns:ask",
   "turns:begin",
   "turns:canRun",
+  "turns:cancelQueued",
+  "turns:editQueued",
   "turns:enqueue",
   "turns:failQueued",
   "turns:finish",
@@ -84,6 +91,7 @@ export const api: References = createApi("ai", [
   "turns:helper",
   "turns:list",
   "turns:next",
+  "turns:ownQueued",
   "turns:pending",
   "turns:questions",
   "turns:queuedForDevice",
@@ -94,7 +102,9 @@ export const api: References = createApi("ai", [
   "turns:requestStop",
   "turns:steer",
   "turns:steps",
+  "turns:stop",
   "turns:stopQueued",
+  "turns:stopRequested",
   "turns:thinking",
   "turns:write",
   "working:list",

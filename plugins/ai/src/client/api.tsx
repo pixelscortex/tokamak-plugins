@@ -9,6 +9,7 @@ import { AgentRow } from "./ui/agent-row";
 import { SteeredBody } from "./ui/turn-steers";
 import { hasSteers } from "./lib/steers";
 import { StopButton } from "./ui/turn-controls";
+import { editingQueued, QueuedActions, QueuedEditor } from "./ui/queued-message";
 import { refreshAgents } from "./lib/agents";
 import { newThreadChoices } from "./lib/choices";
 import { ReplyCards } from "./ui/reply-cards";
@@ -46,6 +47,18 @@ export const ReplyAuthor = layer(chat.find("header"), ReplyHeader, { when: isAge
 export const Work = before(chat.find("body"), ReplyWork, { when: isAgentReply });
 /** Under the reply's text: Tasks, the plan card and usage. */
 export const Cards = after(chat.find("body"), ReplyCards, { when: isAgentReply });
+export const QueuedControls = after(chat.find("body"), QueuedActions, {
+  when: (props) => props.message.status === "queued",
+});
+export const EditQueued = layer(
+  chat.find("body"),
+  (props, Original) => (
+    <Original>
+      <QueuedEditor message={props} />
+    </Original>
+  ),
+  { when: (props) => Boolean(editingQueued(props)) },
+);
 export const Stop = layer(chat.find("SendButton"), StopButton, {
   when: (props) => Boolean(activeFor(props.threadId)),
 });

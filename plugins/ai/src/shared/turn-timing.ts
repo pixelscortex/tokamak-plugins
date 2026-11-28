@@ -1,4 +1,6 @@
 export const FORCE_STOP_MS = 10_000;
+/** How often the Runner checks for a stop requested outside its window. */
+export const STOP_POLL_MS = 1_000;
 /** How often the sender’s Runner tells the server that a turn it runs is still alive. */
 export const BEAT_MS = 10_000;
 /**

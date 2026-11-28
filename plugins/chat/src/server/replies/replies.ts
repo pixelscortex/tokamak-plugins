@@ -61,7 +61,7 @@ export const write = pluginOnly(
       await db.patch(messageId, {
         ...(text === undefined ? {} : { parts: text ? [{ type: "text" as const, text }] : [] }),
         ...(done ? { status: outcome ?? "complete" } : {}),
-        ...(done && (outcome === "error" || outcome === "interrupted") && error !== undefined
+        ...(done && outcome !== undefined && error !== undefined
           ? { error }
           : {}),
       });

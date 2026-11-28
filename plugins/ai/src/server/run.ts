@@ -40,7 +40,7 @@ import { keepAlive } from "./keep-alive";
 import { hooksFor } from "./turn-hooks";
 import { windowKey, workingOn } from "./working";
 
-import { RELOADED } from "../shared/turn-timing";
+import { RELOADED, STOP_POLL_MS } from "../shared/turn-timing";
 
 const turnArgs = {
   windowId: v.string(),
@@ -186,6 +186,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
     void control.forceStop().catch(() => {});
   };
   const alive = keepAlive(ctx, turnId, loseTurn);
+  const stopPolling = pollForStop(ctx, turnId, control);
   const reloaded = () => loseTurn(RELOADED);
   ctx.retiring?.addEventListener("abort", reloaded, { once: true });
   if (ctx.retiring?.aborted) reloaded();
@@ -244,6 +245,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
     if (lost !== undefined) ending = { ...ending, state: "interrupted", error: lost };
     // A graceful interruption can still return the session and its existing grants.
     questions.end(ending.sessionId);
+    stopPolling();
     control.finish();
     finishing.set(turnId, owner);
     await writer.settled();
@@ -287,11 +289,37 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
     };
   } finally {
     ctx.retiring?.removeEventListener("abort", reloaded);
+    stopPolling();
     control.close();
     finishing.delete(turnId);
     alive.stop();
     unregister();
   }
+}
+
+function pollForStop(
+  ctx: CallerActionContext,
+  turnId: Id<"turns">,
+  control: ReturnType<typeof turnControl>,
+) {
+  let closed = false;
+  let timer: ReturnType<typeof setTimeout>;
+  const poll = async () => {
+    // Liveness handles connection loss. A failed read here can wait for the next poll.
+    const requested = await ctx.runQuery(api.turns.stopRequested, { turnId }).catch(() => false);
+    if (closed) return;
+    if (requested) {
+      // The server already marked the stop; use the same local path as the Stop button.
+      await control.requestStop(async () => {}).catch(() => {});
+    } else {
+      timer = setTimeout(() => void poll(), STOP_POLL_MS);
+    }
+  };
+  void poll();
+  return () => {
+    closed = true;
+    clearTimeout(timer);
+  };
 }
 
 /** Collect a fresh snapshot before even probing the agent's CLI. */

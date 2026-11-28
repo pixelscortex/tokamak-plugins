@@ -1,6 +1,6 @@
 import { isFailure, type TokamakClient } from "@tokamak/sdk";
 import { onSent, type Sent } from "plugin:chat/client";
-import { runLocalTurn } from "./local-turn";
+import { runWindowTurn } from "./turn-controls";
 import { errorText, hookRunnerUpdate } from "../../shared/turn-shared";
 import { connectMachine, connectedClient, machineNotice, notice, reasonLine, unavailable } from "./agents";
 import { threadChoices, toStored } from "./choices";
@@ -23,7 +23,7 @@ export async function startTurn(client: TokamakClient, sent: Sent): Promise<void
     if (!resolved || unavailable(resolved.agent)) return;
     // Only what the agent offers: a window action takes JSON, where undefined is not a value.
     const { agent: _agent, ...settings } = toStored(resolved);
-    const result = await runLocalTurn(client, {
+    const result = await runWindowTurn(client, {
       threadId: sent.threadId,
       messageId: sent.messageId,
       folder: sent.folder,

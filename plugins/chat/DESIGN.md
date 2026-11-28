@@ -8,6 +8,11 @@ Folder checking and resolution, and deletion with machine cleanup, use caller
 actions. Without a Runner, Chat stores the chosen path as typed and deletes
 threads through the server mutation.
 
+The creator can run a turn, as can a member with a folder supplied through
+`memberFolders` for this thread on this device. The server checks this when
+queuing and beginning a turn, and refuses a member's forged folder when
+beginning it. Without a supplied folder, a member's message stays plain chat.
+
 ## Screens
 
 | Screen                                                             | Source                                                                    | Paper artboard               |

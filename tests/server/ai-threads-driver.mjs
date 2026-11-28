@@ -291,7 +291,7 @@ async function choicesBelongToTheThread() {
   const changed = { agent: OTHER, model: "context", effort: "high", speed: "fast", access: "full" };
   await assert.rejects(
     member.mutation(ai.choices.set, { threadId, ...changed }),
-    /Only the person who started/,
+    /Only a member with this thread's folder on this device can run an agent/,
   );
   await laptop.mutation(ai.choices.set, { threadId, ...changed });
   assert.deepEqual(await member.query(ai.choices.get, { threadId }), changed);
@@ -318,11 +318,11 @@ async function choicesBelongToTheThread() {
   const asked = await member.mutation(chat.messages.post, { threadId, text: "Noor asks" });
   await assert.rejects(
     contextTurn(member, { threadId, messageId: asked, folder, agent: FAKE, access: "full" }),
-    /Only the person who started this thread can run an agent/,
+    /Only a member with this thread's folder on this device can run an agent/,
   );
   await assert.rejects(
     member.mutation(ai.turns.enqueue, { threadId, text: "Queue work", ...changed }),
-    /Only the person who started this thread can run an agent/,
+    /Only a member with this thread's folder on this device can run an agent/,
   );
   assert.deepEqual(await member.query(ai.choices.get, { threadId }), changed);
 

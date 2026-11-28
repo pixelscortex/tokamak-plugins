@@ -30,6 +30,7 @@ type References = {
     readonly "answer": ReferenceFromDefinition<typeof import("../turns")["answer"]>;
     readonly "ask": ReferenceFromDefinition<typeof import("../turns")["ask"]>;
     readonly "begin": ReferenceFromDefinition<typeof import("../turns")["begin"]>;
+    readonly "canRun": ReferenceFromDefinition<typeof import("../turns")["canRun"]>;
     readonly "enqueue": ReferenceFromDefinition<typeof import("../turns")["enqueue"]>;
     readonly "failQueued": ReferenceFromDefinition<typeof import("../turns")["failQueued"]>;
     readonly "finish": ReferenceFromDefinition<typeof import("../turns")["finish"]>;
@@ -75,6 +76,7 @@ export const api: References = createApi("ai", [
   "turns:answer",
   "turns:ask",
   "turns:begin",
+  "turns:canRun",
   "turns:enqueue",
   "turns:failQueued",
   "turns:finish",

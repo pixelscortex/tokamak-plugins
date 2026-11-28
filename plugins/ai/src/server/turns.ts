@@ -15,7 +15,8 @@ import { isSendersDevice } from "../shared/turn-shared";
 import { FORCE_STOP_MS } from "../shared/turn-timing";
 import { ACTIVE, mutation, query, view, type Model, type Turn, activeTurnOf } from "./_functions";
 import { putStep, summary } from "./_steps";
-import { save, startedBy } from "./choices";
+import { save } from "./choices";
+import { folderAccess, requireFolder } from "./folder-access";
 import { append, jsonBytes, line, LINE_CHARS, PLAN_BYTES, TASKS_MAX, TEXT_BYTES } from "./limits";
 import { access, question, stepReport, task, usage, who } from "./schema";
 
@@ -41,6 +42,12 @@ export const list = query({
         .withIndex("by_threadId_startedAt", (q) => q.eq("threadId", threadId))
         .collect()
     ).map(view),
+});
+
+/** Whether the caller can run the thread's agent from this device. */
+export const canRun = query({
+  args: { threadId: v.string() },
+  handler: async (ctx, { threadId }) => (await folderAccess(ctx, threadId)) !== null,
 });
 
 const agentSettings = {
@@ -107,8 +114,8 @@ export const enqueue = mutation({
   args: { threadId: v.string(), text: v.string(), ...agentSettings },
   handler: async (ctx, { threadId, text, ...settings }) => {
     const { user, device } = ctx.auth;
-    // The creator check comes first, so another member always gets the same error.
-    await requireCreator(ctx, threadId);
+    // Check folder access first, even when the thread is busy.
+    await requireFolder(ctx, threadId);
     const running = await activeTurn(ctx.db, threadId);
     if (running) checkSender(running, ctx.auth);
     const head = await firstQueued(ctx.db, threadId);
@@ -222,8 +229,8 @@ async function visibleTurn(ctx: QueryContext<Model>, turnId: Id<"turns">): Promi
  * and with `Answered` when the message already has a reply. Returns what the
  * agent gets: the prompt exactly as stored, the thread's earlier messages for
  * a fresh session, and the session to carry on when the thread's last turn
- * was the same agent's on this device. When the sender started the thread,
- * what the turn uses becomes the thread's choices.
+ * was the same agent's on this device. What the turn uses becomes the
+ * thread's choices.
  *
  * For a new Send, settings are the sender's labels: `run:turn` checks them
  * against installed providers. A queued turn keeps its own settings.
@@ -233,11 +240,13 @@ export const begin = mutation({
     threadId: v.string(),
     messageId: v.string(),
     folder: v.optional(v.string()),
+    /** Providers without a local channel do not fit history to its frame. */
+    skipHistoryFit: v.optional(v.boolean()),
     ...agentSettings,
     /** Chat's reply capability, chosen by the Runner (mutations have no secret randomness). */
     replyToken: v.string(),
   },
-  handler: async (ctx, { threadId, messageId, folder, replyToken, ...settings }) => {
+  handler: async (ctx, { threadId, messageId, folder, skipHistoryFit, replyToken, ...settings }) => {
     const { user, device } = ctx.auth;
     const message = await ctx
       .use(chat)
@@ -245,7 +254,10 @@ export const begin = mutation({
     if (!message || message.threadId !== threadId) throw new Error("That message is not in this thread");
     if (message.authorId !== user.id)
       throw new Error("Only the person who sent a message can begin its turn");
-    await requireCreator(ctx, threadId);
+    const allowed = await requireFolder(ctx, threadId);
+    if (allowed.kind === "member" && folder !== allowed.path)
+      throw new Error("That folder is not your folder for this thread");
+    const historyFolder = skipHistoryFit ? undefined : folder;
     const existing = await ctx.db
       .query("turns")
       .withIndex("by_messageId", (q) => q.eq("messageId", messageId))
@@ -258,7 +270,7 @@ export const begin = mutation({
     if (queued && queued._id !== existing?._id) return busy(queued);
     const earlier = await lastTurn(ctx.db, threadId);
     if (existing) {
-      const input = await handOver(ctx, existing, message, earlier, folder, settings);
+      const input = await handOver(ctx, existing, message, earlier, historyFolder, settings);
       if (!input) {
         await settleQueuedFailure(ctx, existing, LONG_MESSAGE);
         return { turnId: existing._id, state: "failed" as const };
@@ -274,7 +286,7 @@ export const begin = mutation({
       ...(await openReply(ctx, threadId, settings.agent, replyToken)),
     });
     const turn = (await ctx.db.get(turnId))!;
-    const input = await handOver(ctx, turn, message, earlier, folder, settings);
+    const input = await handOver(ctx, turn, message, earlier, historyFolder, settings);
     if (!input) throw new Error(LONG_MESSAGE);
     return input;
   },
@@ -283,8 +295,7 @@ export const begin = mutation({
 /**
  * What `begin` hands the Runner for the agent: the prompt, the earlier
  * messages and the session to carry on when the thread's last turn was this
- * agent's on this device. Keeps the turn's settings as the thread's choices
- * when its sender started the thread.
+ * agent's on this device. Keeps the turn's settings as the thread's choices.
  */
 async function handOver(
   ctx: MutationContext<Model>,
@@ -445,11 +456,6 @@ async function settleQueuedFailure(ctx: MutationContext<Model>, turn: Turn, erro
     .deliverMessage({ messageId: turn.messageId as ArgsOf<typeof chat.writeReply>["messageId"], error });
   const now = Date.now();
   await ctx.db.patch(turn._id, { state: "failed", error, startedAt: now, finishedAt: now });
-}
-
-async function requireCreator(ctx: MutationContext<Model>, threadId: string): Promise<void> {
-  if (!(await startedBy(ctx, threadId, ctx.auth.user.id)))
-    throw new Error("Only the person who started this thread can run an agent");
 }
 
 const activeTurn = activeTurnOf;

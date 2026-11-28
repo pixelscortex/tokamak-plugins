@@ -1,5 +1,6 @@
-import { v, type DatabaseWriter, type ArgsOf, type MutationContext } from "@tokamak/sdk";
+import { v, type DatabaseWriter, type ArgsOf } from "@tokamak/sdk";
 import { api as chat } from "plugin:chat/server";
+import { requireFolder } from "./folder-access";
 import { mutation, query, type Model } from "./_functions";
 import { choiceFields, type Choices } from "./schema";
 
@@ -20,7 +21,7 @@ export const get = query({
   },
 });
 
-/** Who started the thread, the one person who runs its agent; null once the thread is gone. */
+/** Who started the thread; null once the thread is gone. */
 export const creator = query({
   args: { threadId: v.string() },
   handler: (ctx, { threadId }) =>
@@ -28,32 +29,18 @@ export const creator = query({
 });
 
 /**
- * Sets every choice of the thread at once, when a picker changes. Only the
- * person who started the thread may change them (coding alone: its owner).
+ * Sets every choice of the thread at once, when a member who can run a turn
+ * changes the picker.
  * The Runner checks them against the agent before a turn uses them.
  */
 export const set = mutation({
   args: { threadId: v.string(), ...choiceFields },
   handler: async (ctx, { threadId, ...picked }) => {
-    if (!(await startedBy(ctx, threadId, ctx.auth.user.id)))
-      throw new Error("Only the person who started this thread can change its agent");
+    await requireFolder(ctx, threadId);
     await save(ctx, threadId, picked);
     return null;
   },
 });
-
-/** Whether `userId` started the thread; throws when the thread is gone. */
-export async function startedBy(
-  ctx: MutationContext<Model>,
-  threadId: string,
-  userId: string,
-): Promise<boolean> {
-  const creator = await ctx
-    .use(chat)
-    .threadCreator({ threadId: threadId as ArgsOf<typeof chat.getThread>["threadId"] });
-  if (!creator) throw new Error("That thread no longer exists");
-  return creator.id === userId;
-}
 
 /** Replaces the thread's choices; also used by `turns:begin` to keep what a turn used. */
 export async function save(

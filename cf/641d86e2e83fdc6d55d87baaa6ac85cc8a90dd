@@ -1,0 +1,21 @@
+plugins/code/src/contracts.ts
+  s_e4dfa5235e52d3::t_3256c26504b70f 1-9
+plugins/code/src/server/hooks.ts
+  s_e4dfa5235e52d3::t_3ac5a719b6e332 1,5,10-32,40-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cf641d86e2e83fdc6d55d87baaa6ac85cc8a90dd",
+  "prompts": {},
+  "sessions": {
+    "s_e4dfa5235e52d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22448-ffdd-7772-a496-f1db4f086f2f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

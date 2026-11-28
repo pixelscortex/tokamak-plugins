@@ -38,6 +38,18 @@ export const record = mutation({
   },
 });
 
+export const reached = mutation({
+  args: { threadId: v.id("threads"), version: v.number() },
+  handler: async (ctx, { threadId, version }) => {
+    if (!await ctx.runQuery(chat.getThread, { threadId })) return null;
+    const row = await findCopy(ctx.db, { threadId, userId: ctx.auth.user.id, deviceId: ctx.auth.device.id });
+    if (!row || !Number.isSafeInteger(version) || version <= row.version) return null;
+    const head = await ctx.db.query("heads").withIndex("by_thread", (q) => q.eq("threadId", threadId)).first();
+    if (head && version <= head.number) await ctx.db.patch(row._id, { version, updatedAt: Date.now() });
+    return null;
+  },
+});
+
 export const get = action({
   on: "caller",
   args: { threadId: v.id("threads"), path: v.optional(v.string()) },

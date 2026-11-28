@@ -6,7 +6,9 @@ creator's recorded commit. The creator keeps working in their own folder.
 ## Screens
 
 Code sync draws nothing yet. TKM-355 adds Get the code, the version line,
-and notices to the thread. There are no window parts or Paper artboards yet.
+and notices to the thread. A listener attached to Chat's thread header
+watches readable version heads once per window and asks its Runner to catch
+up. It renders nothing; there is no Paper artboard.
 
 ## Data and actions
 
@@ -32,16 +34,34 @@ and notices to the thread. There are no window parts or Paper artboards yet.
   previous blob for a tracked file. It writes hidden version refs and uploads
   a Git bundle containing only the objects new since the parent. The bundle
   names the temporary `versions/turn-<turn>` ref; the sender keeps
-  `versions/<number>` after publication.
+  `versions/<number>` after publication. If the sender made Git commits that
+  receivers do not already have from the previous version, the bundle also
+  carries its HEAD and receivers save it under `versions/<number>-head`.
+  The sharing filters apply to the version tree. The bundle's Git history
+  contains what the sender explicitly committed.
 - The transport stores bundles in an on-disk folder until TKM-356 supplies
   Runner storage. Set `TOKAMAK_CODE_SYNC_FILES` in the Runner's environment to
   use an absolute folder instead of the copy in app data. Bundle IDs, hashes,
   and sizes cross plugin boundaries; the bytes stay in files.
 - The Runner journals a turn's starting version under its device's app data
   and records the folder's position after publishing, including for the
-  creator. The next turn's before hook and `versions.recover` retry pending
-  turns after interruption or a lost reply. If someone already published on
+  creator. The next turn's folder preparation and `versions.recover` retry
+  pending turns after interruption or a lost reply. If someone already published on
   the same parent, the pending turn's edits stay in its local folder.
+- `versions.catchUp` catches up the caller's copy, or the creator's thread
+  folder, without touching a folder in an active turn on this device. Code
+  invokes the same preparation before taking the turn's before snapshot.
+  The local position is authoritative. `copies.reached` mirrors a member's
+  position to that device's copy row; the creator has no copy row.
+- Catch-up checks and fetches every missing bundle before updating the
+  folder once. Its update journal lets the Runner repeat an interrupted
+  update before it starts another. Paths already at the new version are
+  left alone; paths that differ from both versions keep the local edit.
+  Shared edits appear unstaged unless they were committed on the sender's
+  branch and the receiver's HEAD can fast-forward. Other staged paths
+  are retained. An outside process can see a partially updated folder
+  between writes, and a save at the same instant as a replacement can
+  still race the comparison.
 - Deleting a thread drops its `bases`, `copies`, `versions` and `heads` rows
   on the server and removes version refs on the device that runs the local
   deletion hook. The folders stay. Reclaiming stored bundles belongs to TKM-356.
@@ -56,5 +76,5 @@ and notices to the thread. There are no window parts or Paper artboards yet.
 - Size limit: check both Code's snapshot rule for new files and Code Sync's
   version tree rule for changed blobs. Both read the Runner's
   `TOKAMAK_SYNC_MAX_FILE_BYTES` as a positive integer override.
-- Version commits, hidden refs, the bundle's single prerequisite, and the
-  local position file are inputs to catch-up in TKM-352.
+- Changing bundle prerequisites or the local journal: check five-version
+  catch-up, before snapshots, and a Runner restart during download and apply.

@@ -16,6 +16,7 @@
 //                                {"$repeat": "ab", "times": 3} by "ababab" (long reports)
 //   {"sleep": 50}                waits 50 ms
 //   {"write": "file", "text": ""} writes a file under the current folder
+//   {"readFile": "file", "as": "contents"} reads a UTF-8 file for later steps
 //   {"delete": "file"}           deletes a file under the current folder
 //   {"gate": "go", "ms": 30000}  waits until a file named `go` exists in the current
 //                                folder; gives up after `ms` (default 60 s) with exit 124
@@ -114,7 +115,10 @@ const steps = {
   async write(step) {
     const path = replayPath(step.write);
     await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, step.text);
+    await writeFile(path, fill(step.text));
+  },
+  async readFile(step) {
+    read[step.as] = await readFile(replayPath(step.readFile), "utf8");
   },
   async delete(step) {
     await unlink(replayPath(step.delete));

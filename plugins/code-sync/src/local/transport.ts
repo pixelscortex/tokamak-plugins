@@ -10,14 +10,20 @@ export interface StoredFile {
   size: number;
 }
 
+type TransferSignal = Pick<AbortSignal, "aborted">;
+
 export interface Transport {
   /** Sends a file from disk and returns its id, SHA-256 in hex and size. */
-  uploadFile(path: string, signal: AbortSignal): Promise<StoredFile>;
+  uploadFile(path: string, signal: TransferSignal): Promise<StoredFile>;
   /** Downloads and verifies the bytes before making the file available at path. */
-  downloadTo(file: Pick<StoredFile, "id" | "sha256">, path: string, signal: AbortSignal): Promise<void>;
+  downloadTo(
+    file: Pick<StoredFile, "id" | "sha256">, path: string, signal: TransferSignal, afterStart?: () => Promise<void>,
+  ): Promise<void>;
 }
 
-async function copyChecked(from: string, path: string, signal: AbortSignal, expected?: string) {
+async function copyChecked(
+  from: string, path: string, signal: TransferSignal, expected?: string, afterStart?: () => Promise<void>,
+) {
   const temp = path + "." + randomUUID();
   const hash = createHash("sha256");
   const buffer = Buffer.alloc(64 * 1024);
@@ -31,6 +37,7 @@ async function copyChecked(from: string, path: string, signal: AbortSignal, expe
     try {
       const output = await open(temp, "wx", 0o600);
       try {
+        await afterStart?.();
         while (true) {
           check();
           const { bytesRead } = await input.read(buffer, 0, buffer.length, null);
@@ -76,10 +83,10 @@ export function transport(ctx: CallerActionContext): Transport {
       const id = randomUUID();
       return { id, ...await copyChecked(path, join(folder, id), signal) };
     },
-    async downloadTo({ id, sha256 }, path, signal) {
+    async downloadTo({ id, sha256 }, path, signal, afterStart) {
       if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))
         throw new Error("Invalid code bundle ID.");
-      await copyChecked(join(await directory(), id), path, signal, sha256);
+      await copyChecked(join(await directory(), id), path, signal, sha256, afterStart);
     },
   };
 }

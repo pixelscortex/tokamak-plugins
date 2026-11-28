@@ -23,6 +23,7 @@ export async function git(
     Object.entries(process.env).filter(([name, value]) => !/^GIT_/i.test(name) && value !== undefined),
   );
   const writesRefs = args[0] === "update-ref";
+  const finishOnCancel = writesRefs || args[0] === "update-index";
   const processGit = ctx.proc([
     "git",
     "-c", "core.fsmonitor=false",
@@ -33,11 +34,11 @@ export async function git(
     "-c", "protocol.ext.allow=never",
     ...args,
   ], {
-    cwd, finishOnCancel: writesRefs,
+    cwd, finishOnCancel,
     env: { ...env, LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", ...options.env },
   });
   const stop = () => processGit.stop("SIGKILL");
-  if (!writesRefs) signal.addEventListener("abort", stop, { once: true });
+  if (!finishOnCancel) signal.addEventListener("abort", stop, { once: true });
   try {
     if (options.input !== undefined) processGit.write(options.input);
     processGit.closeInput();
@@ -53,4 +54,12 @@ export async function git(
 
 export function gitError(result: { err: string[] }, fallback: string) {
   return result.err.at(-1) || fallback;
+}
+
+export async function isAncestor(
+  ctx: CallerActionContext, root: string, from: string, to: string, signal: CallerActionContext["signal"],
+) {
+  const result = await git(ctx, root, ["merge-base", "--is-ancestor", from, to], signal);
+  if (result.code !== 0 && result.code !== 1) throw new Error("Couldn't compare Git commits.");
+  return result.code === 0;
 }

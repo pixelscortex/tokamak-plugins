@@ -947,7 +947,20 @@ async function branchUpdates(owner, member, address) {
   assert.equal(git(clean.folder, "rev-parse", "HEAD").trim(), next.head);
   assert.equal(git(clean.folder, "ls-files", "--stage", "index-conflict/staged"), staged);
   assert.deepEqual(await bytesIn(clean.folder), await bytesIn(project.folder));
-  assert.deepEqual((await catchUp(dev, clean.args, 2, 0)).differs, []);
+  // The bytes arrive in one version uncommitted; the sender commits them in the next.
+  await publishChanges(owner, clean.args, project.folder, () =>
+    writeFile(join(project.folder, "later.txt"), "committed one version later\n"));
+  assert.deepEqual((await catchUp(member, clean.args, 3, 2)).differs, []);
+  assert.equal(git(clean.folder, "status", "--porcelain", "later.txt"), "?? later.txt\n");
+  const third = await publishChanges(owner, clean.args, project.folder, () => {
+    git(project.folder, "add", "later.txt");
+    git(project.folder, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Commit later");
+  });
+  assert.deepEqual((await catchUp(member, clean.args, 4, 3)).differs, []);
+  assert.equal(git(clean.folder, "rev-parse", "HEAD").trim(), third.head);
+  assert.equal(git(clean.folder, "status", "--porcelain", "--", ".", ":!index-conflict"), "",
+    "a commit whose bytes arrived earlier leaves no staged revert");
+  assert.deepEqual((await catchUp(dev, clean.args, 4, 0)).differs, []);
   assert.equal(git(diverged, "rev-parse", "HEAD").trim(), own);
   assert.equal(git(diverged, "status", "--porcelain", "project.txt"), " M project.txt\n");
   assert.deepEqual(await bytesIn(diverged), {

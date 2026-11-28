@@ -52,7 +52,7 @@ function quotePath(path: string) {
   ) + '"';
 }
 
-async function entries(run: RunGit, { from, to }: Update): Promise<Entry[]> {
+async function entries(run: RunGit, { from, to }: Pick<Update, "from" | "to">): Promise<Entry[]> {
   return (await run(["diff-tree", "-r", "--no-renames", "--raw", from.commit, to.commit, "--"]))
     .flatMap((line) => {
       const tab = line.indexOf("\t");
@@ -176,6 +176,35 @@ async function moveHead(ctx: CallerActionContext, run: RunGit, { root, to }: Upd
   return to.head;
 }
 
+/**
+ * After HEAD fast-forwards, a path the sender committed in an earlier version
+ * (its bytes already arrived) still has the old HEAD's entry in the index and
+ * would show as a staged revert. Move such entries to the new HEAD, but only
+ * where the index still holds the old HEAD's entry: anything the member
+ * staged stays. Paths this update applied are reset separately.
+ */
+async function followHead(run: RunGit, before: string, after: string, handled: Set<string>, hashSize: number) {
+  const changed = (await entries(run, { from: { version: 0, commit: before }, to: { version: 0, commit: after } }))
+    .filter(({ path }) => !handled.has(path));
+  if (!changed.length) return;
+  const wanted = new Set(changed.map(({ path }) => path));
+  const staged = new Map<string, File>();
+  for (const line of await run(["ls-files", "--stage"])) {
+    const tab = line.indexOf("\t");
+    const path = gitPathBytes(line.slice(tab + 1)).toString();
+    if (!wanted.has(path)) continue;
+    const [mode, blob, stage] = line.slice(0, tab).split(" ");
+    if (stage === "0") staged.set(path, { mode: mode!, blob: blob! });
+    else wanted.delete(path); // A conflicted path belongs to the member.
+  }
+  const input = changed.filter(({ path, old }) => wanted.has(path) && same(staged.get(path), old))
+    .map(({ path, next }) => next
+      ? next.mode + " " + next.blob + "\t" + path + "\0"
+      : "0 " + "0".repeat(hashSize) + "\t" + path + "\0")
+    .join("");
+  if (input) await run(["update-index", "-z", "--index-info"], { input });
+}
+
 async function resetIndex(run: RunGit, paths: Set<string>, hashSize: number, head?: string) {
   if (!paths.size) return;
   const atHead = head ? (await run(["ls-tree", "-r", head])).flatMap((line) => {
@@ -265,7 +294,9 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
       await rename(join(staging, "files", entry.path), path);
       await noteApplied(entry.path);
     }
+    const previous = (await git(ctx, root, ["rev-parse", "--verify", "--quiet", "HEAD"], signal)).out[0];
     const head = await moveHead(ctx, run, update, signal);
+    if (previous && head && previous !== head) await followHead(run, previous, head, indexPaths, from.commit.length);
     await resetIndex(run, indexPaths, from.commit.length, head);
   } finally {
     await discardStaging(staging);

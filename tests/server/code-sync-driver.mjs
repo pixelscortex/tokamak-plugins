@@ -17,6 +17,7 @@ let dataA;
 let dataB;
 const dataOf = (path) => path.slice(0, path.indexOf("/code-sync/copies/"));
 let scenarios = 0;
+let lastPublish;
 const files = join(h.scratch, "shared-code-bundles");
 const maxBytes = 1_000_000;
 const env = { TOKAMAK_CODE_SYNC_FILES: files, TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxBytes) };
@@ -467,11 +468,11 @@ async function versionChain(owner, member) {
 
   const { _id, _creationTime, number, userId, deviceId, createdAt, ...publish } = one;
   assert.deepEqual(await member.mutation(sync.versions.publish, { ...publish, fileId: "different-reply" }), one);
-  const stale = failed(await member.mutation(sync.versions.publish, { ...publish, turnId: "turns:stale" }), "NotNewest");
-  assert.equal(stale.newest, 1);
+  failed(await member.mutation(sync.versions.publish, { ...publish, turnId: "turns:stale" }), "InvalidTurn");
+  lastPublish = publish;
   assert.deepEqual(await owner.query(sync.versions.list, args), [one]);
   assert.deepEqual(await owner.query(sync.versions.newest, args), one);
-  pass("5: a lost reply and retries keep one version; a stale parent writes nothing");
+  pass("5: a lost reply and retries keep one version; an unknown turn is refused");
 
   const second = await launch(member, args, folder, "edit");
   const two = await versionFor(owner, args, await second.running);
@@ -623,6 +624,11 @@ async function recovery(owner, member, stale) {
   if (stale) {
     assert.equal(recovered, null);
     assert.deepEqual(await bytesIn(folder), handEdits);
+    // The server refuses a stale parent for a real turn, and another member's turn.
+    const direct = { ...lastPublish, threadId: args.threadId, turnId: active._id, parent: 0 };
+    assert.equal(failed(await member.mutation(sync.versions.publish, direct), "NotNewest").newest, 1);
+    failed(await owner.mutation(sync.versions.publish, { ...direct, parent: 1 }), "InvalidTurn");
+    assert.equal((await owner.query(sync.versions.list, args)).length, 1, "refused publishes write nothing");
   } else {
     assert.equal(recovered?.number, 1);
     assert.equal(git(folder, "show", recovered.commit + ":agent.txt"), "written by the agent\n");
@@ -638,7 +644,7 @@ async function recovery(owner, member, stale) {
     assert.equal((await versionFor(owner, args, completed)).parent, 1);
   }
   pass(stale
-    ? "8: recovery drops a stale journal and leaves the edits on the member's device"
+    ? "5 and 8: recovery drops a stale journal and leaves the edits; a stale parent or another member's turn writes nothing"
     : "8: the next turn recovers an interrupted turn whose after hook did not run");
 }
 

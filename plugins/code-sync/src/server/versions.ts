@@ -1,4 +1,5 @@
 import { action, fail, v } from "@tokamak/sdk";
+import { api as ai } from "plugin:ai/server";
 import { api as chat } from "plugin:chat/server";
 import { publishNotice, recoverPending } from "../local/publish";
 import { findBase, findCopy, mutation, query } from "./_functions";
@@ -19,6 +20,10 @@ export const publish = mutation({
         return fail("InvalidTurn", { message: "This turn belongs to another thread." });
       return previous;
     }
+    // Only the device that sent the turn may publish its code.
+    const turn = (await ctx.runQuery(ai.listTurns, { threadId })).find((row) => row._id === input.turnId);
+    if (!turn || turn.sender.id !== ctx.auth.user.id || turn.sender.device !== ctx.auth.device.id)
+      return fail("InvalidTurn", { message: "Only the device that sent this turn can share its code." });
     const current = await ctx.db.query("heads").withIndex("by_thread", (q) => q.eq("threadId", threadId)).first();
     const newest = current?.number ?? 0;
     if (input.parent !== newest)

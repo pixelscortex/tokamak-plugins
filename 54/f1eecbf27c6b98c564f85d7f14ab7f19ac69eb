@@ -1,0 +1,60 @@
+plugins/code-sync/src/local/catch-up.ts
+  s_b07fee438a5e1d::t_4ed439ffb774e2 13
+  s_b07fee438a5e1d::t_033a6f2c13261d 2,114,118-123
+plugins/code-sync/src/local/publish.ts
+  s_b07fee438a5e1d::t_033a6f2c13261d 5,8,12,63,144-146
+  s_b07fee438a5e1d::t_456673352673be 2,61-62,65-77,100,148-149,208
+  s_b07fee438a5e1d::t_570b4a0d7c089b 64,147
+plugins/code-sync/plugin.ts
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 9
+tests/server/code-sync-driver.mjs
+  s_b07fee438a5e1d::t_d5af40be952a73 243-245
+  s_b07fee438a5e1d::t_4ed439ffb774e2 53,756
+  s_b07fee438a5e1d::t_be415a2807af2f 4,7,14,23-27,29,76-79,90-92,96-109,429,497-498,501-502,508,511-514,518,556,660-673,691-694,720-722,725-735,742-755,757-784,826-831,903,918,925,927,941-953
+plugins/code-sync/src/server/packs.ts
+  s_b07fee438a5e1d::t_033a6f2c13261d 1-6,8-42
+  s_b07fee438a5e1d::t_4ed439ffb774e2 7
+plugins/code-sync/src/server/_generated/api.ts
+  s_b07fee438a5e1d::t_033a6f2c13261d 17-20,23,40-41
+  s_b07fee438a5e1d::t_8afc201dae5948 43
+plugins/code-sync/src/pack.ts
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 1-20
+tests/support/folder-transport.ts
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 1-66
+plugins/code-sync/DESIGN.md
+  s_b07fee438a5e1d::t_456673352673be 42-46,68
+  s_b07fee438a5e1d::t_2915f54e8e97d9 67
+plugins/code-sync/src/local/transport.ts
+  s_b07fee438a5e1d::t_4ed439ffb774e2 3,6,27-29
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 2,4-5,14-15,19,22-23,32-33,38,43-57,59-71
+  s_b07fee438a5e1d::t_033a6f2c13261d 36-37
+  s_b07fee438a5e1d::t_8ee29778596c8d 30-31,34-35
+plugins/code-sync/src/server/thread-deleted.ts
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 6,13-14,17-20,22
+plugins/code-sync/src/server/versions.ts
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 5,12,14-17,21-24,38,49-52,56
+  s_b07fee438a5e1d::t_033a6f2c13261d 6,13,18-20
+plugins/code-sync/src/server/_functions.ts
+  s_b07fee438a5e1d::t_033a6f2c13261d 1-2,20-25
+  s_b07fee438a5e1d::t_963dff1c086df6 26
+plugins/code-sync/SKILL.md
+  s_b07fee438a5e1d::t_456673352673be 131-135
+plugins/code-sync/src/server/schema.ts
+  s_b07fee438a5e1d::t_9c6a70e6f68b35 2,34-36,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "54f1eecbf27c6b98c564f85d7f14ab7f19ac69eb",
+  "prompts": {},
+  "sessions": {
+    "s_b07fee438a5e1d": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22477-ca7c-74d0-ac65-f04866a178ce",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

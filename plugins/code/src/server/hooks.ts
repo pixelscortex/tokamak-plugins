@@ -1,10 +1,34 @@
-import { action, fail, provide, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { action, fail, isFailure, provide, type CallerActionContext, type Id } from "@tokamak/sdk";
 import * as ai from "plugin:ai/contracts";
 import { threadDeletedLocal, type DeletedThread } from "plugin:chat/contracts";
 import { api as chat } from "plugin:chat/server";
+import { folderHooks } from "../contracts";
 import { AFTER_SNAPSHOT_WARNING, deleteSnapshots, repository, snapshot } from "../local/git";
 import { ensureAfter, pruneSnapshots, trackSnapshots } from "../local/snapshots";
 import { BEFORE_NOT_SAVED } from "../shared/text";
+
+const NOT_READY = "Couldn't bring this folder to the newest code version.";
+
+async function prepareFolder(ctx: CallerActionContext, turn: ai.TurnInfo) {
+  let unavailable = false;
+  const missed = () => { unavailable = true; };
+  try {
+    const providers = await folderHooks.list(ctx, {
+      signal: turn.signal, onUnavailable: missed, onIncompatible: missed,
+    });
+    if (unavailable) return fail("NotCaughtUp", { reason: NOT_READY });
+    for (const provider of providers) {
+      const result = await provider.prepare?.(turn);
+      if (!isFailure(result)) continue;
+      const data = result.data;
+      const reason = data && typeof data === "object" && "reason" in data && typeof data.reason === "string"
+        ? data.reason : NOT_READY;
+      return fail(result.kind, { reason });
+    }
+  } catch {
+    return fail("NotCaughtUp", { reason: NOT_READY });
+  }
+}
 
 export const snapshotHooks = provide(
   ai.turnHooks,
@@ -13,6 +37,8 @@ export const snapshotHooks = provide(
     before: action({
       on: "caller",
       handler: async (ctx, turn: ai.TurnInfo) => {
+        const preparation = await prepareFolder(ctx, turn);
+        if (preparation) return preparation;
         try {
           const repo = await repository(ctx, turn.folder, turn.signal);
           if (!repo) return;

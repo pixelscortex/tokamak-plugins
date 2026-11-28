@@ -1,4 +1,5 @@
 import { defineSchema, defineTable, v, type Infer } from "@tokamak/sdk";
+import { PACK_MAX_BYTES } from "../pack";
 
 export const baseState = v.union(
   v.object({ kind: v.literal("remote"), remote: v.string(), commit: v.string(), branch: v.optional(v.string()) }),
@@ -15,8 +16,6 @@ export const versionInput = {
   commit: v.string(),
   snapshot: v.string(),
   fileId: v.string(),
-  sha256: v.string(),
-  size: v.number(),
   branch: v.optional(v.string()),
   head: v.optional(v.string()),
   skipped: v.array(v.object({ path: v.string(), size: v.number() })),
@@ -32,11 +31,14 @@ export default defineSchema({
   versions: defineTable({
     ...versionInput,
     threadId: v.string(),
+    fileId: v.file({ maxSize: PACK_MAX_BYTES }),
+    sha256: v.string(),
+    size: v.number(),
     number: v.number(),
     userId: v.string(),
     deviceId: v.string(),
     createdAt: v.number(),
-  }).index("by_thread", ["threadId", "number"]).index("by_turn", ["turnId"]),
+  }).index("by_thread", ["threadId", "number"]).index("by_turn", ["turnId"]).index("by_file", ["fileId"]),
   heads: defineTable({
     threadId: v.string(),
     number: v.number(),

@@ -1,8 +1,9 @@
 /// <reference types="node" />
-import type { CallerActionContext } from "@tokamak/sdk";
-import { createHash, randomUUID } from "node:crypto";
-import { mkdir, open, rename, unlink } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { isFailure, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { join } from "node:path";
+import { PACK_FIELD, packName, packPath } from "../pack";
+import { api } from "../server/_generated/api";
+import { directory, key } from "./journal";
 
 export interface StoredFile {
   id: string;
@@ -10,83 +11,64 @@ export interface StoredFile {
   size: number;
 }
 
-type TransferSignal = Pick<AbortSignal, "aborted">;
+type Turn = { threadId: Id<"threads">; turnId: string };
+export type TransferSignal = Pick<AbortSignal, "aborted">;
 
 export interface Transport {
   /** Sends a file from disk and returns its id, SHA-256 in hex and size. */
-  uploadFile(path: string, signal: TransferSignal): Promise<StoredFile>;
+  uploadFile(path: string, turn: Turn, signal: TransferSignal): Promise<StoredFile>;
   /** Downloads and verifies the bytes before making the file available at path. */
   downloadTo(
-    file: Pick<StoredFile, "id" | "sha256">, path: string, signal: TransferSignal, afterStart?: () => Promise<void>,
+    version: Turn & { fileId: string; sha256: string }, path: string,
+    signal: TransferSignal, afterStart?: () => Promise<void>,
   ): Promise<void>;
 }
 
-async function copyChecked(
-  from: string, path: string, signal: TransferSignal, expected?: string, afterStart?: () => Promise<void>,
-) {
-  const temp = path + "." + randomUUID();
-  const hash = createHash("sha256");
-  const buffer = Buffer.alloc(64 * 1024);
-  let size = 0;
-  const check = () => {
-    if (signal.aborted) throw new Error("Code transfer cancelled.");
-  };
-  try {
-    check();
-    const input = await open(from, "r");
-    try {
-      const output = await open(temp, "wx", 0o600);
-      try {
-        await afterStart?.();
-        while (true) {
-          check();
-          const { bytesRead } = await input.read(buffer, 0, buffer.length, null);
-          if (!bytesRead) break;
-          hash.update(buffer.subarray(0, bytesRead));
-          for (let offset = 0; offset < bytesRead;) {
-            const { bytesWritten } = await output.write(buffer, offset, bytesRead - offset, null);
-            if (!bytesWritten) throw new Error("Couldn't write the code bundle.");
-            offset += bytesWritten;
-          }
-          size += bytesRead;
-        }
-      } finally {
-        await output.close();
-      }
-    } finally {
-      await input.close();
-    }
-    const sha256 = hash.digest("hex");
-    if (expected !== undefined && sha256 !== expected)
-      throw new Error("The downloaded code bundle did not match its checksum.");
-    check();
-    await rename(temp, path);
-    return { sha256, size };
-  } finally {
-    await unlink(temp).catch(() => {});
-  }
+export function downloadPath(ctx: CallerActionContext, threadId: string, number: number) {
+  const data = directory(ctx);
+  return data && join(data, "downloads", key(threadId) + "-" + number + ".bundle");
 }
 
-// Local disk stand-in until TKM-356 provides ctx.storage.
+function check(signal: TransferSignal) {
+  if (signal.aborted) throw new Error("Code transfer cancelled.");
+}
+
+export async function dropPack(ctx: CallerActionContext, turn: Turn, fileId?: string) {
+  const result = await ctx.runMutation(api.versions.dropPack, { ...turn, ...(fileId === undefined ? {} : { fileId }) });
+  if (isFailure(result)) throw new Error(result.data.message);
+}
+
 export function transport(ctx: CallerActionContext): Transport {
-  async function directory() {
-    const override = await ctx.env("TOKAMAK_CODE_SYNC_FILES").catch(() => null);
-    const data = process.env.TOKAMAK_APP_DATA_DIR;
-    if (override && isAbsolute(override)) return override;
-    if (data && isAbsolute(data)) return join(data, "code-sync", "files");
-    throw new Error("This device has no folder for code bundles.");
-  }
   return {
-    async uploadFile(path, signal) {
-      const folder = await directory();
-      await mkdir(folder, { recursive: true, mode: 0o700 });
-      const id = randomUUID();
-      return { id, ...await copyChecked(path, join(folder, id), signal) };
+    async uploadFile(localPath, turn, signal) {
+      check(signal);
+      const path = packPath(turn);
+      const existing = await ctx.storage.byPath(path);
+      check(signal);
+      if (existing) await dropPack(ctx, turn, existing.id);
+      check(signal);
+      const id = await ctx.storage.uploadFile(localPath, PACK_FIELD, { path, name: packName(turn.turnId) });
+      // The transfer itself cannot be cancelled. A retry or thread deletion removes
+      // an unpublished file if the turn was cancelled while the upload was running.
+      check(signal);
+      const file = await ctx.storage.get(id);
+      check(signal);
+      if (!file) throw new Error("The uploaded code bundle is missing.");
+      return { id, sha256: file.sha256, size: file.size };
     },
-    async downloadTo({ id, sha256 }, path, signal, afterStart) {
-      if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))
-        throw new Error("Invalid code bundle ID.");
-      await copyChecked(join(await directory(), id), path, signal, sha256, afterStart);
+    async downloadTo(version, path, signal, afterStart) {
+      check(signal);
+      const file = await ctx.storage.get(version.fileId);
+      if (!file) throw new Error("The shared code bundle is missing.");
+      if (file.sha256 !== version.sha256)
+        throw new Error("The downloaded code bundle did not match its checksum.");
+      if (file.field !== PACK_FIELD || file.path !== packPath(version))
+        throw new Error("The shared code bundle does not belong to this turn.");
+      // Pause before invoking the SDK; Tokamak's storage tests interrupt an active transfer.
+      await afterStart?.();
+      check(signal);
+      await ctx.storage.downloadTo(file.id, path);
+      check(signal);
     },
   };
 }

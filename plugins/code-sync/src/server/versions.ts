@@ -1,13 +1,26 @@
 import { action, fail, v, type Id } from "@tokamak/sdk";
-import { api as ai } from "plugin:ai/server";
 import { api as chat } from "plugin:chat/server";
 import { catchUp as catchUpLocal, NOT_CAUGHT_UP } from "../local/catch-up";
 import { publishNotice, recoverPending } from "../local/publish";
-import { findBase, findCopy, mutation, query } from "./_functions";
+import { PACK_FIELD, packPath } from "../pack";
+import { findBase, findCopy, isSender, mutation, query } from "./_functions";
 import { versionInput } from "./schema";
 
 const commitId = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const thread = { threadId: v.id("threads") };
+
+export const dropPack = mutation({
+  args: { ...thread, turnId: v.string(), fileId: v.optional(v.string()) },
+  handler: async (ctx, { threadId, turnId, fileId }) => {
+    if (await ctx.runQuery(chat.getThread, { threadId }) && !await isSender(ctx, { threadId, turnId }))
+      return fail("InvalidTurn", { message: "Only the device that sent this turn can remove its unpublished code." });
+    const file = await ctx.storage.byPath(packPath({ threadId, turnId }));
+    if (file && (fileId === undefined || file.id === fileId) &&
+      !await ctx.db.query("versions").withIndex("by_file", (q) => q.eq("fileId", file.id)).first())
+      await ctx.storage.delete(file.id);
+    return null;
+  },
+});
 
 export const publish = mutation({
   args: versionInput,
@@ -22,8 +35,7 @@ export const publish = mutation({
       return previous;
     }
     // Only the device that sent the turn may publish its code.
-    const turn = (await ctx.runQuery(ai.listTurns, { threadId })).find((row) => row._id === input.turnId);
-    if (!turn || turn.sender.id !== ctx.auth.user.id || turn.sender.device !== ctx.auth.device.id)
+    if (!await isSender(ctx, { threadId, turnId: input.turnId }))
       return fail("InvalidTurn", { message: "Only the device that sent this turn can share its code." });
     const current = await ctx.db.query("heads").withIndex("by_thread", (q) => q.eq("threadId", threadId)).first();
     const newest = current?.number ?? 0;
@@ -34,10 +46,14 @@ export const publish = mutation({
     if (![input.commit, input.snapshot, input.head ?? input.commit].every((id) => commitId.test(id)))
       return fail("InvalidCommit", { message: "A code version must name Git commits by their full IDs." });
 
+    const file = await ctx.storage.get(input.fileId);
+    if (!file || file.field !== PACK_FIELD || file.path !== packPath({ threadId, turnId: input.turnId }))
+      return fail("InvalidPack", { message: "The code bundle is missing or does not belong to this turn." });
+
     const number = newest + 1;
     const caller = { threadId, userId: ctx.auth.user.id, deviceId: ctx.auth.device.id };
     const createdAt = Date.now();
-    const id = await ctx.db.insert("versions", { ...input, ...caller, number, createdAt });
+    const id = await ctx.db.insert("versions", { ...input, ...caller, number, createdAt, sha256: file.sha256, size: file.size });
     if (current) await ctx.db.patch(current._id, { number });
     else await ctx.db.insert("heads", { threadId, number });
     const copy = await findCopy(ctx.db, caller);

@@ -14,6 +14,7 @@ const suites: Record<string, Suite> = {
   "ai-threads": { kind: "server", script: "tests/server/ai-threads-driver.mjs", mode: "run" },
   "ai-liveness": { kind: "server", script: "tests/server/ai-liveness-driver.mjs", mode: "run" },
   "code-changes": { kind: "server", script: "tests/server/code-changes-driver.mjs", mode: "replay" },
+  "code-sync": { kind: "server", script: "tests/server/code-sync-driver.mjs", mode: "run" },
   "code-snapshots": { kind: "server", script: "tests/server/code-snapshots-driver.mjs", mode: "replay" },
   "claude-turns": { kind: "server", script: "plugins/claude/tests/turns.mjs", mode: "replay" },
   "codex-turns": { kind: "server", script: "plugins/codex/tests/e2e.mjs", mode: "replay" },

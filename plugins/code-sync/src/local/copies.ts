@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { api } from "../server/_generated/api";
 import type { BaseState } from "../server/schema";
 import { git, gitError } from "./git";
+import { dropPosition, dropUpdate } from "./journal";
 
 type RemoteBase = Extract<BaseState, { kind: "remote" }>;
 
@@ -132,5 +133,11 @@ export async function getCopy(ctx: CallerActionContext, threadId: Id<"threads">,
     path = await clone(ctx, target, base);
   }
   if (isFailure(path)) return path;
-  return ctx.runMutation(api.copies.record, { threadId, path, adopted });
+  const recorded = await ctx.runMutation(api.copies.record, { threadId, path, adopted });
+  if (!isFailure(recorded)) {
+    // A replacement copy starts at the base even when it reuses the old path.
+    await dropPosition(ctx, threadId);
+    await dropUpdate(ctx, threadId);
+  }
+  return recorded;
 }

@@ -1,24 +1,31 @@
-import { action, provide } from "@tokamak/sdk";
+import { action, fail, provide } from "@tokamak/sdk";
 import { turnHooks, type TurnInfo } from "plugin:ai/contracts";
+import { folderHooks } from "plugin:code/contracts";
 import { api as chat } from "plugin:chat/server";
 import { recordBase } from "../local/base";
-import { recordPending } from "../local/journal";
-import { NOT_PUBLISHED, publishAfter, publishNotice, recoverPending } from "../local/publish";
+import { catchUp, NOT_CAUGHT_UP } from "../local/catch-up";
+import { readPosition, recordPending } from "../local/journal";
+import { NOT_PUBLISHED, publishAfter, publishNotice } from "../local/publish";
 import { api } from "./_generated/api";
+
+export const prepareFolder = provide(folderHooks, {
+  prepare: action({
+    on: "caller",
+    handler: async (ctx, turn: TurnInfo) => {
+      try {
+        await catchUp(ctx, turn.threadId, turn.folder, turn.signal);
+      } catch {
+        return fail("NotCaughtUp", { reason: NOT_CAUGHT_UP });
+      }
+    },
+  }),
+});
 
 export const baseHooks = provide(turnHooks, {
   afterTimeoutNotice: NOT_PUBLISHED,
   before: action({
     on: "caller",
     handler: async (ctx, turn: TurnInfo) => {
-      // Before runs only after the previous turn freed this thread.
-      try {
-        await recoverPending(ctx, turn.threadId, turn.signal);
-      } catch {
-        // Leave a journal with a retryable error for a later recovery.
-      }
-      if (turn.signal.aborted) return;
-
       const limit = new AbortController();
       const stop = () => limit.abort();
       turn.signal.addEventListener("abort", stop, { once: true });
@@ -47,7 +54,8 @@ export const baseHooks = provide(turnHooks, {
       try {
         const base = await ctx.runQuery(api.bases.get, { threadId: turn.threadId });
         if (base?.kind !== "remote" || turn.signal.aborted) return;
-        const startVersion = (await ctx.runQuery(api.versions.newest, { threadId: turn.threadId }))?.number ?? 0;
+        const startVersion = (await readPosition(ctx, turn.threadId))?.version ??
+          (await ctx.runQuery(api.copies.mine, { threadId: turn.threadId }))?.version ?? 0;
         if (turn.signal.aborted) return;
         const { threadId, turnId, folder } = turn;
         await recordPending(ctx, { threadId, turnId, folder, startVersion });

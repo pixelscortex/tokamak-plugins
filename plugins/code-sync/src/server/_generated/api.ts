@@ -11,10 +11,13 @@ type References = {
   readonly "copies": {
     readonly "get": ReferenceFromDefinition<typeof import("../copies")["get"]>;
     readonly "mine": ReferenceFromDefinition<typeof import("../copies")["mine"]>;
+    readonly "reached": ReferenceFromDefinition<typeof import("../copies")["reached"]>;
     readonly "record": ReferenceFromDefinition<typeof import("../copies")["record"]>;
   };
   readonly "versions": {
+    readonly "catchUp": ReferenceFromDefinition<typeof import("../versions")["catchUp"]>;
     readonly "forTurn": ReferenceFromDefinition<typeof import("../versions")["forTurn"]>;
+    readonly "heads": ReferenceFromDefinition<typeof import("../versions")["heads"]>;
     readonly "list": ReferenceFromDefinition<typeof import("../versions")["list"]>;
     readonly "newest": ReferenceFromDefinition<typeof import("../versions")["newest"]>;
     readonly "publish": ReferenceFromDefinition<typeof import("../versions")["publish"]>;
@@ -27,8 +30,11 @@ export const api: References = createApi("code-sync", [
   "bases:record",
   "copies:get",
   "copies:mine",
+  "copies:reached",
   "copies:record",
+  "versions:catchUp",
   "versions:forTurn",
+  "versions:heads",
   "versions:list",
   "versions:newest",
   "versions:publish",

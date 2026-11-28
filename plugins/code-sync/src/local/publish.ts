@@ -6,8 +6,8 @@ import { join } from "node:path";
 import { api as code } from "plugin:code/server";
 import { api as chat } from "plugin:chat/server";
 import { api } from "../server/_generated/api";
-import { git } from "./git";
-import { dropPending, dropPosition, listPending, readPending, recordPosition, type Pending } from "./journal";
+import { git, isAncestor } from "./git";
+import { dropPending, dropPosition, listPending, readPending, readPosition, recordPosition, type Pending } from "./journal";
 import { transport } from "./transport";
 import { checkedGit, versionTree } from "./version-tree";
 
@@ -25,7 +25,7 @@ function refKey(id: string) {
   return key;
 }
 
-function versionRefs(threadId: string) {
+export function versionRefs(threadId: string) {
   return `refs/tokamak/threads/${refKey(threadId)}/versions`;
 }
 
@@ -33,14 +33,14 @@ export async function deleteVersionRefs(ctx: CallerActionContext, root: string, 
   const run = checkedGit(ctx, root, ctx.signal);
   const prefix = versionRefs(threadId) + "/";
   const refs = (await run(["for-each-ref", "--format=%(refname)", prefix])).filter(
-    (ref) => ref.startsWith(prefix) && /^(?:[0-9]+|turn-[A-Za-z0-9_-]+)$/.test(ref.slice(prefix.length)),
+    (ref) => ref.startsWith(prefix) && /^(?:[0-9]+|turn-[A-Za-z0-9_-]+)(?:-head)?$/.test(ref.slice(prefix.length)),
   );
   if (refs.length) await run(["update-ref", "--no-deref", "--stdin"], {
     input: refs.map((ref) => `delete ${ref}\n`).join(""),
   });
 }
 
-function turnVersionRef({ threadId, turnId }: Pending) {
+export function turnVersionRef({ threadId, turnId }: Pick<Pending, "threadId" | "turnId">) {
   return `${versionRefs(threadId)}/turn-${refKey(turnId)}`;
 }
 
@@ -97,6 +97,8 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
   const index = join(dir, "index");
   const bundle = join(dir, "version.bundle");
   const tempRef = turnVersionRef(pending);
+  const tempHeadRef = tempRef + "-head";
+  let bundledHead: string | undefined;
   let commit: string | undefined;
   let tempRefWritten = false;
   try {
@@ -115,7 +117,17 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
     });
     await run(["update-ref", "--no-deref", tempRef, commit!]);
     tempRefWritten = true;
-    await run(["bundle", "create", bundle, tempRef, `^${parent}`]);
+    const previousHead = newest?.head ?? base.commit;
+    const carriesHead = head &&
+      !await isAncestor(ctx, root, head, parent, signal) &&
+      !await isAncestor(ctx, root, head, previousHead, signal);
+    if (carriesHead) {
+      await run(["update-ref", "--no-deref", tempHeadRef, head]);
+      bundledHead = head;
+    }
+    await run(["bundle", "create", bundle, tempRef, `^${parent}`,
+      ...(bundledHead ? [tempHeadRef, `^${previousHead}`] : []),
+    ]);
     const upload = new AbortController();
     const abort = () => upload.abort();
     if (signal.aborted) abort();
@@ -135,6 +147,7 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
     tempRefWritten = false;
   } finally {
     if (tempRefWritten && commit) await git(ctx, root, ["update-ref", "--no-deref", "-d", tempRef, commit]).catch(() => {});
+    if (bundledHead) await git(ctx, root, ["update-ref", "--no-deref", "-d", tempHeadRef, bundledHead]).catch(() => {});
     for (const path of [bundle, bundle + ".lock", index, index + ".lock"])
       await unlink(path).catch(() => {});
     await rmdir(dir).catch(() => {});
@@ -161,7 +174,8 @@ type Signal = CallerActionContext["signal"];
 export async function publishAfter(ctx: CallerActionContext, turn: Omit<Pending, "startVersion"> & { signal: Signal }) {
   const { threadId, turnId, folder, signal } = turn;
   const pending = await readPending(ctx, threadId, turnId);
-  const startVersion = pending?.startVersion ?? (await ctx.runQuery(api.versions.newest, { threadId }))?.number ?? 0;
+  const startVersion = pending?.startVersion ?? (await readPosition(ctx, threadId))?.version ??
+    (await ctx.runQuery(api.copies.mine, { threadId }))?.version ?? 0;
   await publishOnce(ctx, { threadId, turnId, folder, startVersion }, signal);
 }
 

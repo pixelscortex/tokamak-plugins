@@ -1,6 +1,7 @@
-import { action, fail, v } from "@tokamak/sdk";
+import { action, fail, v, type Id } from "@tokamak/sdk";
 import { api as ai } from "plugin:ai/server";
 import { api as chat } from "plugin:chat/server";
+import { catchUp as catchUpLocal, NOT_CAUGHT_UP } from "../local/catch-up";
 import { publishNotice, recoverPending } from "../local/publish";
 import { findBase, findCopy, mutation, query } from "./_functions";
 import { versionInput } from "./schema";
@@ -42,6 +43,28 @@ export const publish = mutation({
     const copy = await findCopy(ctx.db, caller);
     if (copy) await ctx.db.patch(copy._id, { version: number, updatedAt: createdAt });
     return (await ctx.db.get(id))!;
+  },
+});
+
+export const heads = query({
+  args: {},
+  handler: async (ctx) => {
+    const visible = [];
+    for (const { threadId, number } of await ctx.db.query("heads").collect())
+      if (await ctx.runQuery(chat.getThread, { threadId: threadId as Id<"threads"> })) visible.push({ threadId, number });
+    return visible;
+  },
+});
+
+export const catchUp = action({
+  on: "caller",
+  args: thread,
+  handler: async (ctx, { threadId }) => {
+    try {
+      return await catchUpLocal(ctx, threadId);
+    } catch {
+      throw new Error(NOT_CAUGHT_UP);
+    }
   },
 });
 

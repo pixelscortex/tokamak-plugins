@@ -322,6 +322,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
   /** Each started server by its address, so a test can halt one. */
   const running = new Map();
   const runners = new Map();
+  const windowRunners = new WeakMap();
   const useRunner = isRunner(binary);
   const home = join(scratch, "home");
   const bin = join(scratch, "bin");
@@ -451,11 +452,12 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
      * A window on `address`; with `local`, also this computer's local part.
      * `env` changes the local part's environment (`undefined` leaves a variable out).
      */
-    async connect(address, { token, local = false, pluginsDir = plugins, onClose, env, observe } = {}) {
+    async connect(address, { token, local = false, pluginsDir = plugins, onClose, env, observe, runnerName } = {}) {
       const own = [];
       try {
         const runner = runners.get(address);
         let launch;
+        let desktop;
         if (local) {
           if (runner) {
             if (env) throw new Error("Runner environment must be set when it starts");
@@ -464,10 +466,10 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
             // A window on a standalone Server gets its own desktop Runner.
             // Keep that Runner separate so stopping the Server tests a lost
             // connection while the local agent is still alive.
-            const desktop = await startRunner({
+            desktop = await startRunner({
               binary: process.env.TOKAMAK_TEST_RUNNER_BIN ?? join(dirname(binary), "tokamak-runner"),
               plugins: pluginsDir,
-              directory: join(scratch, "window-" + crypto.randomUUID()),
+              directory: join(scratch, "window-" + (runnerName ?? crypto.randomUUID())),
               env: { ...localEnv, ...env },
             });
             own.push(desktop.stop);
@@ -482,10 +484,18 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
           cleanup: own,
         });
         windows.set(client, own);
+        if (desktop) windowRunners.set(client, desktop);
         return client;
       } finally {
         cleanup.push(...own);
       }
+    },
+
+    /** Simulate a crash of this window's Runner without stopping the shared server. */
+    async crashRunner(client) {
+      const runner = windowRunners.get(client);
+      assert.ok(runner, "The window needs its own Runner to crash");
+      await runner.kill();
     },
 
     /** Closes one window and its local part, as quitting the app does; the others stay. */

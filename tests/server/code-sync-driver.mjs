@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { appendFile, cp, mkdir, readFile, readdir, rename, stat, symlink, unlink, writeFile } from "node:fs/promises";
+import { appendFile, chmod, cp, mkdir, readFile, readlink, readdir, rename, rmdir, stat, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { watchVersions } from "../../plugins/code-sync/src/client/lib/catch-up.ts";
 import { agentHarness, build, copySource, workspace } from "../fake-agent/harness.mjs";
 
 const h = await agentHarness({ binary: process.argv[2], name: "code-sync" });
@@ -44,6 +45,16 @@ try {
   await recovery(owner, member, false);
   await recovery(owner, member, true);
   await deleteVersions(owner, member);
+  await missedVersions(owner, member);
+  await beforeSnapshot(owner, member);
+  await interruptedCatchUp(owner, address, "download");
+  await interruptedCatchUp(owner, address, "update");
+  await corruptBundle(owner, member);
+  await shareFiles(owner, member, address);
+  await branchUpdates(owner, member, address);
+  await timings(owner, member);
+  await windowCatchUp(owner, address);
+  await watchCoalesces();
   console.log(`code sync: ${scenarios} cases passed`);
 } finally {
   await h.close();
@@ -363,7 +374,7 @@ async function bytesIn(folder) {
       const path = join(dir, item.name);
       const relative = prefix + item.name;
       if (item.isDirectory()) Object.assign(files, await read(path, relative + "/"));
-      else files[relative] = await readFile(path);
+      else files[relative] = item.isSymbolicLink() ? { link: await readlink(path) } : await readFile(path);
     }
     return files;
   };
@@ -422,6 +433,7 @@ async function versionChain(owner, member) {
   const journalBytes = await readFile(pending);
   assert.deepEqual(JSON.parse(journalBytes), { threadId, turnId: active._id, folder, startVersion: 0 });
   await member.action(sync.versions.recover, args);
+  assert.deepEqual(await member.action(sync.versions.catchUp, args), { skipped: "TurnRunning" });
   assert.equal(await member.query(sync.versions.newest, args), null, "manual recovery cannot capture a running turn");
   const before = await worktreeState(folder);
   await h.gate(folder, "go");
@@ -637,14 +649,14 @@ async function recovery(owner, member, stale) {
   const completed = await next.running;
   assert.equal(completed.state, "done", JSON.stringify(completed));
   if (stale) {
-    assert.match(completed.hookNotice, /missing the previous code version/);
-    assert.equal((await owner.query(sync.versions.list, args)).length, 1);
-    assert.equal((await member.query(sync.copies.mine, args)).version, 0);
+    assert.equal(completed.hookNotice, undefined);
+    assert.equal((await versionFor(owner, args, completed)).parent, 1);
+    assert.equal((await member.query(sync.copies.mine, args)).version, 2);
   } else {
     assert.equal((await versionFor(owner, args, completed)).parent, 1);
   }
   pass(stale
-    ? "5 and 8: recovery drops a stale journal and leaves the edits; a stale parent or another member's turn writes nothing"
+    ? "5 and 8: recovery drops a stale journal and preserves its edits while catching up; stale or unauthorized publishes are refused"
     : "8: the next turn recovers an interrupted turn whose after hook did not run");
 }
 
@@ -668,4 +680,343 @@ async function deleteVersions(owner, member) {
   assert.equal(await readFile(join(project.folder, "agent.txt"), "utf8"), "written by the agent\n");
   await stat(join(files, version.fileId)); // File reclamation belongs to TKM-356.
   pass("9: deletion removes version and head rows and local refs while preserving the folder");
+}
+
+async function publishChanges(owner, args, folder, change) {
+  await appendFile(join(folder, ".git", "info", "exclude"), "\n/go\n");
+  const observed = h.watch(owner, chat.messages.list, args);
+  const pending = await launch(owner, args, folder, "echo");
+  await observed.until("before snapshot taken; owner agent is running", (messages) =>
+    messages.some((message) => message.role === "assistant" && message.status === "streaming" &&
+      message.parts.some((part) => part.text === "Reading your message.")));
+  await change();
+  await h.gate(folder, "go");
+  const ended = await pending.running;
+  await h.closeGate(folder, "go");
+  assert.equal(ended.state, "done", JSON.stringify(ended));
+  return versionFor(owner, args, ended);
+}
+
+async function catchUp(client, args, version, from) {
+  const result = await client.action(sync.versions.catchUp, args);
+  assert.equal(result.version, version, JSON.stringify(result));
+  assert.equal(result.from, from);
+  return result;
+}
+
+function positionName(dir, { threadId }) {
+  return join(dir, "positions", key(threadId) + ".json");
+}
+
+async function missedVersions(owner, member) {
+  const project = await fixture("five-versions");
+  const { args, folder } = await versionCopy(owner, member, project);
+  for (let n = 1; n <= 5; n++) {
+    await publishChanges(owner, args, project.folder, async () => {
+      await writeFile(join(project.folder, "project.txt"), `Version ${n}\n`);
+      await writeFile(join(project.folder, "version-" + n), "New bytes " + n);
+    });
+  }
+  const got = await catchUp(member, args, 5, 0);
+  assert.deepEqual(got.differs, []);
+  assert.deepEqual(await bytesIn(folder), await bytesIn(project.folder));
+  const newest = await owner.query(sync.versions.newest, args);
+  const position = positionName(await journal(member), args);
+  const finished = JSON.parse(await readFile(position, "utf8"));
+  assert.deepEqual(finished, { ...args, root: folder, version: 5, commit: newest.commit });
+  assert.equal((await member.query(sync.copies.mine, args)).version, 5);
+  await member.mutation(sync.copies.reached, { ...args, version: 3 });
+  assert.equal((await member.query(sync.copies.mine, args)).version, 5, "mirror only moves forward");
+  pass("catch-up 2: five missed versions arrive in one call and the position is mirrored");
+
+  const before = await worktreeState(folder);
+  assert.deepEqual((await catchUp(member, args, 5, 5)).differs, []);
+  await writeFile(position, JSON.stringify({ ...finished, version: 0, commit: project.sha }));
+  assert.deepEqual((await catchUp(member, args, 5, 0)).differs, []);
+  await unlink(position);
+  assert.deepEqual((await catchUp(member, args, 5, 5)).differs, []);
+  assert.deepEqual(await worktreeState(folder), before);
+  pass("catch-up 9: repeat, stale position and missing position leave the same tree and index");
+}
+
+async function beforeSnapshot(owner, member) {
+  const project = await fixture("catch-up-before");
+  const { args, folder } = await versionCopy(owner, member, project);
+  const contents = "Owner's new code\n";
+  const one = await publishChanges(owner, args, project.folder, () =>
+    writeFile(join(project.folder, "project.txt"), contents));
+  assert.equal((await member.query(sync.copies.mine, args)).version, 0);
+  const memberTurn = await launch(member, args, folder, "sync-read");
+  const ended = await memberTurn.running;
+  assert.equal(ended.state, "done", JSON.stringify(ended));
+  const two = await versionFor(owner, args, ended);
+  assert.equal(two.parent, one.number);
+  assert.equal(await readFile(join(folder, "saw.txt"), "utf8"), contents);
+  assert.deepEqual(await bytesIn(folder), { ...await bytesIn(project.folder), "saw.txt": Buffer.from(contents) });
+  const before = snapshotRef(args.threadId, ended.turnId, "before");
+  const after = snapshotRef(args.threadId, ended.turnId, "after");
+  assert.equal(git(folder, "rev-parse", before + "^{tree}"), git(folder, "rev-parse", one.commit + "^{tree}"));
+  assert.equal(git(folder, "diff", "--name-only", before, after).trim(), "saw.txt");
+  assert.deepEqual((await catchUp(owner, args, 2, 1)).differs, []);
+  assert.deepEqual(await bytesIn(project.folder), await bytesIn(folder));
+  assert.equal(await owner.query(sync.copies.mine, args), null, "the creator tracks position locally");
+  pass("catch-up 3: the agent and Code's before snapshot see the incoming version; the creator can catch up too");
+}
+
+async function interruptedCatchUp(owner, address, phase) {
+  const runnerName = "catch-up-crash-" + phase;
+  const { key: token } = await h.signInMember(address, phase === "download" ? "CrashDownload" : "CrashUpdate");
+  const client = await h.connect(address, { token, local: true, runnerName,
+    env: { ...env, TOKAMAK_CODE_SYNC_TEST_PAUSE: phase } });
+  const project = await fixture(runnerName);
+  const { args, folder } = await versionCopy(owner, client, project);
+  const before = await worktreeState(folder);
+  const one = await publishChanges(owner, args, project.folder, async () => {
+    await writeFile(join(project.folder, "project.txt"), "Replaced project\n");
+    await writeFile(join(project.folder, "another.txt"), "New file\n");
+  });
+  const dir = join(dataOf(folder), "code-sync", key(
+    ...(await client.query(authCaller, {}).then(({ user, device }) => [user.id, device.id])),
+  ));
+  const update = join(dir, "updates", key(args.threadId) + ".json");
+  const running = client.action(sync.versions.catchUp, args);
+  const stopped = running.then(() => false, () => true);
+  await h.waitFor(join(folder, ".git"), "catch-up-" + phase + "-started");
+  if (phase === "update") {
+    const journal = JSON.parse(await readFile(update, "utf8"));
+    assert.deepEqual(journal.from, { version: 0, commit: project.sha });
+    assert.equal(journal.to.commit, one.commit);
+    const partial = await bytesIn(folder);
+    assert.notDeepEqual(partial, before.bytes);
+    assert.notDeepEqual(partial, await bytesIn(project.folder));
+  } else {
+    assert.deepEqual(await worktreeState(folder), before);
+    await assert.rejects(stat(update), { code: "ENOENT" });
+    assert.match((await readdir(join(dir, "downloads"))).join(), /\.bundle\./);
+  }
+
+  await h.crashRunner(client);
+  assert.ok(await stopped, "the in-flight caller action stopped with its Runner");
+  await h.quit(client);
+  const restarted = await h.connect(address, { token, local: true, runnerName, env });
+  assert.equal((await restarted.query(sync.copies.mine, args)).version, 0);
+  assert.deepEqual((await catchUp(restarted, args, 1, 0)).differs, []);
+  assert.deepEqual(await bytesIn(folder), await bytesIn(project.folder));
+  assert.equal((await restarted.query(sync.copies.mine, args)).version, 1);
+  assert.equal(JSON.parse(await readFile(positionName(dir, args), "utf8")).version, 1);
+  await assert.rejects(stat(update), { code: "ENOENT" });
+  assert.deepEqual(await readdir(join(dir, "downloads")), []);
+  await h.quit(restarted);
+  pass(`catch-up 4: SIGKILL during ${phase}; a fresh Runner reaches a whole newest folder`);
+}
+
+async function corruptBundle(owner, member) {
+  const project = await fixture("corrupt-catch-up");
+  const { args, folder } = await versionCopy(owner, member, project);
+  const before = await worktreeState(folder);
+  await publishChanges(owner, args, project.folder, () => writeFile(join(project.folder, "project.txt"), "v1"));
+  const bad = await publishChanges(owner, args, project.folder, () => writeFile(join(project.folder, "project.txt"), "v2"));
+  await writeFile(join(files, bad.fileId), "does not match the expected bytes");
+  const notice = /Couldn't bring this folder to the newest code version/;
+  await assert.rejects(member.action(sync.versions.catchUp, args), notice);
+  assert.deepEqual(await worktreeState(folder), before, "the verified first bundle did not apply either");
+  assert.equal((await member.query(sync.copies.mine, args)).version, 0);
+  await assert.rejects(stat(positionName(await journal(member), args)), { code: "ENOENT" });
+  const turn = await launch(member, args, folder, "sync-read");
+  const result = await turn.running;
+  assert.equal(result.state, "failed", JSON.stringify(result));
+  const row = (await member.query(ai.turns.list, args)).find((item) => item.messageId === turn.messageId);
+  assert.match(row.error, notice);
+  assert.deepEqual(await worktreeState(folder), before);
+  assert.throws(() => git(folder, "rev-parse", "--verify", snapshotRef(args.threadId, row._id, "before")));
+  pass("catch-up 5: a corrupt later bundle changes no bytes or position and prevents the turn from starting");
+}
+
+async function shareFiles(owner, member, address) {
+  const project = await fixture("catch-up-skips");
+  await writeFile(join(project.folder, ".gitignore"), "node_modules/\n");
+  await writeFile(join(project.folder, ".tcsignore"), "private.txt\n");
+  await seed(project);
+  const { args, folder } = await versionCopy(owner, member, project);
+  await mkdir(join(folder, "node_modules"));
+  await writeFile(join(folder, "node_modules", "x"), "member's dependency");
+  await writeFile(join(folder, "large.txt"), "member's large-file path");
+  await writeFile(join(folder, "private.txt"), "member's local-only file");
+  await writeFile(join(folder, "project.txt"), "member's hand edit");
+  await writeFile(join(folder, "staged.txt"), "keep staged separately");
+  git(folder, "add", "--", "staged.txt");
+  const staged = git(folder, "ls-files", "--stage", "staged.txt");
+  const local = await bytesIn(folder);
+  await publishChanges(owner, args, project.folder, async () => {
+    await mkdir(join(project.folder, "node_modules"));
+    await writeFile(join(project.folder, "node_modules", "x"), "owner's dependency");
+    await writeFile(join(project.folder, "large.txt"), Buffer.alloc(maxBytes + 1, 42));
+    await writeFile(join(project.folder, "private.txt"), "owner's local-only file");
+    await writeFile(join(project.folder, "project.txt"), "owner's change");
+    await writeFile(join(project.folder, "incoming.txt"), "owner's incoming file");
+  });
+  const got = await catchUp(member, args, 1, 0);
+  assert.deepEqual(got.skipped, [{ path: "large.txt", size: maxBytes + 1 }]);
+  assert.deepEqual((await bytesIn(folder)), { ...local, "incoming.txt": Buffer.from("owner's incoming file") });
+  assert.deepEqual(got.differs.map(({ path }) => path), ["project.txt"]);
+  assert.equal(git(folder, "ls-files", "--stage", "staged.txt"), staged);
+  pass("catch-up 6: skipped and ignored paths keep the member's bytes");
+  pass("catch-up 8: hand edits and unrelated staged work survive while new bytes arrive");
+
+  const largeOwner = await h.connect(address, { token: h.ownerToken, local: true,
+    env: { ...env, TOKAMAK_SYNC_MAX_FILE_BYTES: "6000000" } });
+  const types = await fixture("catch-up-file-types");
+  for (const path of ["old-name", "deleted", "file-to-dir", "executable"])
+    await writeFile(join(types.folder, path), "base " + path);
+  for (const path of ["dir-to-file", "clean-dir-to-file"]) {
+    await mkdir(join(types.folder, path));
+    await writeFile(join(types.folder, path, "child"), "old directory");
+  }
+  await writeFile(join(types.folder, ".gitattributes"), "*.crlf text eol=crlf\n");
+  await writeFile(join(types.folder, "quoted é\nname.crlf"), "base\r\n");
+  await seed(types);
+  const typeCopy = await versionCopy(largeOwner, member, types);
+  const block = join(typeCopy.folder, "dir-to-file", "local");
+  await writeFile(block, "keep private data");
+  const five = randomBytes(5_000_000);
+  await publishChanges(largeOwner, typeCopy.args, types.folder, async () => {
+    await unlink(join(types.folder, "deleted"));
+    await rename(join(types.folder, "old-name"), join(types.folder, "new-name"));
+    await chmod(join(types.folder, "executable"), 0o755);
+    await symlink("project.txt", join(types.folder, "link"));
+    await unlink(join(types.folder, "file-to-dir"));
+    await mkdir(join(types.folder, "file-to-dir"));
+    await writeFile(join(types.folder, "file-to-dir", "child"), "new directory");
+    for (const path of ["dir-to-file", "clean-dir-to-file"]) {
+      await unlink(join(types.folder, path, "child"));
+      await rmdir(join(types.folder, path));
+      await writeFile(join(types.folder, path), "new file");
+    }
+    await writeFile(join(types.folder, "five-megabytes"), five);
+    await writeFile(join(types.folder, "quoted é\nname.crlf"), "new\r\n");
+  });
+  const statBefore = await stat(join(typeCopy.folder, "executable"));
+  assert.equal(statBefore.mode & 0o111, 0);
+  const typeResult = await catchUp(member, typeCopy.args, 1, 0);
+  assert.deepEqual(typeResult.differs.map(({ path }) => path), ["dir-to-file"]);
+  const expected = await bytesIn(types.folder);
+  delete expected["dir-to-file"];
+  expected["dir-to-file/local"] = Buffer.from("keep private data");
+  assert.deepEqual(await bytesIn(typeCopy.folder), expected);
+  assert.equal((await stat(join(typeCopy.folder, "executable"))).mode & 0o111, 0o111);
+  assert.deepEqual(await readFile(join(typeCopy.folder, "five-megabytes")), five);
+  const file = positionName(await journal(member), typeCopy.args);
+  await writeFile(file, JSON.stringify({ ...typeCopy.args, root: typeCopy.folder, version: 0, commit: types.sha }));
+  assert.deepEqual((await catchUp(member, typeCopy.args, 1, 0)).differs.map(({ path }) => path), ["dir-to-file"]);
+  assert.deepEqual(await bytesIn(typeCopy.folder), expected);
+  await h.quit(largeOwner);
+  pass("catch-up 7: deletion, rename, executable, symlink, file-to-folder, filtered filename and 5 MB blob arrive intact");
+}
+
+async function branchUpdates(owner, member, address) {
+  const project = await fixture("catch-up-main");
+  const clean = await versionCopy(owner, member, project);
+  const { key: token } = await h.signInMember(address, "LocalCommit");
+  const dev = await h.connect(address, { token, local: true, env });
+  const { path: diverged } = await dev.action(sync.copies.get, clean.args);
+  git(clean.folder, "switch", "main");
+  git(diverged, "switch", "main");
+  await writeFile(join(diverged, "local.txt"), "only in the member's own commit");
+  git(diverged, "add", "local.txt");
+  git(diverged, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Member's commit");
+  const own = git(diverged, "rev-parse", "HEAD").trim();
+  const row = await publishChanges(owner, clean.args, project.folder, () => commit(project.folder, "Sender committed during the turn\n"));
+  assert.notEqual(row.head, project.sha);
+  assert.equal(row.branch, "main");
+  assert.deepEqual((await catchUp(member, clean.args, 1, 0)).differs, []);
+  assert.equal(git(clean.folder, "rev-parse", "refs/heads/main").trim(), row.head);
+  assert.equal(git(clean.folder, "status", "--porcelain"), "");
+  assert.deepEqual(await bytesIn(clean.folder), await bytesIn(project.folder));
+  await mkdir(join(clean.folder, "index-conflict"));
+  await writeFile(join(clean.folder, "index-conflict", "staged"), "only in the index");
+  git(clean.folder, "add", "index-conflict/staged");
+  const staged = git(clean.folder, "ls-files", "--stage", "index-conflict/staged");
+  await unlink(join(clean.folder, "index-conflict", "staged"));
+  await rmdir(join(clean.folder, "index-conflict"));
+  const next = await publishChanges(owner, clean.args, project.folder, async () => {
+    await writeFile(join(project.folder, "index-conflict"), "a shared file");
+    git(project.folder, "add", "index-conflict");
+    return commit(project.folder, "Second sender commit\n");
+  });
+  assert.deepEqual((await catchUp(member, clean.args, 2, 1)).differs, []);
+  assert.equal(git(clean.folder, "rev-parse", "HEAD").trim(), next.head);
+  assert.equal(git(clean.folder, "ls-files", "--stage", "index-conflict/staged"), staged);
+  assert.deepEqual(await bytesIn(clean.folder), await bytesIn(project.folder));
+  assert.deepEqual((await catchUp(dev, clean.args, 2, 0)).differs, []);
+  assert.equal(git(diverged, "rev-parse", "HEAD").trim(), own);
+  assert.equal(git(diverged, "status", "--porcelain", "project.txt"), " M project.txt\n");
+  assert.deepEqual(await bytesIn(diverged), {
+    ...await bytesIn(project.folder), "local.txt": Buffer.from("only in the member's own commit"),
+  });
+  await h.quit(dev);
+  pass("catch-up 10: main fast-forwards to the bundled HEAD, but the member's divergent branch stays put");
+}
+
+async function timings(owner, member) {
+  const project = await fixture("catch-up-timing");
+  const { args, folder } = await versionCopy(owner, member, project);
+  for (const count of [1, 300]) {
+    const row = await publishChanges(owner, args, project.folder, async () => {
+      await Promise.all(Array.from({ length: count }, (_, i) =>
+        writeFile(join(project.folder, "timed-" + i), `Bytes for ${count} files\n`)));
+    });
+    const start = performance.now();
+    assert.deepEqual((await catchUp(member, args, row.number, row.parent)).differs, []);
+    console.log(`code sync: catch-up for ${count} file(s) took ${(performance.now() - start).toFixed(1)} ms`);
+    assert.deepEqual(await bytesIn(folder), await bytesIn(project.folder));
+  }
+  pass("catch-up 11: wall time measured for one file and 300 files");
+}
+
+async function windowCatchUp(owner, address) {
+  const project = await fixture("catch-up-watcher");
+  const { key: token } = await h.signInMember(address, "VersionWatcher");
+  const watcher = await h.connect(address, { token, local: true, env });
+  const { args, folder } = await versionCopy(owner, watcher, project);
+  const position = h.watch(watcher, sync.copies.mine, args);
+  const unlisten = watchVersions(watcher);
+  try {
+    const row = await publishChanges(owner, args, project.folder, () =>
+      writeFile(join(project.folder, "project.txt"), "Automatically shared\n"));
+    await position.until("window caught up with no member turn", (row) => row.version === 1);
+    assert.deepEqual(await bytesIn(folder), await bytesIn(project.folder));
+    assert.equal((await watcher.query(sync.versions.heads, {})).find(({ threadId }) => threadId === args.threadId).number, row.number);
+  } finally {
+    unlisten();
+    await h.quit(watcher);
+  }
+  pass("catch-up 1: a real heads subscription updates the member copy without a member turn");
+}
+
+async function watchCoalesces() {
+  const calls = [];
+  const resolvers = [];
+  let receive;
+  let unsubscribed = false;
+  const stop = watchVersions({
+    subscribe(_ref, _args, listen) { receive = listen; return () => { unsubscribed = true; }; },
+    action(_ref, args) { calls.push(args.threadId); return new Promise((resolve) => resolvers.push(resolve)); },
+  });
+  const tell = (number) => receive({ value: [{ threadId: "threads:one", number }] });
+  tell(1);
+  await Bun.sleep(0);
+  tell(2);
+  tell(3);
+  await Bun.sleep(0);
+  assert.deepEqual(calls, ["threads:one"]);
+  resolvers.shift()(null);
+  await Bun.sleep(0);
+  assert.deepEqual(calls, ["threads:one", "threads:one"]);
+  tell(3);
+  resolvers.shift()(null);
+  await Bun.sleep(0);
+  assert.deepEqual(calls, ["threads:one", "threads:one"]);
+  stop();
+  assert.ok(unsubscribed);
+  pass("window watcher: one call in flight with one follow-up for the latest head");
 }

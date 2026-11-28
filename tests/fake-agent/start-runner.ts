@@ -60,7 +60,7 @@ export async function startRunner({
       }),
     ]);
     const endpoint = { ws, http: new URL(ws).origin.replace(/^ws:/, "http:"), token };
-    return { endpoint, launch: runnerLauncher(async () => endpoint, onClosedFrame), exited, stop };
+    return { endpoint, launch: runnerLauncher(async () => endpoint, onClosedFrame), exited, stop, kill: () => { child.kill("SIGKILL"); return exited; } };
   } catch (error) {
     await stop().catch(() => {});
     throw error;

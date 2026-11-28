@@ -7,11 +7,18 @@ import { dirname, isAbsolute, join } from "node:path";
 export type Pending = { threadId: Id<"threads">; turnId: string; folder: string; startVersion: number };
 export type Position = { threadId: Id<"threads">; root: string; version: number; commit: string };
 
-function key(...parts: string[]) {
+export type Version = Pick<Position, "version" | "commit">;
+export type Update = Pick<Position, "threadId" | "root"> & {
+  from: Version;
+  to: Version & { head?: string; branch?: string };
+  startedAt: number;
+};
+
+export function key(...parts: string[]) {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
-function directory(ctx: CallerActionContext) {
+export function directory(ctx: CallerActionContext) {
   const data = process.env.TOKAMAK_APP_DATA_DIR;
   return data && isAbsolute(data) ? join(data, "code-sync", key(ctx.auth.user.id, ctx.auth.device.id)) : undefined;
 }
@@ -38,7 +45,7 @@ async function read<T>(path: string): Promise<T | undefined> {
   }
 }
 
-async function write(path: string, data: Pending | Position) {
+async function write(path: string, data: Pending | Position | Update) {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = path + "." + randomUUID();
   try {
@@ -96,10 +103,31 @@ export async function recordPosition(ctx: CallerActionContext, position: Positio
   const file = positionPath(ctx, position.threadId);
   if (!file) return;
   const previous = await read<Position>(file);
-  if (!previous || previous.version <= position.version) await write(file, position);
+  if (!previous || previous.root !== position.root || previous.version <= position.version) await write(file, position);
 }
 
 export async function dropPosition(ctx: CallerActionContext, threadId: string) {
   const file = positionPath(ctx, threadId);
+  if (file) await remove(file);
+}
+
+function updatePath(ctx: CallerActionContext, threadId: string) {
+  const dir = directory(ctx);
+  return dir && join(dir, "updates", key(threadId) + ".json");
+}
+
+export async function readUpdate(ctx: CallerActionContext, threadId: string) {
+  const file = updatePath(ctx, threadId);
+  return file ? read<Update>(file) : undefined;
+}
+
+export async function recordUpdate(ctx: CallerActionContext, update: Update) {
+  const file = updatePath(ctx, update.threadId);
+  if (!file) throw new Error("This device has no folder for the update journal.");
+  await write(file, update);
+}
+
+export async function dropUpdate(ctx: CallerActionContext, threadId: string) {
+  const file = updatePath(ctx, threadId);
   if (file) await remove(file);
 }

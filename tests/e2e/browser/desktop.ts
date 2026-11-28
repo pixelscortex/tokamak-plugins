@@ -19,7 +19,7 @@ interface DesktopWindow {
  */
 export async function asDesktop(
   context: BrowserContext,
-  options: { plugins?: string; beforeConfirm?: (page: Page) => Promise<void> } = {},
+  options: { plugins?: string; beforeConfirm?: (page: Page) => Promise<void>; env?: NodeJS.ProcessEnv } = {},
 ): Promise<{
   home: string;
   bin: string;
@@ -48,7 +48,7 @@ export async function asDesktop(
       binary,
       plugins,
       directory: join(scratch, "app-data"),
-      env: { HOME: home, PATH: `${bin}:/usr/bin:/bin` },
+      env: { HOME: home, PATH: `${bin}:/usr/bin:/bin`, ...options.env },
     });
   let runner = await boot();
   context.once("close", () => void runner.stop());

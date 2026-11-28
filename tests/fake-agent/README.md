@@ -6,7 +6,7 @@ A test agent for end-to-end turns, so CI never starts a real (paid) agent.
   `replays/`; `fake-agent --replay <name>` plays `replays/<name>.jsonl` in the
   current folder. Steps: `read` (any number of times), `out` (with
   `{"$": "prompt.text"}` filled from what was read), `sleep`, `write` (a file
-  in the replay folder), `gate` (wait for a file in the folder, with a
+  under the replay folder), `delete` (unlink a file under that folder), `gate` (wait for a file in the folder, with a
   timeout), `signals` (ignore SIGTERM), `exit`, `ask` (a permission question;
   waits for the answer line on stdin) and `if` (runs nested steps when a read
   value matches, e.g. stop on `cancel`). It

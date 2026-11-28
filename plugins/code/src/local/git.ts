@@ -172,7 +172,14 @@ export function folderPrefix(root: string, path: string): string {
   return relative(root, path).split(sep).join("/");
 }
 
-const MAX_NEW_FILE_BYTES = 50_000_000;
+const MAX_NEW_FILE_BYTES = 100_000_000;
+
+// Code sync applies the same limit in its version tree builder.
+async function maxFileBytes(ctx: CallerActionContext): Promise<number> {
+  const override = await ctx.env("TOKAMAK_SYNC_MAX_FILE_BYTES").catch(() => null) ?? "";
+  const bytes = Number(override);
+  return /^[0-9]+$/.test(override) && Number.isSafeInteger(bytes) && bytes > 0 ? bytes : MAX_NEW_FILE_BYTES;
+}
 const gitEscapes: Record<string, string> = {
   a: "\x07",
   b: "\b",
@@ -197,7 +204,7 @@ function decodeGitPath(path: string) {
   );
 }
 
-async function oversized(git: Git, root: string, pathsInScope: string[]) {
+async function oversized(git: Git, root: string, pathsInScope: string[], limit: number) {
   // The process API is line based. Git's quoted paths preserve embedded
   // newlines and non-ASCII bytes, and Git accepts the same quoting on stdin.
   const paths = await checked(git, ["ls-files", "--others", "--exclude-standard", ...pathsInScope]);
@@ -208,7 +215,7 @@ async function oversized(git: Git, root: string, pathsInScope: string[]) {
     const file = await lstat(Buffer.concat([parent, bytes])).catch((cause: unknown) => {
       if (!isMissing(cause)) throw cause;
     });
-    if (!file?.isFile() || file.size <= MAX_NEW_FILE_BYTES) continue;
+    if (!file?.isFile() || file.size <= limit) continue;
     const magic = ":(exclude,literal)";
     const pathspec = path.startsWith('"') ? `"${magic}${path.slice(1)}` : magic + path;
     excluded.push({ pathspec, name: bytes.toString() });
@@ -221,7 +228,7 @@ function quotePathspec(pathspec: string): string {
   return `"${pathspec.replace(/[\\"\r\n]/g, (char) => escapes[char]!)}"`;
 }
 
-async function stageFiles(git: Git, { root, prefix }: Repository) {
+async function stageFiles(git: Git, { root, prefix }: Repository, limit: number) {
   const pathspec = prefix ? `:(top,literal)${prefix}/` : undefined;
   const pathsInScope = pathspec ? ["--", pathspec] : [];
   if (prefix) {
@@ -234,7 +241,7 @@ async function stageFiles(git: Git, { root, prefix }: Repository) {
     }
     if (ignore.code !== 1) throw new Error(`Git could not check-ignore: ${ignore.err.join("\n")}`);
   }
-  const excluded = await oversized(git, root, pathsInScope);
+  const excluded = await oversized(git, root, pathsInScope, limit);
   if (!excluded.length) {
     await checked(git, ["add", "-A", ...pathsInScope]);
   } else {
@@ -316,7 +323,7 @@ export async function snapshot(
     const head = await git(["rev-parse", "--verify", "--quiet", "HEAD"]);
     if (head.code !== 0 && head.code !== 1) throw new Error("Git could not read HEAD");
     await seedIndex(gitAt(ctx, root, {}, signal), git, root, index, head.code === 0);
-    const excluded = await stageFiles(git, target);
+    const excluded = await stageFiles(git, target, await maxFileBytes(ctx));
     const [tree] = await checked(git, ["write-tree"]);
     const parent = before ?? (await latest(git, threadId)) ?? head.out[0];
     // Keep omitted filenames alongside the snapshot, on this computer only.
@@ -333,19 +340,20 @@ export async function snapshot(
   }
 }
 
-/** Finds the persisted before snapshot for this exact turn, even after a restart. */
-export async function beforeSnapshot(
+/** Finds the persisted snapshot for this exact turn, even after a restart. */
+export async function snapshotRef(
   ctx: CallerActionContext,
   { root, threadId, turnId, signal }: TurnSnapshot & { signal: CallerActionContext["signal"] },
+  phase: "before" | "after" = "before",
 ) {
   const result = await gitAt(
     ctx,
     root,
     {},
     signal,
-  )(["rev-parse", "--verify", "--quiet", `${turnRefs(threadId, turnId)}/before`]);
+  )(["rev-parse", "--verify", "--quiet", `${turnRefs(threadId, turnId)}/${phase}`]);
   if (result.code === 1 && result.err.length === 0) return;
-  if (result.code !== 0) throw new Error(`Git could not read the before snapshot: ${result.err.join("\n")}`);
+  if (result.code !== 0) throw new Error(`Git could not read the ${phase} snapshot: ${result.err.join("\n")}`);
   return result.out[0];
 }
 

@@ -72,7 +72,7 @@ function SnapshotNotice(props: chat.MessageProps) {
       <Show when={notice()?.warning}>{(warning) => <p class="text-label text-ink-3">{warning()}</p>}</Show>
       <Show when={notice()?.omitted.length}>
         <div class="break-words text-label text-ink-3">
-          <p>Skipped files over 50 MB:</p>
+          <p>Skipped files over 100 MB:</p>
           <ul aria-label="Skipped files">
             <For each={notice()?.omitted} keyed={(name) => name}>
               {(name) => <li>{name()}</li>}

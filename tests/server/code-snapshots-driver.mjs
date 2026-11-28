@@ -35,6 +35,7 @@ import { agentHarness, build, copySource, within, workspace } from "../fake-agen
 const h = await agentHarness({ binary: process.argv[2], name: "code-snapshots" });
 const { ai, chat } = h.api;
 const source = join(workspace, "plugins/code");
+const maxNewFileBytes = 1_000_000;
 const threadRef = (id) => `refs/tokamak/threads/${id.split(":")[1]}`;
 const turnRef = (threadId, turnId) => `${threadRef(threadId)}/turns/${turnId.split(":")[1]}`;
 
@@ -43,7 +44,9 @@ try {
   await cp(join(source, "dist"), join(h.plugins, "code"), { recursive: true });
   const { api: code } = await import(join(source, "src/server/_generated/api.ts"));
   await installThirdPartyHook();
-  const address = await h.serve("snapshots");
+  const address = await h.serve("snapshots", {
+    env: { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxNewFileBytes) },
+  });
   const runner = h.runner(address);
   assert.ok(runner, "Code process tests require the Runner");
   const desk = await h.connect(address, { local: true });
@@ -63,6 +66,7 @@ try {
   await reloadManagerTimeout(fixture);
   await snapshotReviewCases({
     ...fixture,
+    maxNewFileBytes,
     gate: h.gate,
     removeThread: (threadId) => desk.action(chat.threads.removeLocal, { threadId }),
     stopIsolation: () => stopIsolation(fixture),
@@ -267,7 +271,7 @@ async function preservesWorktree(desk, code) {
   await write("agent.txt", "edited by the person\n");
   const large = "large [draft] é.bin";
   await write(large, "");
-  await truncate(join(folder, large), 50_000_001);
+  await truncate(join(folder, large), maxNewFileBytes + 1);
   await write(".env", "secret\n");
   // The real index can even stage this ignored file, without leaking it to the temporary index.
   git("add", "--force", ".env");

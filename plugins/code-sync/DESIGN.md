@@ -21,8 +21,30 @@ and notices to the thread. There are no window parts or Paper artboards yet.
 - The window can show `IsCreator`, `NoBase`, `NoGit`, `NoRemote`,
   `RemoteUnreachable`, `BaseNotPushed`, and `NoDataFolder`. Choosing a folder
   can also show `NotAFolder`, `NotAClone`, `OtherProject`, or `NotClean`.
-- Deleting a thread drops its `bases` and `copies` rows on the server
-  (`threadDeletedServer`). The copies' folders stay on each device.
+- `versions` stores one row per published turn and `heads` stores the newest
+  number per thread. `versions.publish` accepts a bundle only on top of that
+  head. A retry for the same turn returns the existing row. `versions.list`,
+  `versions.newest`, and `versions.forTurn` are readable by thread members.
+- After a turn finishes, stops or fails in the agent, the Runner makes a
+  version commit from Code's after snapshot with one parent: the recorded
+  base or the previous version. It applies per-directory `.tcsignore` rules
+  and leaves out changed blobs over 100 MB, retaining the
+  previous blob for a tracked file. It writes hidden version refs and uploads
+  a Git bundle containing only the objects new since the parent. The bundle
+  names the temporary `versions/turn-<turn>` ref; the sender keeps
+  `versions/<number>` after publication.
+- The transport stores bundles in an on-disk folder until TKM-356 supplies
+  Runner storage. Set `TOKAMAK_CODE_SYNC_FILES` in the Runner's environment to
+  use an absolute folder instead of the copy in app data. Bundle IDs, hashes,
+  and sizes cross plugin boundaries; the bytes stay in files.
+- The Runner journals a turn's starting version under its device's app data
+  and records the folder's position after publishing, including for the
+  creator. The next turn's before hook and `versions.recover` retry pending
+  turns after interruption or a lost reply. If someone already published on
+  the same parent, the pending turn's edits stay in its local folder.
+- Deleting a thread drops its `bases`, `copies`, `versions` and `heads` rows
+  on the server and removes version refs on the device that runs the local
+  deletion hook. The folders stay. Reclaiming stored bundles belongs to TKM-356.
 
 ## If you change X, check Y
 
@@ -31,3 +53,8 @@ and notices to the thread. There are no window parts or Paper artboards yet.
 - Recording or supplying a folder: check ai's `turns:canRun` subscription and
   that a turn starts in the supplied folder. Recording a base never stops a
   creator's turn.
+- Size limit: check both Code's snapshot rule for new files and Code Sync's
+  version tree rule for changed blobs. Both read the Runner's
+  `TOKAMAK_SYNC_MAX_FILE_BYTES` as a positive integer override.
+- Version commits, hidden refs, the bundle's single prerequisite, and the
+  local position file are inputs to catch-up in TKM-352.

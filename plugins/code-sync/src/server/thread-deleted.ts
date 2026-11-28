@@ -1,16 +1,38 @@
-import { provide, v } from "@tokamak/sdk";
-import { threadDeletedServer } from "plugin:chat/contracts";
+import { action, provide, v } from "@tokamak/sdk";
+import { threadDeletedLocal, threadDeletedServer, type DeletedThread } from "plugin:chat/contracts";
+import { folderPath, git } from "../local/git";
+import { dropPending, dropPosition, listPending, readPosition } from "../local/journal";
+import { deleteVersionRefs } from "../local/publish";
 import { internalMutation } from "./_functions";
 
-/** Drops the thread's base and copy rows with the thread. The copies' folders stay on each device. */
+/** Drops server records with the thread. The copies' folders stay on each device. */
 export const cleanupThread = provide(threadDeletedServer, {
   after: internalMutation({
     args: { threadId: v.string() },
     handler: async ({ db }, { threadId }) => {
-      const bases = await db.query("bases").withIndex("by_thread", (q) => q.eq("threadId", threadId)).collect();
-      const copies = await db.query("copies").withIndex("by_thread", (q) => q.eq("threadId", threadId)).collect();
-      for (const row of [...bases, ...copies]) await db.delete(row._id);
+      for (const table of ["bases", "copies", "versions", "heads"] as const) {
+        const rows = await db.query(table).withIndex("by_thread", (q) => q.eq("threadId", threadId)).collect();
+        for (const row of rows) await db.delete(row._id);
+      }
       return null;
+    },
+  }),
+});
+
+export const cleanupLocal = provide(threadDeletedLocal, {
+  after: action({
+    on: "caller",
+    handler: async (ctx, { threadId, folder }: DeletedThread) => {
+      const position = await readPosition(ctx, threadId);
+      const pending = await listPending(ctx, threadId);
+      const folders = new Set([folder, position?.root, ...pending.map((turn) => turn.folder)]);
+      for (const path of folders) {
+        if (!path) continue;
+        const result = await git(ctx, folderPath(path), ["rev-parse", "--show-toplevel"]).catch(() => null);
+        if (result?.code === 0) await deleteVersionRefs(ctx, result.out.join("\n"), threadId);
+      }
+      for (const turn of pending) await dropPending(ctx, turn);
+      await dropPosition(ctx, threadId);
     },
   }),
 });

@@ -12,6 +12,9 @@ type References = {
   readonly "notices": {
     readonly "forTurn": ReferenceFromDefinition<typeof import("../notices")["forTurn"]>;
   };
+  readonly "snapshots": {
+    readonly "after": ReferenceFromDefinition<typeof import("../snapshots")["after"]>;
+  };
 };
 export const api: References = createApi("code", [
   "changes:branch",
@@ -19,4 +22,5 @@ export const api: References = createApi("code", [
   "changes:forTurn",
   "hooks:prune",
   "notices:forTurn",
+  "snapshots:after",
 ]);

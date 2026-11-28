@@ -1,5 +1,11 @@
 /// <reference types="node" />
 import type { CallerActionContext } from "@tokamak/sdk";
+import { homedir } from "node:os";
+import { join } from "node:path";
+
+export function folderPath(path: string) {
+  return path === "~" ? homedir() : path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
+}
 
 async function lines(stream: AsyncIterable<string>) {
   const output: string[] = [];
@@ -8,22 +14,32 @@ async function lines(stream: AsyncIterable<string>) {
 }
 
 /** Run Git in this device's folder without inheriting another Git invocation's environment. */
-export async function git(ctx: CallerActionContext, cwd: string, args: string[], signal = ctx.signal) {
+export async function git(
+  ctx: CallerActionContext, cwd: string, args: string[], signal = ctx.signal,
+  options: { env?: Record<string, string>; input?: string } = {},
+) {
   if (signal.aborted) throw new Error("Git cancelled");
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([name, value]) => !/^GIT_/i.test(name) && value !== undefined),
   );
+  const writesRefs = args[0] === "update-ref";
   const processGit = ctx.proc([
     "git",
     "-c", "core.fsmonitor=false",
     "-c", "core.hooksPath=/dev/null",
     "-c", "core.splitIndex=false",
+    "-c", "core.quotePath=true",
+    ...(writesRefs ? ["-c", "core.filesRefLockTimeout=100", "-c", "core.packedRefsTimeout=1000"] : []),
     "-c", "protocol.ext.allow=never",
     ...args,
-  ], { cwd, env: { ...env, LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0" } });
+  ], {
+    cwd, finishOnCancel: writesRefs,
+    env: { ...env, LC_ALL: "C", GIT_OPTIONAL_LOCKS: "0", GIT_TERMINAL_PROMPT: "0", ...options.env },
+  });
   const stop = () => processGit.stop("SIGKILL");
-  signal.addEventListener("abort", stop, { once: true });
+  if (!writesRefs) signal.addEventListener("abort", stop, { once: true });
   try {
+    if (options.input !== undefined) processGit.write(options.input);
     processGit.closeInput();
     const [out, err, code] = await Promise.all([
       lines(processGit.stdout), lines(processGit.stderr), processGit.exited,

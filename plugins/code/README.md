@@ -19,7 +19,7 @@ gets no snapshots, even if the agent runs `git init` during that turn.
   folder contributes only tracked files (`git add -u`). Outside the selected
   folder, the tree keeps the versions from HEAD. Submodules appear as Git links;
   the enclosing snapshot doesn't include their working files.
-- Git's ignore rules apply to untracked files. New files over 50 MB are skipped
+- Git's ignore rules apply to untracked files. New files over 100 MB are skipped
   and named under the reply. Those names are read from the local snapshot commits.
 - A failed before hook prevents the agent from starting. A failed after hook
   leaves the reply and turn outcome in place. The client shows a warning.

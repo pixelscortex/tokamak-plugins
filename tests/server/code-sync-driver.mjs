@@ -1,30 +1,32 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cp, mkdir, readFile, readdir, rename, stat, symlink, writeFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { appendFile, cp, mkdir, readFile, readdir, rename, stat, symlink, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { authCaller, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
-import { agentHarness, build, workspace } from "../fake-agent/harness.mjs";
+import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { agentHarness, build, copySource, workspace } from "../fake-agent/harness.mjs";
 
 const h = await agentHarness({ binary: process.argv[2], name: "code-sync" });
 const { ai, chat } = h.api;
 const agentId = "fake-agent";
+const { audit } = createApi("code-sync", ["audit:rows", "audit:download"]);
+const { api: code } = await import("../../plugins/code/src/server/_generated/api.ts");
 const { api: sync } = await import("../../plugins/code-sync/src/server/_generated/api.ts");
 // Each Runner gives its plugins its own data folder; read it from the first copy.
 let dataA;
 let dataB;
 const dataOf = (path) => path.slice(0, path.indexOf("/code-sync/copies/"));
 let scenarios = 0;
+const files = join(h.scratch, "shared-code-bundles");
+const maxBytes = 1_000_000;
+const env = { TOKAMAK_CODE_SYNC_FILES: files, TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxBytes) };
 
 try {
-  for (const id of ["code", "code-sync"]) {
-    const source = join(workspace, "plugins", id);
-    build(source);
-    await cp(join(source, "dist"), join(h.plugins, id), { recursive: true });
-  }
+  await installCodePlugins();
   const address = await h.serve("shared", { shared: true });
-  const owner = await h.connect(address, { token: h.ownerToken, local: true });
+  const owner = await h.connect(address, { token: h.ownerToken, local: true, env });
   const ari = await h.signInMember(address, "Ari");
-  const member = await h.connect(address, { token: ari.key, local: true });
+  const member = await h.connect(address, { token: ari.key, local: true, env });
 
   const project = await fixture("project");
   const { args, copy } = await getTheCode(owner, member, project);
@@ -34,9 +36,47 @@ try {
   await failures(owner, member, project, args);
   await adopt(owner, member, project);
   await hookNeverBlocks(owner, member);
+  await versionChain(owner, member);
+  await smallBundle(owner, member);
+  await stoppedAndFailed(owner, member);
+  await ignoreRules(owner, member);
+  await recovery(owner, member, false);
+  await recovery(owner, member, true);
+  await deleteVersions(owner, member);
   console.log(`code sync: ${scenarios} cases passed`);
 } finally {
   await h.close();
+}
+
+async function installCodePlugins() {
+  const source = (id) => join(workspace, "plugins", id);
+  const copy = (id) => join(h.scratch, "sources", id);
+  for (const id of ["code", "code-sync"]) await copySource(source(id), copy(id), join(workspace, "node_modules"));
+  // Only the test build can read raw rows or exercise the transport directly.
+  await writeFile(join(copy("code-sync"), "src/server/audit.ts"), `
+    import { action, v } from "@tokamak/sdk";
+    import { query } from "./_functions";
+    import { transport } from "../local/transport";
+    export const rows = query({
+      args: { threadId: v.string() },
+      handler: async ({ db }, { threadId }) => ({
+        versions: (await db.query("versions").withIndex("by_thread", q => q.eq("threadId", threadId)).collect()).length,
+        heads: (await db.query("heads").withIndex("by_thread", q => q.eq("threadId", threadId)).collect()).length,
+      }),
+    });
+    export const download = action({
+      on: "caller",
+      args: { id: v.string(), sha256: v.string(), path: v.string() },
+      handler: async (ctx, { id, sha256, path }) => {
+        await transport(ctx).downloadTo({ id, sha256 }, path, new AbortController().signal);
+        return null;
+      },
+    });
+  `);
+  for (const id of ["code", "code-sync"]) {
+    build(copy(id));
+    await cp(join(copy(id), "dist"), join(h.plugins, id), { recursive: true });
+  }
 }
 
 function pass(label) {
@@ -45,7 +85,7 @@ function pass(label) {
 }
 
 function git(cwd, ...args) {
-  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" } });
 }
 
 async function commit(folder, contents) {
@@ -125,7 +165,7 @@ async function secondDevice(address, member, args, first) {
   });
   assert.equal(signedIn.status, 200, "Ari can sign in on a second device");
   const { key } = await signedIn.json();
-  const second = await h.connect(address, { token: key, local: true });
+  const second = await h.connect(address, { token: key, local: true, env });
   const [identityA, identityB] = await Promise.all([member.query(authCaller, {}), second.query(authCaller, {})]);
   assert.equal(identityA.user.id, identityB.user.id, "both devices are signed in as Ari");
   assert.notEqual(identityA.device.id, identityB.device.id, "each device has its own identity");
@@ -256,4 +296,370 @@ async function hookNeverBlocks(owner, member) {
   assert.deepEqual(await member.query(sync.bases.get, args), { kind: "noGit" }, "the before hook records a non-Git base");
   failed(await member.action(sync.copies.get, args), "NoGit");
   pass("the creator's before hook records no Git without blocking the turn");
+}
+
+function sha(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function key(...parts) {
+  return sha(JSON.stringify(parts));
+}
+
+async function journal(member) {
+  const { user, device } = await member.query(authCaller, {});
+  return join(dataA, "code-sync", key(user.id, device.id));
+}
+
+function versionRef(threadId) {
+  return `refs/tokamak/threads/${threadId.split(":").at(-1)}/versions`;
+}
+
+function snapshotRef(threadId, turnId, phase) {
+  return `refs/tokamak/threads/${threadId.split(":").at(-1)}/turns/${turnId.split(":").at(-1)}/${phase}`;
+}
+
+function pendingPath(dir, threadId, turnId) {
+  return join(dir, "pending", key(threadId, turnId) + ".json");
+}
+
+async function seed(project) {
+  git(project.folder, "add", "-A");
+  git(project.folder, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "Seed the project");
+  git(project.folder, "push", "--quiet");
+  project.sha = git(project.folder, "rev-parse", "HEAD").trim();
+}
+
+async function versionCopy(owner, member, project) {
+  const { threadId } = await start(owner, project.folder);
+  const args = { threadId };
+  assert.equal((await owner.action(sync.base.record, args)).commit, project.sha);
+  const { path } = await member.action(sync.copies.get, args);
+  await appendFile(join(path, ".git", "info", "exclude"), "\n/go\n");
+  return { args, folder: path };
+}
+
+async function launch(client, args, folder, model, options = {}) {
+  const messageId = await client.mutation(chat.messages.post, { ...args, text: `Run ${model}` });
+  const running = client.action(ai.run.turn, { ...args, messageId, folder, agentId, model, windowId: "code-sync", ...options });
+  // A failing assertion should not leave a rejected call unhandled on suite cleanup.
+  void running.catch(() => {});
+  return { messageId, running };
+}
+
+async function versionFor(client, args, turn) {
+  const row = await client.query(sync.versions.forTurn, { ...args, turnId: turn.turnId });
+  assert.ok(row, `turn ${turn.turnId} did not publish: ${JSON.stringify(turn)}`);
+  assert.equal(row.turnId, turn.turnId);
+  return row;
+}
+
+async function bytesIn(folder) {
+  const read = async (dir, prefix = "") => {
+    const files = {};
+    for (const item of await readdir(dir, { withFileTypes: true })) {
+      if (item.name === ".git" || item.name === "go") continue;
+      const path = join(dir, item.name);
+      const relative = prefix + item.name;
+      if (item.isDirectory()) Object.assign(files, await read(path, relative + "/"));
+      else files[relative] = await readFile(path);
+    }
+    return files;
+  };
+  return read(folder);
+}
+
+async function worktreeState(folder) {
+  const index = join(folder, ".git", "index");
+  return {
+    status: git(folder, "status", "--porcelain"),
+    head: git(folder, "rev-parse", "HEAD"),
+    branch: git(folder, "branch", "--show-current"),
+    indexMtime: (await stat(index)).mtimeMs,
+    indexHash: sha(await readFile(index)),
+    bytes: await bytesIn(folder),
+  };
+}
+
+function checkoutBase(project, name) {
+  const clone = join(h.scratch, name);
+  git(h.scratch, "clone", "--quiet", project.remote, clone);
+  git(clone, "checkout", "--quiet", "--detach", project.sha);
+  return clone;
+}
+
+async function applyBundle(clone, version, parent) {
+  const path = join(files, version.fileId);
+  const bytes = await readFile(path);
+  assert.equal(bytes.length, version.size);
+  assert.equal(sha(bytes), version.sha256);
+  const header = bytes.subarray(0, bytes.indexOf("\n\n")).toString().split("\n");
+  assert.deepEqual(header.filter((line) => line.startsWith("-")).map((line) => line.slice(1).split(" ")[0]), [parent]);
+  git(clone, "bundle", "verify", path);
+  git(clone, "fetch", "--quiet", "--no-tags", path, `${versionRef(version.threadId)}/turn-${version.turnId.split(":").at(-1)}`);
+  git(clone, "checkout", "--quiet", "--detach", version.commit);
+  assert.equal(git(clone, "rev-parse", "HEAD^").trim(), parent);
+}
+
+async function versionChain(owner, member) {
+  const project = await fixture("version-chain");
+  await writeFile(join(project.folder, "delete-me.txt"), "remove this file\n");
+  await seed(project);
+  const { args, folder } = await versionCopy(owner, member, project);
+  const { threadId } = args;
+  const ownerBefore = await worktreeState(project.folder);
+  const ownerRefs = git(project.folder, "for-each-ref");
+  const dir = await journal(member);
+
+  const first = await launch(member, args, folder, "sync-edit");
+  const turns = h.watch(owner, ai.turns.list, args);
+  const [active] = await turns.until("the copy is running", (rows) => rows[0]?.state === "running");
+  // The replay adds the nested file after the edit and deletion.
+  await h.waitFor(folder, "nested/added.txt");
+  await assert.rejects(stat(join(folder, "delete-me.txt")), { code: "ENOENT" });
+  const pending = pendingPath(dir, threadId, active._id);
+  const journalBytes = await readFile(pending);
+  assert.deepEqual(JSON.parse(journalBytes), { threadId, turnId: active._id, folder, startVersion: 0 });
+  await member.action(sync.versions.recover, args);
+  assert.equal(await member.query(sync.versions.newest, args), null, "manual recovery cannot capture a running turn");
+  const before = await worktreeState(folder);
+  await h.gate(folder, "go");
+  const ended = await first.running;
+  assert.equal(ended.state, "done");
+  const one = await versionFor(owner, args, ended);
+  assert.equal(one.number, 1);
+  assert.equal(one.parent, 0);
+  assert.equal(one.head, project.sha);
+  assert.equal(one.branch, undefined);
+  const saved = await member.action(code.snapshots.after, { ...args, turnId: ended.turnId, folder });
+  assert.equal(saved.after, one.snapshot, "Code and Code Sync share a single after ref");
+  assert.equal(one.snapshot, git(folder, "rev-parse", snapshotRef(threadId, ended.turnId, "after")).trim());
+  assert.deepEqual(await worktreeState(folder), before);
+  assert.deepEqual(await worktreeState(project.folder), ownerBefore);
+  assert.equal(git(project.folder, "for-each-ref"), ownerRefs);
+  const turnsAfter = await owner.query(ai.turns.list, args);
+  const reply = turnsAfter.find((turn) => turn.messageId === first.messageId);
+  assert.equal(reply._id, ended.turnId);
+  assert.equal(reply.sender.id, (await member.query(authCaller, {})).user.id);
+  assert.equal(turnsAfter.length, 1, "the creator did not run a turn");
+  assert.equal((await member.query(sync.copies.mine, args)).version, 1);
+  const clone = checkoutBase(project, "chain-receiver");
+  await applyBundle(clone, one, project.sha);
+  assert.deepEqual(await bytesIn(clone), before.bytes);
+  pass("1 and 7: a member version checks out byte-identically, preserves the index and traces back to its message");
+
+  // The server accepted, but the Runner did not hear back to record the position.
+  await assert.rejects(stat(pending), { code: "ENOENT" });
+  const position = join(dir, "positions", key(threadId) + ".json");
+  await unlink(position);
+  git(folder, "update-ref", "-d", versionRef(threadId) + "/1");
+  const turnRef = versionRef(threadId) + "/turn-" + ended.turnId.split(":").at(-1);
+  git(folder, "update-ref", turnRef, one.commit);
+  await writeFile(pending, journalBytes);
+  const fileIds = (await readdir(files)).sort();
+  assert.equal(await member.action(sync.versions.recover, args), null);
+  assert.equal(await member.action(sync.versions.recover, args), null);
+  assert.deepEqual((await readdir(files)).sort(), fileIds, "recovering a lost reply does not upload again");
+  assert.equal(git(folder, "rev-parse", versionRef(threadId) + "/1").trim(), one.commit);
+  assert.throws(() => git(folder, "rev-parse", "--verify", turnRef));
+  assert.deepEqual(JSON.parse(await readFile(position, "utf8")), { threadId, root: saved.root, version: 1, commit: one.commit });
+  await assert.rejects(stat(pending), { code: "ENOENT" });
+
+  const { _id, _creationTime, number, userId, deviceId, createdAt, ...publish } = one;
+  assert.deepEqual(await member.mutation(sync.versions.publish, { ...publish, fileId: "different-reply" }), one);
+  const stale = failed(await member.mutation(sync.versions.publish, { ...publish, turnId: "turns:stale" }), "NotNewest");
+  assert.equal(stale.newest, 1);
+  assert.deepEqual(await owner.query(sync.versions.list, args), [one]);
+  assert.deepEqual(await owner.query(sync.versions.newest, args), one);
+  pass("5: a lost reply and retries keep one version; a stale parent writes nothing");
+
+  const second = await launch(member, args, folder, "edit");
+  const two = await versionFor(owner, args, await second.running);
+  assert.equal(two.number, 2);
+  assert.equal(two.parent, 1);
+  await applyBundle(clone, two, one.commit);
+  assert.deepEqual(await bytesIn(clone), await bytesIn(folder));
+  assert.deepEqual(await owner.query(sync.versions.list, { ...args, after: 1 }), [two]);
+  assert.deepEqual(await owner.query(sync.versions.list, args), [one, two]);
+  assert.deepEqual(await owner.query(sync.versions.newest, args), two);
+  assert.equal(git(folder, "for-each-ref", "--format=%(refname)", versionRef(threadId)).trim(),
+    [1, 2].map((n) => versionRef(threadId) + "/" + n).join("\n"));
+  pass("3: bundles form a chain with exactly the previous version as prerequisite");
+}
+
+async function smallBundle(owner, member) {
+  const project = await fixture("small-bundle");
+  await mkdir(join(project.folder, "base-data"));
+  await Promise.all(Array.from({ length: 200 }, (_, i) =>
+    writeFile(join(project.folder, "base-data", `file-${i}`), randomBytes(15_000)),
+  ));
+  await writeFile(join(project.folder, "agent.txt"), "initial\n");
+  await seed(project);
+  const { args, folder } = await versionCopy(owner, member, project);
+  const turn = await launch(member, args, folder, "edit");
+  await h.watch(owner, chat.messages.list, args).until("agent's edit is complete",
+    (messages) => messages.some((message) => message.parts.some((part) => part.text === "I edited agent.txt.")),
+  );
+  const change = randomBytes(10_000);
+  await writeFile(join(folder, "agent.txt"), change);
+  await h.gate(folder, "go");
+  const row = await versionFor(owner, args, await turn.running);
+  console.log(`code sync: one-file bundle ${row.size} bytes`);
+  assert.ok(row.size < 3 * change.length + 2_000);
+  const clone = checkoutBase(project, "small-receiver");
+  await applyBundle(clone, row, project.sha);
+  assert.equal(sha(await readFile(join(clone, "agent.txt"))), sha(change));
+  const download = { id: row.fileId, sha256: row.sha256, path: join(h.scratch, "verified.bundle") };
+  assert.equal(await owner.action(audit.download, download), null);
+  assert.equal(sha(await readFile(download.path)), row.sha256);
+  const bad = { ...download, sha256: "0".repeat(64), path: join(h.scratch, "bad.bundle") };
+  await assert.rejects(owner.action(audit.download, bad), /did not match its checksum/);
+  assert.ok(!(await readdir(h.scratch)).some((name) => name.startsWith("bad.bundle")));
+  pass("2: a one-file bundle stays small against a 3 MB base");
+}
+
+async function stoppedAndFailed(owner, member) {
+  const project = await fixture("partial");
+  const { args, folder } = await versionCopy(owner, member, project);
+  const windowId = "code-sync-stop";
+  const stopped = await launch(member, args, folder, "edit-stop", { windowId });
+  await h.waitFor(folder, "agent.txt");
+  const [active] = await h.watch(owner, ai.turns.list, args).until("running before stop", (rows) => rows[0]?.state === "running");
+  assert.equal(await member.action(ai.run.stop, { windowId, turnId: active._id }), null);
+  const stop = await stopped.running;
+  assert.equal(stop.state, "stopped");
+  const one = await versionFor(member, args, stop);
+  assert.equal(git(folder, "show", one.commit + ":agent.txt"), "edit before stop\n");
+  const failing = await launch(member, args, folder, "edit-fail");
+  const fail = await failing.running;
+  assert.equal(fail.state, "failed");
+  const two = await versionFor(member, args, fail);
+  assert.equal(two.number, 2);
+  assert.equal(git(folder, "show", two.commit + ":agent.txt"), "partial change\n");
+  pass("4: stopped and failed agent turns both publish their partial edits");
+}
+
+async function ignoreRules(owner, member) {
+  const project = await fixture("ignore-rules");
+  await writeFile(join(project.folder, ".gitignore"), "secret.env\n");
+  await writeFile(join(project.folder, "tracked.txt"), "keep the base blob\n");
+  await seed(project);
+  const { args, folder } = await versionCopy(owner, member, project);
+  const turn = await launch(member, args, folder, "edit");
+  await h.waitFor(folder, "agent.txt");
+  await mkdir(join(folder, "sub"));
+  const contents = {
+    ".tcsignore": "local.txt\n!secret.env\n",
+    "sub/.tcsignore": "ignored.txt\n",
+    "sub/ignored.txt": "not shared in this directory",
+    "local.txt": "not shared anywhere",
+    "secret.env": "git keeps this out",
+    "large new.txt": Buffer.alloc(maxBytes + 1, 111),
+    "tracked.txt": Buffer.alloc(maxBytes + 2, 222),
+  };
+  for (const [path, bytes] of Object.entries(contents)) await writeFile(join(folder, path), bytes);
+  await h.gate(folder, "go");
+  const row = await versionFor(owner, args, await turn.running);
+  assert.deepEqual([...row.skipped].sort((a, b) => a.path.localeCompare(b.path)), [
+    { path: "large new.txt", size: maxBytes + 1 }, { path: "tracked.txt", size: maxBytes + 2 },
+  ]);
+  for (const path of [".tcsignore", "sub/.tcsignore", "tracked.txt"])
+    assert.match(git(folder, "ls-tree", "-r", "--name-only", row.commit), new RegExp(`^${path.replaceAll(".", "\\.")}$`, "m"));
+  const clone = checkoutBase(project, "ignore-receiver");
+  await applyBundle(clone, row, project.sha);
+  const received = git(clone, "ls-tree", "-r", "--name-only", "HEAD").trim().split("\n");
+  assert.deepEqual(received, [".gitignore", ".tcsignore", "agent.txt", "project.txt", "sub/.tcsignore", "tracked.txt"]);
+  assert.equal(await readFile(join(clone, "tracked.txt"), "utf8"), "keep the base blob\n");
+  for (const path of ["secret.env", "local.txt", "sub/ignored.txt", "large new.txt", "tracked.txt"]) {
+    const blob = git(folder, "hash-object", "--", path).trim();
+    assert.throws(() => git(clone, "cat-file", "-e", blob), `the bundle leaked ${path}'s blob`);
+  }
+
+  await unlink(join(folder, "go"));
+  await unlink(join(folder, "agent.txt"));
+  const second = await launch(member, args, folder, "edit");
+  await h.waitFor(folder, "agent.txt");
+  // Still untracked in the user's HEAD, but tracked in the version chain.
+  await writeFile(join(folder, "agent.txt"), Buffer.alloc(maxBytes + 3, 121));
+  await h.gate(folder, "go");
+  const two = await versionFor(owner, args, await second.running);
+  assert.deepEqual(two.skipped.find(({ path }) => path === "agent.txt"), { path: "agent.txt", size: maxBytes + 3 });
+  await applyBundle(clone, two, row.commit);
+  assert.equal(await readFile(join(clone, "agent.txt"), "utf8"), "written by the agent\n");
+  pass("6: Git and per-directory sharing ignores and oversized blobs do not leak into the bundle");
+}
+
+async function recovery(owner, member, stale) {
+  const name = stale ? "recovery-stale" : "recovery";
+  const project = await fixture(name);
+  const { args, folder } = await versionCopy(owner, member, project);
+  const dir = await journal(member);
+  const replyToken = randomBytes(32).toString("hex");
+  const first = await launch(member, args, folder, "edit", { replyToken });
+  await h.waitFor(folder, "agent.txt");
+  const [active] = await h.watch(owner, ai.turns.list, args).until("running before interruption", (rows) => rows[0]?.state === "running");
+  const pending = pendingPath(dir, args.threadId, active._id);
+  assert.equal(JSON.parse(await readFile(pending, "utf8")).startVersion, 0);
+  assert.equal(await member.mutation(ai.liveness.releaseReloaded, { messageId: first.messageId, replyToken }), true);
+  await first.running;
+  assert.equal((await owner.query(ai.turns.list, args))[0].state, "interrupted");
+  assert.equal(await owner.query(sync.versions.newest, args), null);
+  assert.throws(() => git(folder, "rev-parse", "--verify", snapshotRef(args.threadId, active._id, "after")));
+  await stat(pending);
+
+  if (stale) {
+    await appendFile(join(project.folder, ".git", "info", "exclude"), "\n/go\n");
+    await h.gate(project.folder, "go");
+    const other = await launch(owner, args, project.folder, "edit-fail");
+    assert.equal((await versionFor(owner, args, await other.running)).number, 1);
+  }
+  const handEdits = await bytesIn(folder);
+  const next = await launch(member, args, folder, "echo");
+  await h.watch(owner, chat.messages.list, args).until("next turn's agent is running",
+    (messages) => messages.some((message) => message.parts.some((part) => part.text === "Reading your message.")),
+  );
+  await assert.rejects(stat(pending), { code: "ENOENT" });
+  const recovered = await owner.query(sync.versions.forTurn, { ...args, turnId: active._id });
+  if (stale) {
+    assert.equal(recovered, null);
+    assert.deepEqual(await bytesIn(folder), handEdits);
+  } else {
+    assert.equal(recovered?.number, 1);
+    assert.equal(git(folder, "show", recovered.commit + ":agent.txt"), "written by the agent\n");
+  }
+  await h.gate(folder, "go");
+  const completed = await next.running;
+  assert.equal(completed.state, "done", JSON.stringify(completed));
+  if (stale) {
+    assert.match(completed.hookNotice, /missing the previous code version/);
+    assert.equal((await owner.query(sync.versions.list, args)).length, 1);
+    assert.equal((await member.query(sync.copies.mine, args)).version, 0);
+  } else {
+    assert.equal((await versionFor(owner, args, completed)).parent, 1);
+  }
+  pass(stale
+    ? "8: recovery drops a stale journal and leaves the edits on the member's device"
+    : "8: the next turn recovers an interrupted turn whose after hook did not run");
+}
+
+async function deleteVersions(owner, member) {
+  const project = await fixture("delete-versions");
+  const { threadId, messageId } = await start(owner, project.folder);
+  const args = { threadId };
+  await h.gate(project.folder, "go");
+  await appendFile(join(project.folder, ".git", "info", "exclude"), "\n/go\n");
+  const ended = await owner.action(ai.run.turn, { ...args, folder: project.folder, messageId, agentId, model: "edit" });
+  const version = await versionFor(member, args, ended);
+  const ref = versionRef(threadId) + "/1";
+  assert.equal(git(project.folder, "rev-parse", ref).trim(), version.commit);
+  assert.deepEqual(await owner.query(audit.rows, args), { versions: 1, heads: 1 });
+  assert.equal(await owner.action(chat.threads.removeLocal, args), null);
+  assert.deepEqual(await owner.query(audit.rows, args), { versions: 0, heads: 0 });
+  assert.equal(await member.query(sync.versions.newest, args), null);
+  assert.equal(await member.query(sync.versions.forTurn, { ...args, turnId: ended.turnId }), null);
+  assert.deepEqual(await member.query(sync.versions.list, args), []);
+  assert.equal(git(project.folder, "for-each-ref", versionRef(threadId)), "");
+  assert.equal(await readFile(join(project.folder, "agent.txt"), "utf8"), "written by the agent\n");
+  await stat(join(files, version.fileId)); // File reclamation belongs to TKM-356.
+  pass("9: deletion removes version and head rows and local refs while preserving the folder");
 }

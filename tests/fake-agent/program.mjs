@@ -15,7 +15,8 @@
 //                                it is replaced by that value from what was read, and
 //                                {"$repeat": "ab", "times": 3} by "ababab" (long reports)
 //   {"sleep": 50}                waits 50 ms
-//   {"write": "file", "text": ""} writes a file in the current folder
+//   {"write": "file", "text": ""} writes a file under the current folder
+//   {"delete": "file"}           deletes a file under the current folder
 //   {"gate": "go", "ms": 30000}  waits until a file named `go` exists in the current
 //                                folder; gives up after `ms` (default 60 s) with exit 124
 //   {"signals": "ignore"}        from here on ignores SIGTERM and SIGINT, like an agent
@@ -30,9 +31,9 @@
 // The program exits 0 after the last step. It also exits (code 141) when stdin
 // closes, and on SIGTERM/SIGINT unless told to ignore them, so a failed test
 // never leaves it behind.
-import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
-import { basename } from "node:path";
+import { dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { deepStrictEqual, partialDeepStrictEqual } from "node:assert";
 
@@ -91,6 +92,12 @@ function fill(value) {
   return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, fill(inner)]));
 }
 
+function replayPath(path) {
+  if (!path.split("/").every((part) => part && part !== "." && part !== ".." && !/[\\:]/.test(part)))
+    throw new Error("Replay file steps must name a file under the current folder");
+  return path;
+}
+
 const steps = {
   async read(step) {
     read[step.read] = JSON.parse(await input.next());
@@ -105,10 +112,12 @@ const steps = {
     await Bun.sleep(step.sleep);
   },
   async write(step) {
-    if (basename(step.write) !== step.write || [".", ".."].includes(step.write)) {
-      throw new Error("Replay writes must name a file in the current folder");
-    }
-    await writeFile(step.write, step.text);
+    const path = replayPath(step.write);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, step.text);
+  },
+  async delete(step) {
+    await unlink(replayPath(step.delete));
   },
   async gate(step) {
     const deadline = Date.now() + (step.ms ?? 60_000);

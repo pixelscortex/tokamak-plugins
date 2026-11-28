@@ -37,7 +37,9 @@ let hasMachine = true;
 let active: JsonValue = null;
 let queued: JsonValue = [];
 let shortcut: (() => void) | undefined;
+let runningHere: Promise<JsonValue> | undefined;
 const actions: string[] = [];
+const mutations: string[] = [];
 const threadId = "chat/threads:fixture" as Id<"threads">;
 const turnId = "ai/turns:fixture" as Id<"turns">;
 let saved: JsonValue[] = [];
@@ -45,6 +47,7 @@ let saved: JsonValue[] = [];
 function client(): TokamakClient {
   const transport = {
     mutation: async (name: string, args: JsonValue) => {
+      mutations.push(name);
       if (name === "ai/turns:enqueue") return null;
       if (name !== "ai/choices:set") throw new Error(`Unexpected mutation ${name}`);
       saved.push(args);
@@ -55,14 +58,15 @@ function client(): TokamakClient {
       return () => {};
     },
     query: async (name: string) => (name === "ai/turns:pending" ? active : answer(name)),
-    action: async (name: string, args: { threadId?: string; draft?: boolean }) => {
+    action: async (name: string, args: { threadId?: string; draft?: boolean; messageId?: string }) => {
       actions.push(name);
       if (name === "chat/folders:resolve") return "/fixture";
       if (!hasMachine) return fail("noMachine", null);
       if (name === "ai/working:list") return [];
       if (name === "ai/run:stop") return null;
       if (name === "ai/run:steer") return { error: null };
-      if (name === "ai/run:turn") return { turnId, state: "done" };
+      if (name === "ai/run:turn")
+        return (args.messageId === sent.messageId && runningHere) || { turnId, state: "done" };
       if (name !== "ai/agents:list") throw new Error(`Unexpected action ${name}`);
       asked += 1;
       if (args.threadId || args.draft) requestedScope = args.threadId ?? "draft";
@@ -144,6 +148,8 @@ afterEach(() => {
   active = null;
   queued = [];
   actions.length = 0;
+  mutations.length = 0;
+  runningHere = undefined;
   saved = [];
 });
 
@@ -191,14 +197,16 @@ test("without a folder the row names the creator and hides the agent picker", as
   expect(isHeld(composer("t1"))).toBe(false);
 });
 
-test("a member with a folder sees the normal agent picker and can intercept drafts", async () => {
+test("a member with a folder queues Enter while another member's turn runs", async () => {
   installed = [{ id: "solo", name: "Solo", info: ready }];
   creator = { id: "morgan", name: "Morgan" };
-  active = { _id: turnId, threadId, state: "running", sender: { id: "local", device: "here" } };
+  active = { _id: turnId, threadId, state: "running", sender: { id: "morgan", name: "Morgan", device: "away" } };
   mount(threadId);
-  expect(await screen.findByRole("button", { name: chip("Solo · opus 5.5") })).toBeTruthy();
+  expect((await screen.findByRole("status")).textContent).toBe("Messages wait for Morgan's turn");
+  expect(shortcut).toBeUndefined();
   await expect(submitDraft({ threadId, text: "Follow up", intent: "steer" })).resolves.toBe(true);
-  expect(actions).toContain("ai/run:steer");
+  expect(actions).not.toContain("ai/run:steer");
+  expect(mutations).toContain("ai/turns:enqueue");
 });
 
 const sent = {
@@ -230,7 +238,7 @@ test("no machine is shown only when a Send tries to start a turn", async () => {
 
 test("a transient noMachine leaves Stop and steer usable and retries a ready queue", async () => {
   installed = [{ id: "solo", name: "Solo", info: ready }];
-  active = { _id: turnId, threadId, state: "running", sender: { id: "local", device: "here" } };
+  active = { _id: turnId, threadId, messageId: sent.messageId, state: "running", sender: { id: "local", device: "here" } };
   queued = [
     {
       _id: "ai/turns:queued",
@@ -239,29 +247,36 @@ test("a transient noMachine leaves Stop and steer usable and retries a ready que
       agent: { id: "solo", name: "Solo" },
     },
   ];
-  hasMachine = false;
   const connection = client();
-  hasMachine = true;
   await refreshAgents(connection);
+  let finish!: (result: JsonValue) => void;
+  runningHere = new Promise<JsonValue>((resolve) => (finish = resolve));
+  const sending = startTurn(connection, { ...sent, folder: "/fixture" });
+  await waitFor(() => expect(actions).toContain("ai/run:turn"));
   hasMachine = false;
   mount(threadId, connection);
-  await waitFor(() => {
-    expect(actions).toContain("ai/run:turn");
+  try {
+    await waitFor(() => {
+      expect(actions.filter((name) => name === "ai/run:turn")).toHaveLength(2);
+      expect(shortcut).toBeDefined();
+    });
+    // Discovery also lost the Runner; it must not disable shortcuts or consume the draft as chat.
+    await refreshAgents(connection);
     expect(shortcut).toBeDefined();
-  });
-  // Discovery also lost the Runner; it must not disable shortcuts or consume the draft as chat.
-  await refreshAgents(connection);
-  expect(shortcut).toBeDefined();
-  await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).rejects.toThrow(
-    "Connect a machine to run this.",
-  );
+    await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).rejects.toThrow(
+      "Connect a machine to run this.",
+    );
 
-  hasMachine = true;
-  await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).resolves.toBe(true);
-  await waitFor(() => expect(actions.filter((name) => name === "ai/run:turn")).toHaveLength(2));
-  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("esc to stop"));
-  shortcut?.();
-  await waitFor(() => expect(actions).toContain("ai/run:stop"));
+    hasMachine = true;
+    await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).resolves.toBe(true);
+    await waitFor(() => expect(actions.filter((name) => name === "ai/run:turn")).toHaveLength(3));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("esc to stop"));
+    shortcut?.();
+    await waitFor(() => expect(actions).toContain("ai/run:stop"));
+  } finally {
+    finish({ turnId, state: "stopped" });
+    await sending;
+  }
 });
 
 // Two agents as the picker lists them: Solo offers levels, speeds and modes; Other only a model.

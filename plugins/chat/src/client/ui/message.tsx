@@ -21,12 +21,12 @@ export interface MessageProps {
 export { textOf as messageText };
 
 /**
- * How a reply ended when it did not complete: "Stopped", "Failed · rate
+ * How a reply ended when it did not complete: "Stopped · by Ari", "Failed · rate
  * limited", "Interrupted · Tokamak was closed". Undefined otherwise.
  */
 function endLine(message: MessageDoc): string | undefined {
   const reason = message.error ? ` · ${message.error}` : "";
-  if (message.status === "cancelled") return "Stopped";
+  if (message.status === "cancelled") return `Stopped${reason}`;
   if (message.status === "error") return `Failed${reason}`;
   if (message.status === "interrupted") return `Interrupted${reason}`;
   return undefined;

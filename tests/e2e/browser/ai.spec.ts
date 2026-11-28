@@ -228,6 +228,14 @@ test("Enter steers, Cmd+Enter queues in order, and Escape stops", async ({ brows
     const queued = conversation(page).getByRole("article").filter({ hasText: "Queued" });
     await expect(queued).toHaveCount(2);
     await expect(queued.nth(0)).toContainText("Second turn");
+    await expect(queued.nth(0).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+    await expect(queued.nth(0).getByRole("button", { name: "Cancel", exact: true })).toBeVisible();
+    await queued.nth(0).getByRole("button", { name: "Edit", exact: true }).click();
+    const editor = queued.nth(0).getByRole("textbox", { name: "Edit queued message" });
+    await expect(editor).toBeFocused();
+    await editor.fill("Second turn, edited");
+    await queued.nth(0).getByRole("button", { name: "Save", exact: true }).click();
+    await expect(queued.nth(0)).toContainText("Second turn, edited");
     await expect(queued.nth(1)).toContainText("Third turn");
     await expect(queued.nth(0).locator("[data-part=body]")).toHaveCSS("border-top-style", "dashed");
 
@@ -258,11 +266,11 @@ test("Enter steers, Cmd+Enter queues in order, and Escape stops", async ({ brows
     await expect(queued).toHaveCount(1);
     await expect(conversation(page).getByText("Partial reply.", { exact: true })).toBeVisible();
     await composer(page).press("Escape");
-    await expect(conversation(page).getByText("Stopped", { exact: true })).toHaveCount(1);
+    await expect(conversation(page).getByText(/^Stopped · by /)).toHaveCount(1);
     await expect(queued).toHaveCount(0);
     await expect(conversation(page).getByText("Partial reply.", { exact: true })).toHaveCount(1);
     await page.getByRole("button", { name: "Stop", exact: true }).click();
-    await expect(conversation(page).getByText("Stopped", { exact: true })).toHaveCount(2);
+    await expect(conversation(page).getByText(/^Stopped · by /)).toHaveCount(2);
 
     await selectReplay("fail");
     await send("Run a failure");
@@ -279,7 +287,7 @@ test("Enter steers, Cmd+Enter queues in order, and Escape stops", async ({ brows
     await expect(forceStop).not.toBeVisible();
     await expect(forceStop).toBeVisible();
     await forceStop.click();
-    await expect(conversation(page).getByText("Stopped", { exact: true })).toHaveCount(3);
+    await expect(conversation(page).getByText(/^Stopped · by /)).toHaveCount(3);
   } finally {
     await context.close();
   }

@@ -13,6 +13,25 @@ The creator can run a turn, as can a member with a folder supplied through
 queuing and beginning a turn, and refuses a member's forged folder when
 beginning it. Without a supplied folder, a member's message stays plain chat.
 
+One turn holds a thread at a time. Anyone who can run in the thread can queue
+a message. The queue follows send order across members; each turn starts on
+its sender's device. The sender can edit or cancel their queued message from
+any of their devices. Edits keep its place; a queued message cannot be empty.
+Only the sender can steer a running turn, from the window that runs it.
+If another member sends while a turn runs, their message joins the queue.
+
+Anyone who can see the thread can stop its active turn, even without a folder.
+The first Stop records who asked; the Runner checks for it while the turn runs.
+After hooks still run if Stop reaches a running agent. The reply ends with
+“Stopped · by Ari”, also when the sender stops their own turn. Cancelling
+a queued message shows just “Stopped”.
+
+While a turn runs, a member who can run here can use “Stop and send” to
+stop it and put their draft at the front of the queue. If the thread becomes
+free in the meantime, the draft queues in ordinary send order. Escape and
+Force stop stay in the window that runs the turn. Other windows get Stop
+only, disabled as “Stopping…” once somebody asks.
+
 ## Screens
 
 All of these are chat screens with ai's parts in them. The client draws them
@@ -34,7 +53,10 @@ Plain chat Send does not show this line.
 
 Not drawn yet: the thread list after several turns (its status icons show on the other artboards), the agent row's lines ("Codex isn't installed.", signed out,
 "Only Sam can run the agent here"), the picker over an open thread or with a second agent, a
-pending steer, queued messages, the expired question line, "Force stop".
+pending steer, the expired question line, and "Force stop". Paper still
+needs artboards for the queued message with Edit and Cancel, its inline
+editor, the waiting agent row, Stop in another member's window, Stop and
+send with a draft, and the stopped reply with the person's name.
 
 ### The agent picker
 
@@ -112,9 +134,11 @@ All actions are in `plugins/ai/src/client/api.ts`.
 
 | Target (chat part)        | Action                               | What is drawn                                                                                                                            | File                                      | Paper artboard                                                                |
 | ------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
-| `chat.find("box")`        | after                                | Agent row: the agent picker's chip (mark, model · effort, ⇅); a line on the right ("esc to stop"). Its popover opens above the tray      | `ui/agent-row.tsx`, `ui/agent-picker.tsx` | every `AI ·` artboard; open in `AI · picker open`                             |
+| `chat.find("box")`        | after                                | Agent row: the agent picker's chip (mark, model · effort, ⇅); a line on the right ("esc to stop" in the running window; "Messages wait for Ari's turn" for another member who can run here). Its popover opens above the tray      | `ui/agent-row.tsx`, `ui/agent-picker.tsx` | every `AI ·` artboard; open in `AI · picker open`                             |
 | `chat.find("top")`        | prepend, while a question waits      | Permission card: lock, "Fake agent wants to run", the command in mono, Approve / Always allow this session / Decline / Cancel (keys 1–4) | `ui/permission-card.tsx`                  | `AI · permission question`                                                    |
-| `chat.find("SendButton")` | layer, while this window's turn runs | Stop (then Force stop after 10 s)                                                                                                        | `ui/turn-controls.tsx`                    | `AI · reply running`, `AI · permission question`                              |
+| `chat.find("SendButton")` | layer, while the thread's turn runs | Stop for anyone who sees the thread. Stop and send appears before it with a runnable draft; Force stop after 10 s only in the running window.                                                                                                        | `ui/turn-controls.tsx`                    | `AI · reply running`, `AI · permission question`                              |
+| `chat.find("body")`       | after, author's queued message        | Quiet Edit and Cancel buttons under the body                                                                                             | `ui/queued-message.tsx`                  | not drawn yet                                                                 |
+| `chat.find("body")`       | layer, while the author edits         | Queued label, inline text editor, Save and Discard inside chat's queued body                                                             | `ui/queued-message.tsx`                  | not drawn yet                                                                 |
 | `chat.find("heading")`    | layer                                | "What should Fake agent work on?" (the agent's name); otherwise chat draws its own heading                                               | `api.tsx` (keeps chat’s heading)          | `AI · new thread`                                                             |
 | `chat.find("header")`     | layer, agent replies                 | Agent mark and the model ("work" for the test agent), no time                                                                            | `ui/reply-header.tsx`                     | `AI · reply running`, `reply finished`, `reply opened`, `permission question` |
 | `chat.find("body")`       | before, agent replies                | Thinking (quiet, folded), the actions line (folded, 32 px on the hover tone, at least 360 wide), one row per helper agent                | `ui/reply-work.tsx`                       | `AI · reply running`, `reply finished`; opened in `AI · reply opened`         |
@@ -151,6 +175,10 @@ missing or signed out, and listens to `onSent` / `onDraftSubmit`.
   look (32 rows, the check, padding 4, radius 12) is `@tokamak/ui`'s menu.
 - The column widths (`--container-models` 344, `--container-effort` 152 in
   `src/client/styles.css`) set the popover's width; the bar can make it wider.
+- The Stop and send button shares the chat composer's Send row. Keep
+  room for its draft action beside Stop and keep the agent row's status line clear.
+- The queued editor keeps chat's body and dashed outline. Check chat's
+  message gap and queued body when changing the editor or its actions.
 - The permission card padding (`py-1 ps-3 pe-1`): chat's `chat.find("top")`
   gap and the box below it.
 - The reply header (`h-5`, mark 14 px, model in `text-data`): chat's
@@ -177,7 +205,7 @@ replace that check.
 ## Primitives used
 
 `Avatar` (steers), `Button`, `Collapsible` (Thinking uses its `quiet` trigger), `Icon`, `icons`, `Kbd`, `Menu` (the picker: `Trigger`, `Content`, `RadioGroup`, `RadioItem`), `rowVariants`,
-`StatusIcon`, `Tooltip`; its own `AgentMark` and `Spinning`.
+`StatusIcon`, `Textarea` (queued editor), `Tooltip`; its own `AgentMark` and `Spinning`.
 
 ## Open questions
 

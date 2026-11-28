@@ -5,6 +5,7 @@ type References = {
     readonly "deliver": ReferenceFromDefinition<typeof import("../messages/messages")["deliver"]>;
     readonly "historyBefore": ReferenceFromDefinition<typeof import("../messages/messages")["historyBefore"]>;
     readonly "prompt": ReferenceFromDefinition<typeof import("../messages/messages")["prompt"]>;
+    readonly "restage": ReferenceFromDefinition<typeof import("../messages/messages")["restage"]>;
     readonly "stage": ReferenceFromDefinition<typeof import("../messages/messages")["stage"]>;
   };
   readonly "replies": {
@@ -16,6 +17,7 @@ export const plugin: References = createApi("chat", [
   "messages:deliver",
   "messages:historyBefore",
   "messages:prompt",
+  "messages:restage",
   "messages:stage",
   "replies:start",
   "replies:write",

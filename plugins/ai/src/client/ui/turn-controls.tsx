@@ -1,10 +1,11 @@
-import { Show, createEffect, createSignal } from "solid-js";
+import { Show, createEffect, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient } from "@tokamak/sdk/client";
+import { useClient, useQuery } from "@tokamak/sdk/client";
 import { Button } from "@tokamak/ui";
-import type { ComposerProps } from "plugin:chat/client";
-import { api } from "../lib/agents";
-import { activeFor, forceStopTurn, stopTurn } from "../lib/turn-controls";
+import { holdSend, type ComposerProps } from "plugin:chat/client";
+import { api, notice } from "../lib/agents";
+import { errorText } from "../../shared/turn-shared";
+import { activeFor, enqueueTurn, forceStopTurn, isLocalTurn, stopTurn } from "../lib/turn-controls";
 
 const stopSquare = "M6 6H18V18H6Z";
 
@@ -12,8 +13,26 @@ export function StopButton(props: ComposerProps): JSX.Element {
   const client = useClient();
   const [force, setForce] = createSignal(false, { ownedWrite: true });
   const turn = () => activeFor(props.threadId);
+  const local = () => isLocalTurn(turn());
+  const canRun = useQuery(client, api.turns.canRun, () => ({ threadId: props.threadId ?? "" }));
+  const [sending, setSending] = createSignal(false, { ownedWrite: true });
+  onCleanup(holdSend((composer) => composer.threadId === props.threadId && sending()));
+  async function stopAndSend() {
+    const { threadId, draft } = props;
+    if (!threadId || !draft.trim() || sending() || props.sending) return;
+    setSending(true);
+    notice.set(undefined);
+    try {
+      await enqueueTurn(client, threadId, draft.trim(), true);
+      if (props.threadId === threadId && props.draft.trim() === draft.trim()) props.onDraft("");
+    } catch (cause) {
+      notice.set(errorText(cause));
+    } finally {
+      setSending(false);
+    }
+  }
   createEffect(
-    () => (turn()?.stoppingAt === undefined ? undefined : turn()?._id),
+    () => (local() && turn()?.stoppingAt !== undefined ? turn()?._id : undefined),
     (id) => {
       setForce(false);
       if (!id) return;
@@ -32,30 +51,37 @@ export function StopButton(props: ComposerProps): JSX.Element {
     },
   );
   return (
-    <Show
-      when={force()}
-      fallback={
+    <>
+      <Show when={canRun.data() && props.draft.trim()}>
+        <Button variant="ghost" disabled={sending() || props.sending} onClick={() => void stopAndSend()}>
+          Stop and send
+        </Button>
+      </Show>
+      <Show
+        when={local() && force()}
+        fallback={
+          <Button
+            variant="primary"
+            icon={stopSquare}
+            label={turn()?.stoppingAt === undefined ? "Stop" : "Stopping…"}
+            disabled={turn()?.stoppingAt !== undefined}
+            onClick={() => {
+              const id = turn()?._id;
+              if (id) void stopTurn(client, id, local());
+            }}
+          />
+        }
+      >
         <Button
           variant="primary"
-          icon={stopSquare}
-          label="Stop"
-          disabled={turn()?.stoppingAt !== undefined}
           onClick={() => {
             const id = turn()?._id;
-            if (id) void stopTurn(client, id);
+            if (id) void forceStopTurn(client, id);
           }}
-        />
-      }
-    >
-      <Button
-        variant="primary"
-        onClick={() => {
-          const id = turn()?._id;
-          if (id) void forceStopTurn(client, id);
-        }}
-      >
-        Force stop
-      </Button>
-    </Show>
+        >
+          Force stop
+        </Button>
+      </Show>
+    </>
   );
 }

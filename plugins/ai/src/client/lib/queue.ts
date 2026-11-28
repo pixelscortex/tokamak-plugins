@@ -1,7 +1,7 @@
 import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
 import { resolveFolder } from "plugin:chat/client";
 import type { TurnView } from "../../server/_functions";
-import { runLocalTurn } from "./local-turn";
+import { runWindowTurn } from "./turn-controls";
 import { errorText, hookRunnerUpdate } from "../../shared/turn-shared";
 import { api, notice, reasonLine } from "./agents";
 import { onCallerAction, windowAction } from "./window-actions";
@@ -77,7 +77,7 @@ async function launchQueued(client: TokamakClient, head: TurnView, isClosed: () 
     notice.set(reason);
     return settle(client, head, reason);
   }
-  const result = await runLocalTurn(client, {
+  const result = await runWindowTurn(client, {
     threadId,
     messageId: head.messageId,
     folder,

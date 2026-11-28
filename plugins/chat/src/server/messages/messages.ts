@@ -80,6 +80,19 @@ export const stage = pluginOnly(
   }),
 );
 
+export const restage = pluginOnly(
+  mutation({
+    args: { messageId: v.id("messages"), text: v.string() },
+    handler: async ({ db, auth }, { messageId, text }) => {
+      const message = await db.get(messageId);
+      if (message?.status !== "queued" || message.author?.id !== auth.user.id)
+        throw new Error("Only the author can edit a queued message");
+      await db.patch(messageId, { parts: [{ type: "text", text: nonempty(text) }] });
+      return null;
+    },
+  }),
+);
+
 export const deliver = pluginOnly(
   mutation({
     args: { messageId: v.id("messages"), error: v.optional(v.string()), stopped: v.optional(v.boolean()) },

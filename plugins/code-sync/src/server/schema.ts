@@ -8,12 +8,38 @@ export const baseState = v.union(
 
 export type BaseState = Infer<typeof baseState>;
 
+export const versionInput = {
+  threadId: v.id("threads"),
+  parent: v.number(),
+  turnId: v.string(),
+  commit: v.string(),
+  snapshot: v.string(),
+  fileId: v.string(),
+  sha256: v.string(),
+  size: v.number(),
+  branch: v.optional(v.string()),
+  head: v.optional(v.string()),
+  skipped: v.array(v.object({ path: v.string(), size: v.number() })),
+};
+
 export default defineSchema({
   bases: defineTable({
     threadId: v.string(),
     state: baseState,
     recordedBy: v.string(),
     recordedAt: v.number(),
+  }).index("by_thread", ["threadId"]),
+  versions: defineTable({
+    ...versionInput,
+    threadId: v.string(),
+    number: v.number(),
+    userId: v.string(),
+    deviceId: v.string(),
+    createdAt: v.number(),
+  }).index("by_thread", ["threadId", "number"]).index("by_turn", ["turnId"]),
+  heads: defineTable({
+    threadId: v.string(),
+    number: v.number(),
   }).index("by_thread", ["threadId"]),
   copies: defineTable({
     threadId: v.string(),

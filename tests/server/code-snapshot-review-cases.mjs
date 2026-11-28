@@ -86,7 +86,7 @@ async function snapshotsDuringMerge({ desk, project, start, turnRef }) {
   assert.deepEqual(await readFile(join(folder, ".git/index")), index);
 }
 
-async function scopesSnapshotsToFolder({ desk, code, project, start, turnRef }) {
+async function scopesSnapshotsToFolder({ desk, code, project, start, turnRef, maxNewFileBytes }) {
   const { folder: root, git, write } = await project("scoped-worktree");
   const scope = "work [draft]";
   await mkdir(join(root, scope));
@@ -101,7 +101,7 @@ async function scopesSnapshotsToFolder({ desk, code, project, start, turnRef }) 
   git("add", "staged.txt");
   await write("untracked.txt", "outside the folder\n");
   await write(`${scope}/large.bin`, "");
-  await truncate(join(root, `${scope}/large.bin`), 50_000_001);
+  await truncate(join(root, `${scope}/large.bin`), maxNewFileBytes + 1);
   await write(`${scope}/new.txt`, "inside the folder\n");
   await write("ignored/private.txt", "an ignored, untracked file\n");
 

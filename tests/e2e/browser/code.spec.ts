@@ -16,7 +16,8 @@ test("a turn names the large file it skipped and deleting the thread removes its
 }) => {
   const context = await browser.newContext();
   try {
-    const { home } = await asDesktop(context);
+    const maxNewFileBytes = 1_000_000;
+    const { home } = await asDesktop(context, { env: { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxNewFileBytes) } });
     const folder = join(home, "code-project");
     await mkdir(folder);
     const git = (...args: string[]) =>
@@ -24,7 +25,7 @@ test("a turn names the large file it skipped and deleting the thread removes its
     git("init", "--quiet");
     const large = join(folder, "large.dat");
     await writeFile(large, "");
-    await truncate(large, 50_000_001);
+    await truncate(large, maxNewFileBytes + 1);
     await writeFile(join(folder, "go"), "");
 
     const page = await context.newPage();

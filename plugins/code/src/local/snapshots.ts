@@ -5,11 +5,13 @@ import { dirname, isAbsolute, join } from "node:path";
 import type { CallerActionContext, Id } from "@tokamak/sdk";
 import { api as chat } from "plugin:chat/server";
 import {
-  beforeSnapshot,
   deleteSnapshots,
   folderPath,
   folderPrefix,
+  readGit,
   repository,
+  snapshot,
+  snapshotRef,
   type Repository,
 } from "./git";
 
@@ -65,7 +67,7 @@ async function record(ctx: CallerActionContext, tracked: Tracked): Promise<void>
 export async function findBeforeSnapshot(ctx: CallerActionContext, turn: TurnFolder) {
   const find = async (repo: Repository) => {
     const target = { ...turn, ...repo };
-    const before = await beforeSnapshot(ctx, target);
+    const before = await snapshotRef(ctx, target);
     if (before) return { target, before };
   };
   const current = await repository(ctx, turn.folder, turn.signal);
@@ -91,7 +93,10 @@ export async function findBeforeSnapshot(ctx: CallerActionContext, turn: TurnFol
   }
 
   // No data folder (or an older record): enclosing worktrees can still hold the ref.
-  const path = await realpath(folderPath(turn.folder));
+  const path = await realpath(folderPath(turn.folder)).catch((cause: NodeJS.ErrnoException) => {
+    if (cause.code !== "ENOENT") throw cause;
+  });
+  if (!path) return;
   for (let root = dirname(path); root !== dirname(root); root = dirname(root)) {
     if (root === current?.root || !(await lstat(join(root, ".git")).catch(() => undefined))) continue;
     if ((await repository(ctx, root, turn.signal))?.root !== root) continue;
@@ -127,5 +132,29 @@ export async function pruneSnapshots(ctx: CallerActionContext): Promise<void> {
     } catch {
       // An unavailable drive, server, or repository can be checked the next time the client starts.
     }
+  }
+}
+
+type EndSnapshot = Repository & { before: string; after: string; omitted: string[] };
+const ending = new Map<string, Promise<EndSnapshot>>();
+
+export async function ensureAfter(ctx: CallerActionContext, turn: TurnFolder): Promise<EndSnapshot | null> {
+  // Git added during an agent run takes effect on the next turn.
+  const saved = await findBeforeSnapshot(ctx, turn);
+  if (!saved) return null;
+  const { target, before } = saved;
+  const id = key(target.root, turn.threadId, turn.turnId);
+  const running = ending.get(id);
+  if (running) return running;
+  const save = (async () => {
+    const after = await snapshotRef(ctx, target, "after") ?? await snapshot(ctx, target, "after", before);
+    const [note] = await readGit(ctx, target.root, ["show", "-s", "--format=%b", after]);
+    return { root: target.root, prefix: target.prefix, before, after, omitted: note ? JSON.parse(note) as string[] : [] };
+  })();
+  ending.set(id, save);
+  try {
+    return await save;
+  } finally {
+    ending.delete(id);
   }
 }

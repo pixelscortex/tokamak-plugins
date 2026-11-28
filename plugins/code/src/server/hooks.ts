@@ -3,7 +3,7 @@ import * as ai from "plugin:ai/contracts";
 import { threadDeletedLocal, type DeletedThread } from "plugin:chat/contracts";
 import { api as chat } from "plugin:chat/server";
 import { AFTER_SNAPSHOT_WARNING, deleteSnapshots, repository, snapshot } from "../local/git";
-import { findBeforeSnapshot, pruneSnapshots, trackSnapshots } from "../local/snapshots";
+import { ensureAfter, pruneSnapshots, trackSnapshots } from "../local/snapshots";
 import { BEFORE_NOT_SAVED } from "../shared/text";
 
 export const snapshotHooks = provide(
@@ -34,12 +34,8 @@ export const snapshotHooks = provide(
       on: "caller",
       handler: async (ctx, turn: ai.TurnInfo) => {
         try {
-          // Git added during an agent run takes effect on the next turn.
-          const saved = await findBeforeSnapshot(ctx, turn);
-          if (!saved) return;
-          const { target, before } = saved;
-          await snapshot(ctx, target, "after", before);
-          await cleanedIfDeleted(ctx, target);
+          const saved = await ensureAfter(ctx, turn);
+          if (saved) await cleanedIfDeleted(ctx, { ...turn, root: saved.root });
         } catch (cause) {
           throw new Error(AFTER_SNAPSHOT_WARNING, { cause });
         }

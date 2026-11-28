@@ -1,0 +1,24 @@
+plugins/code-sync/src/server/versions.ts
+  s_404ba25d7cb270::t_3188b3ce62596d 2
+  s_404ba25d7cb270::t_869e9743f04a6d 23-26
+plugins/ai/src/server/api.ts
+  s_404ba25d7cb270::t_828cf180fa554f 4
+tests/server/code-sync-driver.mjs
+  s_404ba25d7cb270::t_de38968df183a4 20,471-472,475,627-631,647
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5ad3789090f852dd7e00b5055c175c07a222f7e",
+  "prompts": {},
+  "sessions": {
+    "s_404ba25d7cb270": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80be6be3-109f-4256-9b9f-320e8d1ecaaf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

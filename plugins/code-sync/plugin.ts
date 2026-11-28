@@ -6,5 +6,5 @@ export default definePlugin({
   name: "Code sync",
   description: "Gives thread members their own copy of the project.",
   depends: ["chat", "ai", "code"],
-  permissions: ["env:TOKAMAK_SYNC_MAX_FILE_BYTES", "env:TOKAMAK_CODE_SYNC_FILES", "env:TOKAMAK_CODE_SYNC_TEST_PAUSE"],
+  permissions: ["env:TOKAMAK_SYNC_MAX_FILE_BYTES", "env:TOKAMAK_CODE_SYNC_TEST_PAUSE"],
 });

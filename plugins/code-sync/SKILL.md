@@ -128,3 +128,8 @@ A plugin that uses another plugin builds when both sit side by side in
   An optional provider may copy the owner's declaration to `contracts/<id>.ts`;
   keep it byte-identical. For membership changes, use `onMember` with the
   event from `plugin:auth/contracts`.
+
+Code sync moves Git bundles through Tokamak storage from Runner actions. It
+allows up to 1 GB per turn bundle, gets its checksum and size from storage, and
+uses the same path when retrying a turn. Thread deletion clears published and
+unpublished bundles under that thread's path and leaves local folders in place.

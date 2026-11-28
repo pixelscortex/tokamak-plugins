@@ -1,0 +1,66 @@
+tests/server/code-sync-driver.mjs
+  s_e4dfa5235e52d3::t_c50855575b3762 4,7,48-57,377,436,652-654,659,684-759,764-870,875-889,895-907,912-934,951,953-1022
+  s_e4dfa5235e52d3::t_135cb5e91ccd31 760-763,871-874,890-894,908-911,946-950
+  s_e4dfa5235e52d3::t_27b7ae56210797 935-945,952
+plugins/code-sync/src/local/git.ts
+  s_e4dfa5235e52d3::t_135cb5e91ccd31 26,37,41,58-64
+  s_e4dfa5235e52d3::t_838c40476232e9 65
+plugins/code-sync/DESIGN.md
+  s_e4dfa5235e52d3::t_60f213ce2f999b 9-11,37-39,48-49,51-64,79-80
+  s_e4dfa5235e52d3::t_163000a8a44d9d 40-41
+plugins/code-sync/src/local/catch-up.ts
+  s_e4dfa5235e52d3::t_c50855575b3762 10,56,71-72,101-102,104-107
+  s_e4dfa5235e52d3::t_6cca1e7e7b6100 1-9,11-55,57-70,73-100,103,108-145
+plugins/code-sync/src/local/copies.ts
+  s_e4dfa5235e52d3::t_c50855575b3762 11,136-142
+plugins/code-sync/src/local/journal.ts
+  s_e4dfa5235e52d3::t_135cb5e91ccd31 10-17,21,48,106,113-131,133
+  s_e4dfa5235e52d3::t_99c3e5fdee34f7 132
+plugins/code-sync/src/local/transport.ts
+  s_e4dfa5235e52d3::t_135cb5e91ccd31 13-14,17,19-21,24-26
+  s_e4dfa5235e52d3::t_6cca1e7e7b6100 40,86,89
+plugins/code-sync/src/local/test-pause.ts
+  s_e4dfa5235e52d3::t_6cca1e7e7b6100 1-17
+plugins/code-sync/plugin.ts
+  s_e4dfa5235e52d3::t_3607dbedae6b6d 9
+plugins/code-sync/src/client/api.tsx
+  s_e4dfa5235e52d3::t_6685577db61d8c 1-10
+plugins/code-sync/src/client/lib/catch-up.ts
+  s_e4dfa5235e52d3::t_ba79efabf62437 1-51
+plugins/code-sync/src/local/apply-update.ts
+  s_e4dfa5235e52d3::t_ae4912b8909bb9 1-280
+plugins/code-sync/src/local/publish.ts
+  s_e4dfa5235e52d3::t_f78d51a9637718 9-10,28,36,43,100-101,120-130,150,177-178
+plugins/code-sync/src/server/_generated/api.ts
+  s_e4dfa5235e52d3::t_88626c890d6b87 14,18,20,33,35,37
+plugins/code-sync/src/server/copies.ts
+  s_e4dfa5235e52d3::t_5249e9dd382b18 41-52
+plugins/code-sync/src/server/hooks.ts
+  s_e4dfa5235e52d3::t_f49a977b3075f8 1,3,6-8,11-12,16,18,20-22,24-28,57-58
+plugins/code-sync/src/server/versions.ts
+  s_e4dfa5235e52d3::t_53ffa6ba00c4c7 1,4,49-70
+tests/fake-agent/harness.mjs
+  s_e4dfa5235e52d3::t_e9b03f9b7aa5da 325,455,460,469,472,487,494-500
+tests/fake-agent/program.mjs
+  s_e4dfa5235e52d3::t_6b616d6e024795 19,118-121
+tests/fake-agent/replays/sync-read.jsonl
+  s_e4dfa5235e52d3::t_b58e6acd6b16ba 1-4
+tests/fake-agent/start-runner.ts
+  s_e4dfa5235e52d3::t_d38efe37208680 63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "93c7d76bd9505b7383cec14930baedda48f649e0",
+  "prompts": {},
+  "sessions": {
+    "s_e4dfa5235e52d3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22448-ffdd-7772-a496-f1db4f086f2f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

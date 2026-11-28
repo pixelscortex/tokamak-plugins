@@ -1,0 +1,76 @@
+tests/server/code-sync-driver.mjs
+  s_657404a9d9cb6f::t_ef1e73c409eda2 13,54-56,82-86,646-647,649,670,783-787,789-792,797-800,809-810,818-823,835-841,844-851,857-859,909-914,917,969-1005,1007,1009-1011,1013-1034,1036-1049,1052-1056,1060,1064-1069,1078-1081,1083,1085,1087-1105
+  s_657404a9d9cb6f::t_1794a71020f431 1050-1051,1057-1059,1061-1063,1070-1077,1082
+  s_657404a9d9cb6f::t_74d69e0ea8e17b 648,842-843,1006,1008,1012,1035,1084,1086,1106
+plugins/code-sync/src/local/set-aside.ts
+  s_657404a9d9cb6f::t_d8672716d75454 1-3,5-43
+  s_657404a9d9cb6f::t_9503fe7e4e0b54 4
+plugins/ai/src/server/run.ts
+  s_657404a9d9cb6f::t_d8672716d75454 203-205,209,219
+  s_657404a9d9cb6f::t_f2facb9b947a3e 232
+plugins/code-sync/src/local/journal.ts
+  s_657404a9d9cb6f::t_d8672716d75454 6,12-21,26
+plugins/code-sync/package.json
+  s_657404a9d9cb6f::t_f6be34d9473c5d 5-8
+plugins/ai/README.md
+  s_657404a9d9cb6f::t_f6be34d9473c5d 188-189,197-200
+plugins/ai/src/server/turn-hooks.ts
+  s_657404a9d9cb6f::t_d8672716d75454 89-105,107,111
+  s_657404a9d9cb6f::t_fd71f89c9942d6 35-37,43,84-88,106,108-110
+  s_657404a9d9cb6f::t_3beeea919fad51 112
+plugins/code-sync/src/local/apply-update.ts
+  s_657404a9d9cb6f::t_2873b0bcca419c 83-86,88-89,91-96,98,100-104,253-262,265-268,273-275,316-320,326
+  s_657404a9d9cb6f::t_39ec9617a06d3a 218-222,227,229-230,235,237-241,356-358,369-370,439
+  s_657404a9d9cb6f::t_499bd1a0961982 3,6-10,21-22,242-252,263-264,269-272,276-315,321-325,327-334,336-338,350,353,359-361,363-368,371-380,382-395,402-405,411-412,424,430,434,438,445
+  s_657404a9d9cb6f::t_b7b8be1ece9964 362
+plugins/code-sync/src/local/catch-up.ts
+  s_657404a9d9cb6f::t_499bd1a0961982 10,18,61-67,92
+plugins/ai/DESIGN.md
+  s_657404a9d9cb6f::t_f6be34d9473c5d 25-27
+plugins/code-sync/tests/merge-rule.test.ts
+  s_657404a9d9cb6f::t_f6be34d9473c5d 1-75
+plugins/chat/src/contracts.ts
+  s_657404a9d9cb6f::t_fd71f89c9942d6 9-10,22-23
+plugins/code-sync/DESIGN.md
+  s_657404a9d9cb6f::t_f6be34d9473c5d 58-70,73-82
+plugins/ai/src/contracts.ts
+  s_657404a9d9cb6f::t_fd71f89c9942d6 108-109
+plugins/code-sync/src/local/merge-rule.ts
+  s_657404a9d9cb6f::t_fd71f89c9942d6 1-36
+plugins/ai/src/server/agent-turn.ts
+  s_657404a9d9cb6f::t_3c810002b54155 42,45-46
+plugins/code-sync/src/local/publish.ts
+  s_657404a9d9cb6f::t_f906c36c77e40c 8
+plugins/code-sync/src/refs.ts
+  s_657404a9d9cb6f::t_2c103033859f69 1-9
+plugins/code-sync/src/server/_generated/api.ts
+  s_657404a9d9cb6f::t_dd03fe2eb12100 17-24,43-48
+plugins/code-sync/src/server/hooks.ts
+  s_657404a9d9cb6f::t_0d814d8ee1156f 67-79,84-90
+plugins/code-sync/src/server/schema.ts
+  s_657404a9d9cb6f::t_4cd657c4bcb09d 25-34,36-44
+plugins/code-sync/src/server/set-asides.ts
+  s_657404a9d9cb6f::t_82ec5f2281ea16 1-140
+plugins/code-sync/tests/tsconfig.json
+  s_657404a9d9cb6f::t_c985b54367edee 1-4
+tests/server/ai-turns-driver.mjs
+  s_657404a9d9cb6f::t_9ba5e96890bc77 991-1014
+tests/server/fixtures/member-folder-probe/src/server/hooks.ts
+  s_657404a9d9cb6f::t_f513a540a96a11 2-3,7-8,10-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d12e1c6abda4bcbde2c0acb6ca83f5a2b5b33a7e",
+  "prompts": {},
+  "sessions": {
+    "s_657404a9d9cb6f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22477-9d6b-7581-9040-bbde513aea4a",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

@@ -92,6 +92,7 @@ runner removes it on success and prints its path on failure.
 - `agent-routing`: Runner host isolation, reloads, channel routing and turn limits.
 - `agent-proxy-server`: sign-in, company management and proxy requests against the Runner and cloud server builds.
 - `ai-profiles-server`: profile management and persistence against both server builds.
+- `code-sync`: records the creator’s Git base, clones or adopts member copies, and runs turns in those copies.
 - `starter`: loads all eight plugins and stores a Chat message in a fresh installation.
 - `chat-schema`: upgrades the legacy Chat schema and reads the original assistant message after restart.
 - `measure-first-text` (opt-in): measures time to first text with replay agents.

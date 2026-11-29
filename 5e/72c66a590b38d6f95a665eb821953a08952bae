@@ -1,0 +1,35 @@
+tests/server/code-sync-story-driver.mjs
+  s_34c916ba150edc::t_3dfba8ba4e79fe 3,16,223-225,228-229,241-242,244,246-247,249-257
+  s_34c916ba150edc::t_c5afc785c31a7d 227,233
+  s_34c916ba150edc::t_4ce39d21cc6318 230-232,235-240,259
+plugins/code-sync/src/local/apply-update.ts
+  s_34c916ba150edc::t_3dfba8ba4e79fe 304-306,316-329,332,395,505
+  s_34c916ba150edc::t_6c917a03bdb104 313
+  s_34c916ba150edc::t_4c4e8d9174d312 80,101,112,137-143,145-151,300,302-303,307-312,314-315,341-347,394,407-408,410-411,441-443,485,503-504,506-509
+  s_34c916ba150edc::t_07993bde1a0920 338,340,419-420
+  s_34c916ba150edc::t_7d371efff4dc72 431-440,445
+  s_34c916ba150edc::t_fb3a2f269221ef 4,92,97,144,337,409,430,448-449
+plugins/code-sync/DESIGN.md
+  s_34c916ba150edc::t_df9c4c84e1d8dd 81-82
+  s_34c916ba150edc::t_518154588daea1 85-87,90-91
+tests/server/code-sync-driver.mjs
+  s_34c916ba150edc::t_a98d26abc7e854 1075-1077,1084
+tests/server/code-sync-random-driver.mjs
+  s_34c916ba150edc::t_b9e4fd9f7bc4e8 6,64,176-196,313,316-320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e72c66a590b38d6f95a665eb821953a08952bae",
+  "prompts": {},
+  "sessions": {
+    "s_34c916ba150edc": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a228b5-e6d7-7601-ac17-1830e64755ec",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

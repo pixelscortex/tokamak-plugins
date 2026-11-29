@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { readFile, readdir, rmdir, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, rmdir, stat, unlink, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { packPath, packPrefix } from "../../plugins/code-sync/src/pack.ts";
 import {
@@ -13,7 +13,7 @@ const cases = [
   ["three people work in their own folders, queue and stop turns, combine edits, and delete the thread", story],
   ["two simultaneous requests for the same copy share one clone", concurrentGet],
   ["a killed Runner retries a partially downloaded pack", interruptedDownload],
-  ["file versus folder: local bytes survive, but the next sender silently deletes the shared file", folderClash],
+  ["file and folder clashes in both directions set local work aside for the next turn", folderClash],
   ["an interrupted turn publishes on recovery and its replacement gets the same set-aside note", noteAgain],
   ["a third member joins at the latest version with a clean copy", lateJoin],
 ];
@@ -220,37 +220,43 @@ async function folderClash(world, owner, ari) {
   const path = "dir-to-file";
   const hand = "untracked bytes that must survive\n";
   const shared = "Ola's shared file\n";
-  const { args } = await project(h, owner, "folder-obstacle", { [path + "/child"]: "base file\n" });
+  const reverse = "file-to-dir";
+  const unchanged = "file-to-dir/unchanged";
+  const { args } = await project(h, owner, "folder-obstacle", { [unchanged]: "unchanged file\n" });
   await getCode(ari, args);
-  await writeFile(join(ari.folder, path, "local"), hand);
-  const replacing = await launch(world, owner, args, [{ op: "delete", path: path + "/child" }], "code-sync-gated");
-  await waitApplied(world, ari, args, replacing);
-  await rmdir(join(owner.folder, path));
-  await writeFile(join(owner.folder, path), shared);
-  await h.gate(owner.folder, gate);
-  const first = await published(owner, args, await replacing.running);
-  await h.closeGate(owner.folder, gate);
+  await mkdir(join(ari.folder, path, "nested"), { recursive: true });
+  await unlink(join(ari.folder, unchanged));
+  await rmdir(join(ari.folder, reverse));
+  const local = path + "/nested/local";
+  await writeFile(join(ari.folder, local), hand);
+  await writeFile(join(ari.folder, reverse), hand);
+  const first = await publish(world, owner, args, [write(path, shared), write(reverse + "/child", shared)]);
 
-  assert.deepEqual((await catchUp(ari, args, first.number)).differs.map((item) => item.path), [path]);
-  assert.equal(await readFile(join(ari.folder, path, "local"), "utf8"), hand);
+  const got = await catchUp(ari, args, first.number);
+  assert.deepEqual(got.differs, []);
+  const [notice] = await ari.client.query(sync["set-asides"].mine, args);
+  assert.equal(notice.ref, got.setAside.ref);
+  assert.deepEqual(notice.paths.map(({ path }) => path).sort(), [local, reverse]);
+  for (const saved of [local, reverse]) assert.equal(git(ari.folder, "show", notice.ref + ":" + saved), hand);
+  const sharedPaths = [[path, shared], [reverse + "/child", shared], [unchanged, "unchanged file\n"]];
+  for (const [name, contents] of sharedPaths) assert.equal(await readFile(join(ari.folder, name), "utf8"), contents);
   assert.equal((await ari.client.query(sync.copies.mine, args)).version, first.number);
-  const second = await publish(world, owner, args, [write("unrelated.txt", "not the obstructed path\n")]);
-  assert.equal(git(owner.folder, "show", second.commit + ":" + path), shared);
-  const later = await catchUp(ari, args, second.number);
-  assert.deepEqual(later.differs, []);
-  assert.equal(await readFile(join(ari.folder, path, "local"), "utf8"), hand);
-  assert.ok((await stat(join(ari.folder, path))).isDirectory());
 
-  // Current behavior: the obstacle keeps Ari's file and stops being reported
-  // once catch-up no longer touches the path. Ari's next snapshot silently
-  // replaces Ola's shared file with the obstructing directory.
-  const third = await publish(world, ari, args, []);
-  assert.equal(git(ari.folder, "cat-file", "-t", third.commit + ":" + path).trim(), "tree",
-    "known bug changed: revisit the file-versus-folder regression");
-  assert.equal(git(ari.folder, "show", third.commit + ":" + path + "/local"), hand);
+  const second = await publish(world, owner, args, [write("unrelated.txt", "not the obstructed path\n")]);
+  assert.deepEqual((await catchUp(ari, args, second.number)).differs, []);
+  assert.deepEqual(await ari.client.query(sync["set-asides"].mine, args), [notice]);
+
+  const next = await launch(world, ari, args, [], "code-sync-gated");
+  const { prompt } = await waitApplied(world, owner, args, next);
+  for (const saved of [local, reverse]) assert.ok(prompt.includes(JSON.stringify(notice.ref + ":" + saved)), prompt);
+  assert.match(prompt, /Combine the member's change with the newer code/);
+  await h.gate(ari.folder, gate);
+  const third = await published(ari, args, await next.running);
+  await h.closeGate(ari.folder, gate);
+  assert.equal(third.parent, second.number);
+  for (const [name, contents] of sharedPaths) assert.equal(git(ari.folder, "show", third.commit + ":" + name), contents);
   await catchUp(owner, args, third.number);
-  assert.equal(await readFile(join(owner.folder, path, "local"), "utf8"), hand);
-  console.log("KNOWN BUG: TKM-357: a file/folder obstacle vanishes from differs and the next local turn replaces the shared file");
+  await sameFolders([owner, ari]);
 }
 
 async function noteAgain(world, owner, ari) {

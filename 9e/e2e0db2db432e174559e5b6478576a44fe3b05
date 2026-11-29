@@ -1,0 +1,55 @@
+plugins/code-sync/src/client/ui/notices.tsx
+  s_3083685b1c6957::t_9e50f1116976ae 1-163
+plugins/code-sync/src/client/lib/sync.ts
+  s_3083685b1c6957::t_1137144aedb3be 1-101
+plugins/code-sync/src/client/lib/thread-versions.ts
+  s_3083685b1c6957::t_f8a29262da93f6 1-70
+tests/e2e/browser/code-sync.spec.ts
+  s_3083685b1c6957::t_bc396f7d616b2d 1-380
+  s_3083685b1c6957::t_8cd7fe6da42e03 381-435
+plugins/code-sync/src/client/api.tsx
+  s_3083685b1c6957::t_eb0f69f5dc8a84 1-9,11-12,14-17,19-50,54-76
+plugins/code-sync/src/server/versions.ts
+  s_3083685b1c6957::t_ba4b499de350cd 89-109
+  s_3083685b1c6957::t_e90a4696795b76 4,7
+plugins/code-sync/src/client/ui/version-chip.tsx
+  s_3083685b1c6957::t_0143c223a0740f 1-44
+plugins/code-sync/DESIGN.md
+  s_3083685b1c6957::t_b01f8fa754aa09 8-33
+  s_3083685b1c6957::t_8627bace4a606f 108-125,128-148,159-177
+plugins/code-sync/src/client/ui/get-the-code.tsx
+  s_3083685b1c6957::t_159885321c70c0 1-110,116,118-119
+  s_3083685b1c6957::t_cd9d32be0427ec 111-115,117,120-123
+plugins/ai/DESIGN.md
+  s_3083685b1c6957::t_6546225b9db1ee 56-61,64-68
+plugins/code-sync/src/client/_generated/components.d.ts
+  s_3083685b1c6957::t_dd94d9dd4143e6 3-11,13-30
+plugins/code-sync/src/client/lib/ai.ts
+  s_3083685b1c6957::t_34b87aa2a2cb1c 1-16
+plugins/code-sync/src/client/lib/catch-up.ts
+  s_3083685b1c6957::t_56a3d0b7e69e71 4-22,25-26,31-35,37-38,41-44,48-49,66-67,78,81
+plugins/code-sync/src/server/_generated/api.ts
+  s_3083685b1c6957::t_78e716a3b1d44e 36,63
+plugins/code/DESIGN.md
+  s_3083685b1c6957::t_422146cc70460b 60-64
+tests/e2e/browser.ts
+  s_3083685b1c6957::t_856e5b5c59599b 69
+tests/e2e/browser/agent-picker.ts
+  s_3083685b1c6957::t_38d2414cae0f27 33-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ee2e0db2db432e174559e5b6478576a44fe3b05",
+  "prompts": {},
+  "sessions": {
+    "s_3083685b1c6957": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8727ea1f-37e5-4eb4-92ae-31478a5517bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

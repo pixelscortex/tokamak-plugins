@@ -39,10 +39,11 @@ up. It renders nothing; there is no Paper artboard.
   carries its HEAD and receivers save it under `versions/<number>-head`.
   The sharing filters apply to the version tree. The bundle's Git history
   contains what the sender explicitly committed.
-- The transport stores bundles in an on-disk folder until TKM-356 supplies
-  Runner storage. Set `TOKAMAK_CODE_SYNC_FILES` in the Runner's environment to
-  use an absolute folder instead of the copy in app data. Bundle IDs, hashes,
-  and sizes cross plugin boundaries; the bytes stay in files.
+- The Runner sends bundles through Tokamak file storage. Each turn has one
+  path, `threads/<threadKey>/turn-<turnKey>.bundle`, with a 1 GB limit separate
+  from the per-file limit for shared edits. The server records the stored
+  bundle's checksum and size. A retry replaces an unpublished bundle at that
+  path, and a refused publish drops its upload.
 - The Runner journals a turn's starting version under its device's app data
   and records the folder's position after publishing, including for the
   creator. The next turn's folder preparation and `versions.recover` retry
@@ -78,8 +79,9 @@ up. It renders nothing; there is no Paper artboard.
   those edits. If its after hook never runs, the next turn carries the note.
   The record remains available until dropped.
 - Deleting a thread drops its `bases`, `copies`, `versions`, `heads` and
-  `setAsides` rows on the server and removes version and set-aside refs on
-  the device that runs the local deletion hook. The folders stay. Reclaiming stored bundles belongs to TKM-356.
+  `setAsides` rows and stored bundles, including uploads that finished without
+  a version row. The local deletion hook removes version and set-aside refs and
+  leaves the folders in place.
 
 ## If you change X, check Y
 

@@ -1,15 +1,15 @@
 /// <reference types="node" />
-import { isFailure, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { isFailure, type ArgsOf, type CallerActionContext, type Id } from "@tokamak/sdk";
 import { mkdtemp, rmdir, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { api as code } from "plugin:code/server";
 import { api as chat } from "plugin:chat/server";
-import { refKey } from "../refs";
+import { refKey } from "../pack";
 import { api } from "../server/_generated/api";
 import { git, isAncestor } from "./git";
 import { dropPending, dropPosition, listPending, readPending, readPosition, recordPosition, type Pending } from "./journal";
-import { transport } from "./transport";
+import { dropPack } from "./transport";
 import { checkedGit, versionTree } from "./version-tree";
 
 export const NOT_PUBLISHED = "Couldn't share this turn's code.";
@@ -58,6 +58,23 @@ async function finishLocal(ctx: CallerActionContext, pending: Pending, root: str
   await dropPending(ctx, pending);
 }
 
+async function discardPending(ctx: CallerActionContext, pending: Pending) {
+  const { threadId, turnId } = pending;
+  await dropPack(ctx, { threadId, turnId });
+  await dropPending(ctx, pending);
+}
+
+export async function publishPack(ctx: CallerActionContext, input: ArgsOf<typeof api.versions.publish>) {
+  const result = await ctx.runMutation(api.versions.publish, input);
+  // A failed mutation rolls back its writes. After a refusal, drop the file
+  // separately. A rejected call might have committed, so leave it for recovery.
+  if (isFailure(result)) {
+    const { threadId, turnId, fileId } = input;
+    await dropPack(ctx, { threadId, turnId }, fileId);
+  }
+  return result;
+}
+
 async function publish(ctx: CallerActionContext, pending: Pending, signal: CallerActionContext["signal"]) {
   const { threadId, turnId, folder, startVersion } = pending;
   const base = await ctx.runQuery(api.bases.get, { threadId });
@@ -80,7 +97,7 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
   }
   const newest = await ctx.runQuery(api.versions.newest, { threadId });
   if ((newest?.number ?? 0) !== startVersion) {
-    await dropPending(ctx, pending);
+    await discardPending(ctx, pending);
     throw new PublishNotice("A newer code version was shared. Your edits are still on this device.");
   }
   const parent = newest?.commit ?? base.commit;
@@ -123,15 +140,13 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
     await run(["bundle", "create", bundle, tempRef, `^${parent}`,
       ...(bundledHead ? [tempHeadRef, `^${previousHead}`] : []),
     ]);
-    const upload = new AbortController();
-    const abort = () => upload.abort();
-    if (signal.aborted) abort();
-    signal.addEventListener("abort", abort, { once: true });
-    const { id: fileId, sha256, size } = await transport(ctx).uploadFile(bundle, upload.signal)
-      .finally(() => signal.removeEventListener("abort", abort));
     if (signal.aborted) return;
-    const result = await ctx.runMutation(api.versions.publish, {
-      threadId, turnId, parent: startVersion, commit: commit!, snapshot: after, fileId, sha256, size,
+    const file = await ctx.runAction(api.packs.send, { threadId, turnId, scratch: basename(dir) });
+    if (isFailure(file)) throw new Error(NOT_PUBLISHED);
+    const fileId = file.id;
+    if (signal.aborted) return;
+    const result = await publishPack(ctx, {
+      threadId, turnId, parent: startVersion, commit: commit!, snapshot: after, fileId,
       ...(branch ? { branch } : {}), ...(head ? { head } : {}), skipped,
     });
     if (isFailure(result)) {
@@ -190,7 +205,7 @@ export async function recoverPending(ctx: CallerActionContext, threadId: Id<"thr
     const { turnId, startVersion } = pending;
     const row = await ctx.runQuery(api.versions.forTurn, { threadId, turnId });
     if (!row && ((await ctx.runQuery(api.versions.newest, { threadId }))?.number ?? 0) !== startVersion)
-      await dropPending(ctx, pending);
+      await discardPending(ctx, pending);
     // If the server accepted a lost reply, finish writing this device's ref and position.
     else await publishOnce(ctx, pending, signal);
   }

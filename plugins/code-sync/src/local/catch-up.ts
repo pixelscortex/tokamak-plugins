@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import type { CallerActionContext, Id } from "@tokamak/sdk";
+import { isFailure, type CallerActionContext, type Id } from "@tokamak/sdk";
 import { mkdir, readdir, unlink } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { api as ai } from "plugin:ai/server";
@@ -10,7 +10,7 @@ import { folderPath } from "./git";
 import { directory, key, readPosition, readUpdate, recordPosition, recordUpdate, type SetAside, type Version } from "./journal";
 import { recoverPending, turnVersionRef, versionRefs } from "./publish";
 import { pauseCatchUp } from "./test-pause";
-import { transport } from "./transport";
+import { downloadPath } from "./transport";
 import { checkedGit } from "./version-tree";
 
 export const NOT_CAUGHT_UP = "Couldn't bring this folder to the newest code version.";
@@ -117,12 +117,16 @@ async function catchUpFolder(
   for (const row of rows) {
     if (row.parent !== parent || row.number !== parent + 1) throw new Error("Code versions are missing.");
     parent = row.number;
-    const bundle = join(downloads!, prefix + row.number + ".bundle");
+    const bundle = downloadPath(ctx, threadId, row.number)!;
     const ref = turnVersionRef({ threadId, turnId: row.turnId });
     const target = versionRefs(threadId) + "/" + row.number;
     try {
-      await transport(ctx).downloadTo({ id: row.fileId, sha256: row.sha256 }, bundle, signal, () =>
-        pauseCatchUp(ctx, root, "download", signal));
+      // Pause before dispatching the transfer. The SDK checks bytes and renames
+      // the downloaded file in the code-sync action on this same Runner.
+      await pauseCatchUp(ctx, root, "download", signal);
+      if (signal.aborted) throw new Error("Code transfer cancelled.");
+      const received = await ctx.runAction(api.packs.receive, { threadId, turnId: row.turnId });
+      if (isFailure(received) || signal.aborted) throw new Error("Code transfer did not finish.");
       await run(["bundle", "verify", bundle]);
       const refs = new Map((await run(["bundle", "list-heads", bundle])).map((line) => {
         const [hash, name] = line.split(" ");

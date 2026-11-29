@@ -1,16 +1,17 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { appendFile, chmod, cp, mkdir, readFile, readlink, readdir, rename, rmdir, stat, symlink, unlink, writeFile } from "node:fs/promises";
+import { appendFile, chmod, cp, mkdir, readFile, readlink, readdir, rename, rmdir, stat, symlink, truncate, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { PACK_MAX_BYTES, packPath, packPrefix } from "../../plugins/code-sync/src/pack.ts";
 import { watchVersions } from "../../plugins/code-sync/src/client/lib/catch-up.ts";
 import { agentHarness, build, copySource, workspace } from "../fake-agent/harness.mjs";
 
 const h = await agentHarness({ binary: process.argv[2], name: "code-sync" });
 const { ai, chat } = h.api;
 const agentId = "fake-agent";
-const { audit } = createApi("code-sync", ["audit:rows", "audit:download", "audit:setAsides"]);
+const { audit } = createApi("code-sync", ["audit:rows", "audit:download", "audit:list", "audit:upload", "audit:publishPack", "audit:swapPack", "audit:setAsides"]);
 const { api: code } = await import("../../plugins/code/src/server/_generated/api.ts");
 const { api: sync } = await import("../../plugins/code-sync/src/server/_generated/api.ts");
 // Each Runner gives its plugins its own data folder; read it from the first copy.
@@ -19,9 +20,13 @@ let dataB;
 const dataOf = (path) => path.slice(0, path.indexOf("/code-sync/copies/"));
 let scenarios = 0;
 let lastPublish;
-const files = join(h.scratch, "shared-code-bundles");
+// The harness opens the database at shared/store; storage sits beside it.
+const files = join(h.scratch, "shared", "storage", "files");
+const blob = (id) => join(files, id + ".blob");
+const blobs = async () => (await readdir(files)).filter((name) => name.endsWith(".blob")).sort();
+const packs = (client, threadId) => client.query(audit.list, { prefix: packPrefix(threadId) });
 const maxBytes = 1_000_000;
-const env = { TOKAMAK_CODE_SYNC_FILES: files, TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxBytes) };
+const env = { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxBytes) };
 
 try {
   await installCodePlugins();
@@ -45,6 +50,7 @@ try {
   await recovery(owner, member, false);
   await recovery(owner, member, true);
   await deleteVersions(owner, member);
+  await largePack(member, address);
   await missedVersions(owner, member);
   await beforeSnapshot(owner, member);
   await interruptedCatchUp(owner, address, "download");
@@ -70,7 +76,10 @@ async function installCodePlugins() {
   // Only the test build can read raw rows or exercise the transport directly.
   await writeFile(join(copy("code-sync"), "src/server/audit.ts"), `
     import { action, v } from "@tokamak/sdk";
-    import { query } from "./_functions";
+    import { mutation, query } from "./_functions";
+    import { PACK_FIELD } from "../pack";
+    import { publishPack as publishUploaded } from "../local/publish";
+    import { versionInput } from "./schema";
     import { transport } from "../local/transport";
     export const rows = query({
       args: { threadId: v.string() },
@@ -86,11 +95,25 @@ async function installCodePlugins() {
     });
     export const download = action({
       on: "caller",
-      args: { id: v.string(), sha256: v.string(), path: v.string() },
-      handler: async (ctx, { id, sha256, path }) => {
-        await transport(ctx).downloadTo({ id, sha256 }, path, new AbortController().signal);
+      args: { threadId: v.id("threads"), turnId: v.string(), fileId: v.string(), sha256: v.string(), path: v.string() },
+      handler: async (ctx, { path, ...version }) => {
+        await transport(ctx).downloadTo(version, path, ctx.signal);
         return null;
       },
+    });
+    export const list = query({
+      args: { prefix: v.string() },
+      handler: (ctx, args) => ctx.storage.list(args),
+    });
+    export const upload = action({
+      on: "caller",
+      args: { localPath: v.string(), path: v.string() },
+      handler: (ctx, { localPath, path }) => ctx.storage.uploadFile(localPath, PACK_FIELD, { path }),
+    });
+    export const publishPack = action({ on: "caller", args: versionInput, handler: publishUploaded });
+    export const swapPack = mutation({
+      args: { versionId: v.id("versions"), fileId: v.string() },
+      handler: (ctx, { versionId, fileId }) => ctx.db.patch(versionId, { fileId }),
     });
   `);
   for (const id of ["code", "code-sync"]) {
@@ -225,7 +248,9 @@ async function turnInTheCopy(owner, member, args, ownerFolder, copy) {
   assert.equal(await readFile(join(copy, "agent.txt"), "utf8"), "written by the agent\n", "agent wrote in the copy");
   await assert.rejects(stat(join(ownerFolder, "agent.txt")), { code: "ENOENT" }, "agent did not write in the owner's folder");
   await h.gate(copy, "go");
-  assert.equal((await running).state, "done", "member's turn completes");
+  const ended = await running;
+  assert.equal(ended.state, "done", "member's turn completes");
+  assert.equal(ended.hookNotice, undefined, JSON.stringify(ended));
   pass("member turns write in the copy");
 }
 
@@ -409,7 +434,7 @@ function checkoutBase(project, name) {
 }
 
 async function applyBundle(clone, version, parent) {
-  const path = join(files, version.fileId);
+  const path = blob(version.fileId);
   const bytes = await readFile(path);
   assert.equal(bytes.length, version.size);
   assert.equal(sha(bytes), version.sha256);
@@ -477,22 +502,28 @@ async function versionChain(owner, member) {
   const turnRef = versionRef(threadId) + "/turn-" + ended.turnId.split(":").at(-1);
   git(folder, "update-ref", turnRef, one.commit);
   await writeFile(pending, journalBytes);
-  const fileIds = (await readdir(files)).sort();
+  const fileIds = await blobs();
+  assert.deepEqual((await packs(owner, threadId)).map(({ id }) => id), [one.fileId]);
   assert.equal(await member.action(sync.versions.recover, args), null);
   assert.equal(await member.action(sync.versions.recover, args), null);
-  assert.deepEqual((await readdir(files)).sort(), fileIds, "recovering a lost reply does not upload again");
+  assert.deepEqual((await packs(owner, threadId)).map(({ id }) => id), [one.fileId]);
+  assert.deepEqual(await blobs(), fileIds, "recovering a lost reply does not upload again");
   assert.equal(git(folder, "rev-parse", versionRef(threadId) + "/1").trim(), one.commit);
   assert.throws(() => git(folder, "rev-parse", "--verify", turnRef));
   assert.deepEqual(JSON.parse(await readFile(position, "utf8")), { threadId, root: saved.root, version: 1, commit: one.commit });
   await assert.rejects(stat(pending), { code: "ENOENT" });
 
-  const { _id, _creationTime, number, userId, deviceId, createdAt, ...publish } = one;
+  const { _id, _creationTime, number, userId, deviceId, createdAt, sha256, size, ...publish } = one;
   assert.deepEqual(await member.mutation(sync.versions.publish, { ...publish, fileId: "different-reply" }), one);
   failed(await member.mutation(sync.versions.publish, { ...publish, turnId: "turns:stale" }), "InvalidTurn");
+  const drop = { threadId, turnId: one.turnId, fileId: one.fileId };
+  failed(await owner.mutation(sync.versions.dropPack, drop), "InvalidTurn");
+  assert.equal(await member.mutation(sync.versions.dropPack, drop), null);
+  await stat(blob(one.fileId));
   lastPublish = publish;
   assert.deepEqual(await owner.query(sync.versions.list, args), [one]);
   assert.deepEqual(await owner.query(sync.versions.newest, args), one);
-  pass("5: a lost reply and retries keep one version; an unknown turn is refused");
+  pass("5: a lost reply keeps one version and one stored pack; referenced packs cannot be dropped");
 
   const second = await launch(member, args, folder, "edit");
   const two = await versionFor(owner, args, await second.running);
@@ -530,7 +561,7 @@ async function smallBundle(owner, member) {
   const clone = checkoutBase(project, "small-receiver");
   await applyBundle(clone, row, project.sha);
   assert.equal(sha(await readFile(join(clone, "agent.txt"))), sha(change));
-  const download = { id: row.fileId, sha256: row.sha256, path: join(h.scratch, "verified.bundle") };
+  const download = { ...args, turnId: row.turnId, fileId: row.fileId, sha256: row.sha256, path: join(h.scratch, "verified.bundle") };
   assert.equal(await owner.action(audit.download, download), null);
   assert.equal(sha(await readFile(download.path)), row.sha256);
   const bad = { ...download, sha256: "0".repeat(64), path: join(h.scratch, "bad.bundle") };
@@ -634,6 +665,20 @@ async function recovery(owner, member, stale) {
     const other = await launch(owner, args, project.folder, "edit-fail");
     assert.equal((await versionFor(owner, args, await other.running)).number, 1);
   }
+  const turn = { ...args, turnId: active._id };
+  const orphan = await member.action(audit.upload, { localPath: join(folder, "agent.txt"), path: packPath(turn) });
+  assert.deepEqual((await packs(owner, args.threadId)).map(({ id }) => id).filter((id) => id === orphan), [orphan]);
+  await stat(blob(orphan));
+  if (stale) {
+    const direct = { ...lastPublish, ...turn, parent: 0, fileId: orphan };
+    const newest = (await packs(owner, args.threadId)).find(({ id }) => id !== orphan);
+    failed(await member.mutation(sync.versions.publish, { ...direct, parent: 1, fileId: newest.id }), "InvalidPack");
+    failed(await owner.mutation(sync.versions.dropPack, { ...turn, fileId: orphan }), "InvalidTurn");
+    assert.equal(failed(await member.action(audit.publishPack, direct), "NotNewest").newest, 1);
+    assert.deepEqual(await packs(owner, args.threadId), [newest]);
+    await assert.rejects(stat(blob(orphan)), { code: "ENOENT" });
+    pass("storage: a refused publish drops its unreferenced blob and keeps the published pack");
+  }
   const handEdits = await bytesIn(folder);
   const next = await launch(member, args, folder, "echo");
   await h.watch(owner, chat.messages.list, args).until("next turn's agent is running",
@@ -654,6 +699,10 @@ async function recovery(owner, member, stale) {
     assert.equal((await owner.query(sync.versions.list, args)).length, 1, "refused publishes write nothing");
   } else {
     assert.equal(recovered?.number, 1);
+    assert.notEqual(recovered.fileId, orphan);
+    assert.deepEqual((await packs(owner, args.threadId)).map(({ id }) => id), [recovered.fileId]);
+    await assert.rejects(stat(blob(orphan)), { code: "ENOENT" });
+    pass("storage: recovery replaces an abandoned upload at the same turn path");
     assert.equal(git(folder, "show", recovered.commit + ":agent.txt"), "written by the agent\n");
   }
   await h.gate(folder, "go");
@@ -679,18 +728,71 @@ async function deleteVersions(owner, member) {
   await appendFile(join(project.folder, ".git", "info", "exclude"), "\n/go\n");
   const ended = await owner.action(ai.run.turn, { ...args, folder: project.folder, messageId, agentId, model: "edit" });
   const version = await versionFor(member, args, ended);
+  await h.closeGate(project.folder, "go");
+  const other = await publishChanges(owner, args, project.folder, () =>
+    writeFile(join(project.folder, "project.txt"), "Second version"));
   const ref = versionRef(threadId) + "/1";
   assert.equal(git(project.folder, "rev-parse", ref).trim(), version.commit);
-  assert.deepEqual(await owner.query(audit.rows, args), { versions: 1, heads: 1 });
+  assert.deepEqual(await owner.query(audit.rows, args), { versions: 2, heads: 1 });
+  const abandon = { ...args, turnId: "turns:abandoned" };
+  const localPath = join(project.folder, "agent.txt");
+  const orphan = await owner.action(audit.upload, { localPath, path: packPath(abandon) });
+  const removed = [version.fileId, other.fileId, orphan].sort();
+  assert.deepEqual((await packs(owner, threadId)).map(({ id }) => id).sort(), removed);
+  const retained = await packs(owner, lastPublish.threadId);
+  assert.ok(retained.length);
+  const before = await blobs();
+  for (const id of removed) assert.ok(before.includes(id + ".blob"));
+
   assert.equal(await owner.action(chat.threads.removeLocal, args), null);
   assert.deepEqual(await owner.query(audit.rows, args), { versions: 0, heads: 0 });
   assert.equal(await member.query(sync.versions.newest, args), null);
   assert.equal(await member.query(sync.versions.forTurn, { ...args, turnId: ended.turnId }), null);
   assert.deepEqual(await member.query(sync.versions.list, args), []);
   assert.equal(git(project.folder, "for-each-ref", versionRef(threadId)), "");
-  assert.equal(await readFile(join(project.folder, "agent.txt"), "utf8"), "written by the agent\n");
-  await stat(join(files, version.fileId)); // File reclamation belongs to TKM-356.
-  pass("9: deletion removes version and head rows and local refs while preserving the folder");
+  assert.equal(await readFile(localPath, "utf8"), "written by the agent\n");
+  assert.deepEqual(await packs(owner, threadId), []);
+  assert.deepEqual(await packs(owner, lastPublish.threadId), retained);
+  assert.deepEqual(await blobs(), before.filter((name) => !removed.includes(name.slice(0, -5))));
+  pass("9: thread deletion removes rows, local refs, and all its stored packs and blobs while preserving the folders");
+
+  // A transfer can finish after thread deletion. A refused publish still reclaims it.
+  const late = await owner.action(audit.upload, { localPath, path: packPath(abandon) });
+  failed(await member.action(audit.publishPack, { ...lastPublish, ...abandon, fileId: late }), "NoThread");
+  assert.deepEqual(await packs(owner, threadId), []);
+  await assert.rejects(stat(blob(late)), { code: "ENOENT" });
+
+}
+
+async function largePack(member, address) {
+  const sender = await h.connect(address, { token: await h.ownerDevice(address, "Large pack sender"), local: true,
+    env: { ...env, TOKAMAK_SYNC_MAX_FILE_BYTES: "50000000" } });
+  const project = await fixture("large-pack");
+  const { args, folder } = await versionCopy(sender, member, project);
+  const hashes = new Map();
+  const start = performance.now();
+  const row = await publishChanges(sender, args, project.folder, async () => {
+    for (let n = 0; n < 3; n++) {
+      const name = `large-${n}.bin`;
+      const content = randomBytes(40_000_000);
+      hashes.set(name, sha(content));
+      await writeFile(join(project.folder, name), content);
+    }
+  });
+  const published = performance.now();
+  assert.ok(row.size > 100_000_000, "the bundle exceeds the default storage limit");
+  assert.deepEqual((await catchUp(member, args, 1, 0)).differs, []);
+  for (const [name, hash] of hashes) assert.equal(sha(await readFile(join(folder, name))), hash);
+  const received = performance.now();
+  const localPath = join(h.scratch, "too-large.bundle");
+  await writeFile(localPath, "");
+  await truncate(localPath, PACK_MAX_BYTES + 1);
+  const path = packPath({ ...args, turnId: "turns:too-large" });
+  await assert.rejects(sender.action(audit.upload, { localPath, path }), /413|too large|size limit/i);
+  assert.deepEqual((await packs(sender, args.threadId)).map(({ id }) => id), [row.fileId]);
+  console.log(`code sync: ${row.size} byte pack: publish ${(published - start).toFixed(0)} ms; catch-up and verify ${(received - published).toFixed(0)} ms; over-limit check ${(performance.now() - received).toFixed(0)} ms`);
+  await h.quit(sender);
+  pass("storage: a pack larger than 100 MB reaches another Runner byte for byte; a pack over 1 GB is refused");
 }
 
 async function publishChanges(owner, args, folder, change) {
@@ -732,6 +834,12 @@ async function missedVersions(owner, member) {
   assert.deepEqual(got.differs, []);
   assert.deepEqual(await bytesIn(folder), await bytesIn(project.folder));
   const newest = await owner.query(sync.versions.newest, args);
+  const pack = (await packs(member, args.threadId)).find(({ id }) => id === newest.fileId);
+  assert.ok(pack, "the receiving Runner can resolve the published file ID");
+  assert.equal(pack.path, packPath(newest));
+  assert.equal(pack.sha256, newest.sha256);
+  assert.equal(pack.size, newest.size);
+  assert.equal((await stat(blob(pack.id))).size, pack.size);
   const position = positionName(await journal(member), args);
   const finished = JSON.parse(await readFile(position, "utf8"));
   assert.deepEqual(finished, { ...args, root: folder, version: 5, commit: newest.commit });
@@ -824,7 +932,7 @@ async function interruptedCatchUp(owner, address, phase) {
   } else {
     assert.deepEqual(await worktreeState(folder), before);
     await assert.rejects(stat(update), { code: "ENOENT" });
-    assert.match((await readdir(join(dir, "downloads"))).join(), /\.bundle\./);
+    assert.deepEqual(await readdir(join(dir, "downloads")), [], "the download has not started writing");
   }
 
   await h.crashRunner(client);
@@ -856,16 +964,16 @@ async function interruptedCatchUp(owner, address, phase) {
   await h.quit(restarted);
   pass(phase === "update"
     ? "catch-up 4 update: replay keeps one set-aside and one merge, and reports new crash-window edits"
-    : "catch-up 4 download: SIGKILL during download; a fresh Runner reaches a whole newest folder");
+    : "catch-up 4 download: SIGKILL before download; a fresh Runner reaches a whole newest folder");
 }
 
 async function corruptBundle(owner, member) {
   const project = await fixture("corrupt-catch-up");
   const { args, folder } = await versionCopy(owner, member, project);
   const before = await worktreeState(folder);
-  await publishChanges(owner, args, project.folder, () => writeFile(join(project.folder, "project.txt"), "v1"));
+  const good = await publishChanges(owner, args, project.folder, () => writeFile(join(project.folder, "project.txt"), "v1"));
   const bad = await publishChanges(owner, args, project.folder, () => writeFile(join(project.folder, "project.txt"), "v2"));
-  await writeFile(join(files, bad.fileId), "does not match the expected bytes");
+  await writeFile(blob(bad.fileId), "does not match the expected bytes");
   const notice = /Couldn't bring this folder to the newest code version/;
   await assert.rejects(member.action(sync.versions.catchUp, args), notice);
   assert.deepEqual(await worktreeState(folder), before, "the verified first bundle did not apply either");
@@ -879,6 +987,19 @@ async function corruptBundle(owner, member) {
   assert.deepEqual(await worktreeState(folder), before);
   assert.throws(() => git(folder, "rev-parse", "--verify", snapshotRef(args.threadId, row._id, "before")));
   pass("catch-up 5: a corrupt later bundle changes no bytes or position and prevents the turn from starting");
+
+  assert.notEqual(good.sha256, bad.sha256);
+  await owner.mutation(audit.swapPack, { versionId: bad._id, fileId: good.fileId });
+  const path = join(h.scratch, "swapped.bundle");
+  const swapped = { ...args, turnId: bad.turnId, fileId: good.fileId, path };
+  await assert.rejects(member.action(audit.download, { ...swapped, sha256: bad.sha256 }), /did not match its checksum/);
+  await assert.rejects(member.action(audit.download, { ...swapped, sha256: good.sha256 }), /does not belong to this turn/);
+  assert.ok(!(await readdir(h.scratch)).some((name) => name.startsWith("swapped.bundle")));
+  await assert.rejects(member.action(sync.versions.catchUp, args), notice);
+  assert.deepEqual(await worktreeState(folder), before);
+  assert.deepEqual(await readdir(join(await journal(member), "downloads")), []);
+  assert.equal((await member.query(sync.copies.mine, args)).version, 0);
+  pass("storage: a swapped file ID fails checksum or turn-path validation before writing a download");
 }
 
 async function shareFiles(owner, member, address) {

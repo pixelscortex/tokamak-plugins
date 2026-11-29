@@ -1,0 +1,19 @@
+tests/server/code-sync-random-driver.mjs
+  s_fc5bf632c45b90::t_cc0c830183c4c1 18,51,181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9100d6c449a5e18b7560647dbae20cc49212e9d5",
+  "prompts": {},
+  "sessions": {
+    "s_fc5bf632c45b90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a224aa-c5b1-7ef2-a70b-3088d6bccebd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

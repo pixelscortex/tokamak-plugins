@@ -93,6 +93,9 @@ runner removes it on success and prints its path on failure.
 - `agent-proxy-server`: sign-in, company management and proxy requests against the Runner and cloud server builds.
 - `ai-profiles-server`: profile management and persistence against both server builds.
 - `code-sync`: records the creator’s Git base, clones or adopts member copies, and runs turns in those copies.
+- `code-sync-story`: follows one thread across three Runners and tests copy, transfer and turn interruptions.
+- `code-sync-random`: checks version trees, hand edits and convergence after seeded edits and Runner interruptions. Set `SEED` to replay a run, or `ROUNDS=200` for a longer run.
+- `code-sync-measure` (opt-in): measures catch-up for many files and large packs, including before a turn.
 - `starter`: loads all eight plugins and stores a Chat message in a fresh installation.
 - `chat-schema`: upgrades the legacy Chat schema and reads the original assistant message after restart.
 - `measure-first-text` (opt-in): measures time to first text with replay agents.
@@ -100,7 +103,7 @@ runner removes it on success and prints its path on failure.
 
 The Runner and cloud Vitest suites build the cloud server and plugin host on
 demand. Set `TOKAMAK_CLOUD_SERVER_BIN` and `TOKAMAK_CLOUD_PLUGIN_HOST_BIN` to
-use prebuilt cloud binaries. Run the measurements by name; neither runs in
+use prebuilt cloud binaries. Run the measurements by name; they do not run in
 `test:all` or `test:server`.
 
 The browser suite builds these plugins and serves a production build of the

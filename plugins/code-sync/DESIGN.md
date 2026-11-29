@@ -14,11 +14,11 @@ thread with every plugin on, one artboard per state.
 | --- | --- | --- | --- | --- |
 | Get the code | ai's line becomes "Get your own copy of the code to run the agent here", then a quiet sm Button "Get the code" | ai's agent row, under the composer box (member with no folder here) | `src/client/ui/get-the-code.tsx` | `Code sync · get the code` |
 | Getting the code | the line says "Getting the code…", no button | same | same | `Code sync · getting the code` |
-| A failure | the plugin's message ("The creator has to push commit 1a2b3c4d before you can get the code.", "Couldn't reach /path. Check that you have access to it, or ask the creator."), then "Try again" | same | same | `Code sync · base not pushed`, `Code sync · remote unreachable` |
-| No remote, friend | "This project has no Git remote. Sharing code needs one." (no button) | same | same | `Code sync · friend, no remote` |
+| A failure | the plugin's message ("The creator has to push commit 1a2b3c4d before you can get the code.", "Couldn't reach git@host:team/app.git. Check that you have access to it, or ask the creator." (a remote on disk shows its last two parts)), then "Try again" | same | same | `Code sync · base not pushed`, `Code sync · remote unreachable` |
+| No remote, friend | "Sharing code needs a Git remote" (no button), the creator's words | same | same | `Code sync · friend, no remote` |
 | No remote, creator | "Sharing code needs a Git remote" in `text-label text-ink-3` | ai's `statusExtras`, before ai's own line | `ui/notices.tsx` (`NeedsRemote`) | `Code sync · creator, no remote` |
 | No Runner (browser) | "A copy of the code needs the Tokamak desktop app", no button | ai's agent row | `ui/get-the-code.tsx` | `Code sync · browser` |
-| Version line | Chip after the title: "Version 3", "Starting commit" (version 0), "Getting version 4…" while catching up (shown after 300 ms, so the sender's own version never flashes it) | chat's header, after the title (beside code's branch chip) | `ui/version-chip.tsx` | `Code sync · version`, `Code sync · getting version` |
+| Version line | Chip after the title: "Version 3", "Starting commit" (version 0), "Getting version 4…" while catching up (shown after 300 ms, so the sender's own version never flashes it) | chat's header, after the folder chip | `ui/version-chip.tsx` | `Code sync · version`, `Code sync · getting version` |
 | Skipped files | Collapsible trigger "12 files above 100 MB can't be synced (coming soon)"; its panel lists each `FileName` with its size in `text-data` | chat's `footer`, last reply of the turn; the same for the sender, every receiver and a browser | `ui/notices.tsx` (`SkippedNotice`) | `Code sync · skipped files` |
 | Set-aside edit | "Your edit to project.txt was set aside: version 2 changed it too. Your next turn asks the agent to combine them." and a quiet Button "Drop my edit" | chat's composer `top`, above the prompt (only on the member's own device) | `ui/notices.tsx` (`SetAsideNotice`) | `Code sync · set-aside edit` |
 | No code | nothing: ai's "Only Sam can run the agent here" stays as it is, no chip | | | `Code sync · no code` |
@@ -112,7 +112,7 @@ All actions are in `src/client/api.tsx`.
 | Target | Action | What is drawn |
 | --- | --- | --- |
 | `chat.find("Header")` | attach | Nothing: the version watcher, and recording the base when the creator opens a thread |
-| `chat.find("title", { in: "Header" })` | after | The version chip (`Chip`, `ms-2 shrink-0`, named "Code: Version 3") |
+| `chat.find("FolderChip")` | after | The version chip (`Chip`, `ms-2 shrink-0`, named "Code: Version 3") |
 | `ai.find("span", { in: "OpenThreadRow", role: "status" })` | layer | The Get the code line, progress and failures, drawn into ai's own status span through `Original`, with the button after it. ai's text stays while a turn is stopping, in a thread with no code, and once the member has a folder |
 | `ai.find("statusExtras")` | append | The creator's "Sharing code needs a Git remote" |
 | `chat.find("footer")` | append, last reply of a turn | The skipped-files notice |
@@ -133,13 +133,17 @@ plugin, left to their owners.
   hint goes away by itself; that depends on chat's `memberFolders` lookup
   reading the copy row live.
 - ai's `statusExtras` slot (a `contents` span before ai's status line): the
-  creator's remote line keeps `me-3` only when ai's own line follows it.
-- chat's header (`gap-2`, chips after the title): the version chip sits
-  beside code's branch chip, both `ms-2 shrink-0`; their order is install
-  order and not set on purpose. The title truncates first.
+  creator's remote line ends with `me-3`, so it stays apart from ai's own
+  line ("esc to stop"); with no line after it the row ends 12 px wider.
+- chat's header (`gap-2`, chips after the title): the version chip follows
+  chat's folder chip (`ms-2 shrink-0`), so code's branch chip and the folder
+  stay side by side. If chat drops or renames `FolderChip`, the chip loses
+  its place. "Getting version 4…" is wider than "Version 4"; nothing after
+  it but the header's `flex-1` gap moves. The title truncates first.
 - chat's `footer` (gap 8) and message column (760): the skipped-files notice
-  is `max-w-read` (560), like ai's cards; code's change card in the same
-  footer spans the column.
+  spans the column like code's change card above it, so the sizes line up
+  with the card's right edge. The kit's Collapsible trigger brings its own
+  `ps-2`; the list rows use the same inset.
 - code's skipped list (`SnapshotNotice`'s div): if code names or moves it,
   update the hide. If code's size rule and the version tree's rule split
   again, the hidden list may name files the version list does not.

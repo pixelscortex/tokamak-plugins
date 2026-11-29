@@ -18,6 +18,13 @@ const idle: Getting = { kind: "idle" };
 
 const fallbackMessage = "Couldn't get the code.";
 
+/** A remote on this disk by its last two parts; a URL stays whole, it is short and is what people know. */
+function shortRemote(remote: string): string {
+  if (!remote.startsWith("/") && !/^[A-Za-z]:[\\/]/.test(remote)) return remote;
+  const parts = remote.split(/[\\/]/).filter(Boolean);
+  return parts.length > 2 ? `…/${parts.slice(-2).join("/")}` : remote;
+}
+
 /**
  * The failure's own message. Git's words for an unreachable remote say little
  * to a friend, so that one names the remote and who to ask instead.
@@ -25,7 +32,7 @@ const fallbackMessage = "Couldn't get the code.";
 function messageOf(kind: string, data: unknown): string {
   const fields = (data ?? {}) as { message?: unknown; remote?: unknown };
   if (kind === "RemoteUnreachable" && typeof fields.remote === "string")
-    return `Couldn't reach ${fields.remote}. Check that you have access to it, or ask the creator.`;
+    return `Couldn't reach ${shortRemote(fields.remote)}. Check that you have access to it, or ask the creator.`;
   return typeof fields.message === "string" && fields.message ? fields.message : fallbackMessage;
 }
 
@@ -94,7 +101,7 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
   return (
     <Switch fallback={<Original />}>
       <Match when={shown() === "noRemote"}>
-        <Original>This project has no Git remote. Sharing code needs one.</Original>
+        <Original>Sharing code needs a Git remote</Original>
       </Match>
       <Match when={shown() === "noMachine"}>
         <Original>A copy of the code needs the Tokamak desktop app</Original>

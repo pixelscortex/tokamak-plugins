@@ -336,7 +336,7 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await expect(samPage.getByRole("group", { name: "Agent" }).getByRole("status").filter({ hasText: "Sharing code needs a Git remote" })).toBeVisible();
     await capture(samPage, "creator-no-remote");
     await openThread(ariPage, localTitle);
-    await expect(agentLine(ariPage)).toHaveText("This project has no Git remote. Sharing code needs one.");
+    await expect(agentLine(ariPage)).toHaveText("Sharing code needs a Git remote");
     await expect(ariPage.getByRole("button", { name: "Get the code" })).toHaveCount(0);
     await capture(ariPage, "friend-no-remote");
 
@@ -365,7 +365,7 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await openThread(ariPage, goneTitle);
     await ariPage.getByRole("button", { name: "Get the code" }).click();
     await expect(agentLine(ariPage)).toHaveText(
-      `Couldn't reach ${gone.bare}. Check that you have access to it, or ask the creator.`,
+      `Couldn't reach …/remotes/moved.git. Check that you have access to it, or ask the creator.`,
     );
     await capture(ariPage, "remote-unreachable");
 

@@ -17,7 +17,7 @@ export function NeedsRemote(props: { readonly threadId: string | undefined }): J
   const base = useQuery(client, api.bases.get, () => ({ threadId: (props.threadId ?? "") as Id<"threads"> }));
   return (
     <Show when={props.threadId && base.data()?.kind === "noRemote"}>
-      <span role="status" class="text-label text-ink-3 not-last:me-3">
+      <span role="status" class="me-3 text-label text-ink-3">
         Sharing code needs a Git remote
       </span>
     </Show>
@@ -57,7 +57,7 @@ export function SkippedNotice(props: MessageProps): JSX.Element {
   return (
     <Show when={files().length}>
       {(count) => (
-        <Collapsible.Root class="max-w-read">
+        <Collapsible.Root class="w-full">
           <Collapsible.Trigger variant="quiet">
             {count()} {count() === 1 ? "file" : "files"} above 100 MB can't be synced
             <span class="text-ink-3">(coming soon)</span>

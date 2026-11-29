@@ -53,8 +53,8 @@ function SyncListener(props: chat.HeaderProps) {
 
 export const CatchUp = attach(chat.find("Header"), SyncListener);
 
-/** "Version 3" / "Getting version 4…" after the thread's title. */
-export const Version = after(chat.find("title", { in: "Header" }), VersionChip);
+/** "Version 3" / "Getting version 4…" after the folder chip, so code's branch chip and the folder stay together. */
+export const Version = after(chat.find("FolderChip"), VersionChip);
 
 /** ai's line for a member with no folder here becomes the Get the code hint and action. */
 export const GetTheCode = layer(ai.find("span", { in: "OpenThreadRow", role: "status" }), CopyHint);

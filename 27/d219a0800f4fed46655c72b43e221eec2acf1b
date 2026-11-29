@@ -1,0 +1,27 @@
+tests/fake-agent/README.md
+  s_fc5bf632c45b90::t_1a530f98d68e44 69-75
+tests/fake-agent/replays/code-sync-gated.jsonl
+  s_fc5bf632c45b90::t_1a530f98d68e44 1-6
+tests/fake-agent/program.mjs
+  s_fc5bf632c45b90::t_1a530f98d68e44 21,36-37,103-116,118-141
+tests/fake-agent/replays/code-sync-ops.jsonl
+  s_fc5bf632c45b90::t_1a530f98d68e44 1-5
+tests/fake-agent/replays/code-sync-stop.jsonl
+  s_fc5bf632c45b90::t_1a530f98d68e44 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "27d219a0800f4fed46655c72b43e221eec2acf1b",
+  "prompts": {},
+  "sessions": {
+    "s_fc5bf632c45b90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a224aa-c5b1-7ef2-a70b-3088d6bccebd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

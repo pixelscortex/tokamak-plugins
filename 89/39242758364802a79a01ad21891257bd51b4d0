@@ -1,0 +1,769 @@
+tests/server/code-sync-support.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 6,15,31
+.agents/skills/develop-tokamaq-plugin/SKILL.md
+  s_5239889159343e::t_2a2b50db5cbd00 1-135,170-178
+  s_5239889159343e::t_c62069125e2f80 136-169
+plugins/ai/src/server/_functions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/replays/codex/hello.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/runner/measure-linux-memory.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 10,16,22,94,124
+plugins/ai/src/server/thread-deleted-local.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/ai/src/server/threads.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,9
+tests/support/build-plugins.ts
+  s_5239889159343e::t_2a2b50db5cbd00 7,21-22
+tests/runner/measure-first-text.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 10,20,101,116,139,154
+plugins/ai/src/server/working.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/server/code-snapshots-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 39,48,136,143,218,340,372,469
+scripts/install.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,5,50-52,55,57,65,69-70,73-75,79,156,306,312-313,322,348,352,358
+plugins/chat/src/server/messages/_tail.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/server/chat-threads-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 2,9,23,88,276
+plugins/hello/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/fake-agent/agents/fake-agent/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/tests/agent-turn.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2-3,19
+plugins/chat/src/server/messages/parts.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 7-8
+tests/fake-agent/agents/fake-agent/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/e2e/playwright.config.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3,6,15,25
+tests/e2e/ports.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,5
+plugins/ai/tests/local-turn.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,8
+plugins/agent-proxy/src/server/manage.ts
+  s_5239889159343e::t_2a2b50db5cbd00 9-10
+plugins/agent-proxy/src/server/claude.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/e2e/browser/code.spec.ts
+  s_5239889159343e::t_2a2b50db5cbd00 7,20,44,131,165,238,284,306,360
+plugins/chat/src/server/_functions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 7
+plugins/hello/src/client/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/e2e/browser/desktop.ts
+  s_5239889159343e::t_2a2b50db5cbd00 10-11,39-40,45,63,66,72,117-118,137
+plugins/ai/src/server/turns.ts
+  s_5239889159343e::t_2a2b50db5cbd00 11,13
+plugins/ai-profiles/src/client/styles.css
+  s_5239889159343e::t_2a2b50db5cbd00 1,3
+plugins/chat/src/client/lib/sent.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/lib/manage.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/ui/profile-dialog.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/code-sync/src/server/set-asides.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/hello/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 4
+README.md
+  s_5239889159343e::t_2a2b50db5cbd00 1,3,10,15-17,19-20,23-25,30,46,49,52-55,57,67,82-83,85,105,110-111,114,121,131,133
+tests/e2e/browser/plugin-screens.spec.ts
+  s_5239889159343e::t_2a2b50db5cbd00 10,216,222,226,231,235,248
+plugins/agent-proxy/tests/addresses.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 7,56-57,71,86-87,90,95,100,136
+tests/fake-agent/no-bun.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 9-10,30,47,74,85
+plugins/code-sync/src/local/catch-up.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/fake-agent/no-bun-action/src/server/probe.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/replays/codex/accept.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4,9,21-22,25-26,29
+plugins/ai/src/server/_steps.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/server/ai-threads-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 11,218,244
+plugins/code-sync/src/server/versions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/tests/desktop-listener.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4,67
+plugins/chat/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/chat/src/shared/text.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/chat/tests/extensions.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 6-10,84,157,248
+plugins/basic-auth/src/server/_generated/internal.ts
+  s_5239889159343e::t_324691678d960a 2
+plugins/code-sync/src/local/base.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/chat/src/client/ui/empty.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5
+plugins/claude/tests/overlap.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 21,38,62,72,106
+tests/e2e/browser/ai-quit.spec.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5
+plugins/claude/src/server/_generated/internal.ts
+  s_5239889159343e::t_324691678d960a 2
+plugins/ai/src/client/ui/reply-work.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5,70,84,95,139,178,208
+plugins/ai/tests/steers.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 4-5,74,83
+plugins/code-sync/src/local/version-tree.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,20
+.gitignore
+  s_5239889159343e::t_2a2b50db5cbd00 1,9
+plugins/ai/src/client/ui/turn-steers.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai-profiles/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/tests/profiles-server.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,56,70,74,90-91,94,227
+plugins/code/src/server/hooks.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/claude/tests/replay.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 18,29,31
+plugins/code-sync/DESIGN.md
+  s_5239889159343e::t_2a2b50db5cbd00 20,64,100,163
+setup.sh
+  s_5239889159343e::t_2a2b50db5cbd00 2,6-7,13,20-25,32,47,57,60,63-66,89,95,97,103
+plugins/ai/src/shared/turn-timing.ts
+  s_5239889159343e::t_2a2b50db5cbd00 12-13
+plugins/codex/src/server/approvals.ts
+  s_5239889159343e::t_2a2b50db5cbd00 41
+tests/fake-agent/replays/codex/helpers.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/basic-auth/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/basic-auth/DESIGN.md
+  s_5239889159343e::t_2a2b50db5cbd00 4
+tests/fake-agent/replay-privacy.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 40,48,74,119-120
+plugins/ai/src/server/agent-turn.ts
+  s_5239889159343e::t_2a2b50db5cbd00 10,19
+plugins/ai/src/client/lib/quit.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/ai/src/client/lib/turn-controls.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,28,46,58,80,96,114
+plugins/code-sync/src/client/lib/catch-up.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,22,70,72,78
+tests/fake-agent/no-bun-action/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 7
+plugins/ai/tests/keep-alive.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/claude/tests/snapshots.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 50-51
+plugins/basic-auth/src/server/method.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code/src/local/snapshots.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5,32
+plugins/agent-proxy/src/server/logins.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/code/src/server/changes.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,7-8
+plugins/code/src/server/snapshots.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/hello/src/server/greeting.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/server/ai-turns-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 12,43
+tests/e2e/serve-hosted.ts
+  s_5239889159343e::t_2a2b50db5cbd00 4
+plugins/ai/src/server/questions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5-6
+tests/fake-agent/replays/codex/acceptForSession.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4,9,14-15,18-19,22
+package.json
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/code-sync/src/local/test-pause.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,9
+plugins/code-sync/src/refs.ts
+  s_5239889159343e::t_2a2b50db5cbd00 6
+tests/e2e/browser/code-sync.spec.ts
+  s_5239889159343e::t_2a2b50db5cbd00 26,30,34,36-37,41,152,211,240,243,296
+plugins/ai-profiles/src/client/ui/company-mark.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4,28
+tests/fake-agent/replays/codex/helper-approval.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4
+tests/server/fixtures/member-folder-probe/src/server/folders.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/SKILL.md
+  s_5239889159343e::t_2a2b50db5cbd00 2-3,6-7,13-14,16-17,19,24-25,29-33,35,48,51,55,58-59,83,132
+plugins/agent-proxy/src/server/proxy.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/code-sync/src/server/base.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/ai/src/client/ui/spinning.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/fake-agent/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 35,58
+plugins/code/src/local/changes.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code/src/client/lib/runner.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,6,8,28,30,39,46,72
+plugins/ai/src/server/thread-deleted.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/client/ui/reply-cards.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai/src/server/turn-hooks.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code/tests/window-state.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/ai-profiles/src/server/profile-uses.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+deps/package.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,4
+tests/fake-agent/replays/codex/plan.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3,17,19-20
+plugins/chat/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 29,82
+plugins/ai-profiles/tests/list-identity.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-7,82
+plugins/ai-profiles/src/server/subscriptions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/lib/drag.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5
+plugins/agent-proxy/src/server/companies.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/agent-proxy/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,8
+plugins/ai/src/client/styles.css
+  s_5239889159343e::t_2a2b50db5cbd00 1,3
+plugins/chat/src/client/ui/composer.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4,32
+plugins/claude/src/server/permissions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/ui/profiles-section.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/code/src/local/git.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5,13,20,179,308,316-319,334
+plugins/ai/src/client/lib/window-actions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,3,5,7,19
+plugins/code-sync/src/local/publish.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,24,108,124,126-127
+plugins/code/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 13
+plugins/chat/tests/window-state.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/codex/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 12-14,16,45-46
+plugins/chat/src/client/ui/thread-header.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/codex/src/server/agent.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5-7,47-48
+plugins/ai/src/client/lib/choices.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,106,139
+plugins/chat/tests/send.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3,23
+plugins/ai/src/shared/turn-shared.ts
+  s_5239889159343e::t_2a2b50db5cbd00 6,40
+plugins/ai-profiles/src/client/ui/card-actions.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5
+plugins/basic-auth/src/server/accounts.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code/src/server/notices.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/server/run.ts
+  s_5239889159343e::t_2a2b50db5cbd00 13-14,365
+plugins/ai/src/client/lib/local-turn.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,8
+AGENTS.md
+  s_5239889159343e::t_2a2b50db5cbd00 1,3,8-9,11,14-16,21,27,30
+plugins/code-sync/src/local/transport.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,67
+plugins/code-sync/src/server/folders.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/src/server/hooks.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/codex/tests/e2e.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 35,61,135,160,213,217,222,365,373,464,477,501
+plugins/code-sync/src/local/set-aside.ts
+  s_5239889159343e::t_2a2b50db5cbd00 26-27
+plugins/code/contracts/ai.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,3,17
+plugins/ai/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/chat/src/server/folders/folders.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,55,93
+plugins/agent-proxy/src/server/reads.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/chat/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/e2e/browser/screen-capture.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3,6
+tests/fake-agent/replays/claude-after-crash.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4,8,10,12
+tests/fake-agent/replays/codex/steer.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/server/chat-schema-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 6,12,21,30
+plugins/claude/src/server/_generated/api.ts
+  s_5239889159343e::t_324691678d960a 2
+plugins/hello/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5
+plugins/claude/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,6
+plugins/code/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 2-3
+scripts/suites.ts
+  s_5239889159343e::t_2a2b50db5cbd00 35,37-41,60,84,90-94,102,110-113,129-131,140,177,181,189,192
+plugins/code-sync/src/client/lib/ai.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/basic-auth/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/src/client/lib/thread-versions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,21
+plugins/chat/tests/fixtures/chat-probe/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/e2e/browser/ai.spec.ts
+  s_5239889159343e::t_2a2b50db5cbd00 4,345
+tests/fake-agent/replays/codex/signed-out.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/server/ai-liveness-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 4,13,33,141,218,223,259
+tests/server/code-sync-random-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 43
+plugins/ai-profiles/src/server/thread-profiles.ts
+  s_5239889159343e::t_2a2b50db5cbd00 11
+skills-lock.json
+  s_5239889159343e::t_df06b0e6a51ab6 4-5,7,9-10,12-13,15,17-18
+  s_5239889159343e::t_024a14a360b628 6,14
+plugins/agent-proxy/src/server/addresses.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,4
+plugins/ai/src/client/ui/turn-controls.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai-profiles/src/client/ui/remove-dialog.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5,55
+plugins/ai/src/client/api.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5
+plugins/ai-profiles/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,7-8
+plugins/ai-profiles/src/client/ui/card-profiles.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/chat/src/client/pages/chat.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5,113,154
+plugins/code-sync/src/client/ui/notices.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5
+tests/server/fixtures/ai-rows-probe/probe.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/agent-proxy/tests/fake-companies/record.ts
+  s_5239889159343e::t_2a2b50db5cbd00 50,56
+plugins/code-sync/src/server/bases.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/client/ui/queued-message.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5
+plugins/code-sync/src/local/journal.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,34
+tests/fake-agent/launch-settings.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 10,40,77,100
+plugins/ai-profiles/tests/desktop-sign-in.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-6,90,133,135
+plugins/ai-profiles/tests/window-state.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai/src/client/ui/permission-card.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 4-5
+tests/fake-agent/replays/codex/history.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3,11,26-27,32,34-35,38-39
+plugins/claude/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 5,11,13,25-26
+plugins/ai-profiles/tests/manage.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-7,65,93
+tests/support/paths.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 7-8,10-12,15-16
+plugins/code-sync/src/client/styles.css
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/fake-agent/replays/codex/cancel.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3,8,13-14,17
+plugins/ai/src/client/ui/agent-row.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4,83,135
+plugins/ai-profiles/src/client/ui/subscription-card.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/code-sync/src/client/ui/get-the-code.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5,12,107
+plugins/code/src/client/ui/thread-header.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai-profiles/src/client/pages/subscription.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5
+plugins/code/src/contracts.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/agent-proxy/tests/manage-companies.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,45,50
+plugins/ai/src/client/lib/replies.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,35
+plugins/code/src/client/ui/change-card.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/code/tests/vitest.config.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/code-sync/src/server/_functions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/claude/src/server/turn.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/chat/src/client/styles.css
+  s_5239889159343e::t_2a2b50db5cbd00 1,3
+tests/fake-agent/profile-codex.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 13,27
+tests/runner/support/agents.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 12
+tests/server/code-sync-story-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 22,210
+tests/server/fixtures/chat-reply-probe/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/server/keep-alive.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/src/local/apply-update.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,6,385
+plugins/hello/src/server/_generated/internal.ts
+  s_5239889159343e::t_7d4fa67973a8e1 2
+plugins/ai/src/server/controls.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/chat/src/client/lib/api.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/server/fixtures/member-folder-probe/src/server/hooks.ts
+  s_5239889159343e::t_2a2b50db5cbd00 4
+tests/fake-agent/agents/other-agent/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code-sync/src/local/copies.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,37
+tests/runner/agent-routing.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 8,15,23,175,281
+tests/server/fixtures/member-folder-probe/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/program.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 134
+plugins/chat/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/server/fixtures/chat-reply-probe/src/server/replies.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/e2e/serve.ts
+  s_5239889159343e::t_2a2b50db5cbd00 6,9,12,18
+plugins/ai/src/server/liveness.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,20
+plugins/code/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,7-8
+plugins/ai-profiles/src/client/pages/profiles.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 2-4
+plugins/codex/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/claude/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/client/lib/queue.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,10,68,102,105
+plugins/chat/src/client/ui/message.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 2-3,25
+tests/fake-agent/profile-turns.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 5,58,91,127,263,376
+plugins/hello/src/server/_generated/api.ts
+  s_5239889159343e::t_7d4fa67973a8e1 2
+plugins/agent-proxy/src/server/subscriptions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/server/limits.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/code/src/client/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,5-7
+plugins/code-sync/src/client/ui/version-chip.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai/src/server/folder-access.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/server/turn-profile.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,14
+plugins/code/src/client/lib/changes.ts
+  s_5239889159343e::t_2a2b50db5cbd00 8-10,88,102,130,205,217
+plugins/code-sync/src/client/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,5-7
+plugins/ai/DESIGN.md
+  s_5239889159343e::t_2a2b50db5cbd00 72,114,187,225
+  s_5239889159343e::t_c62069125e2f80 101-103
+plugins/code/tests/runner.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 2-3,34
+plugins/ai/src/server/choices.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/claude/src/server/agent.ts
+  s_5239889159343e::t_2a2b50db5cbd00 5-7
+tests/e2e/browser.ts
+  s_5239889159343e::t_2a2b50db5cbd00 8,11-14,20-29,48,50-51,53,55,57-58,60-61,64,69,78,84-86
+plugins/agent-proxy/src/server/openai.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/hello/src/client/styles.css
+  s_5239889159343e::t_2a2b50db5cbd00 1,3
+scripts/window-test-config.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3,5,7,9
+plugins/ai-profiles/src/server/profiles.ts
+  s_5239889159343e::t_2a2b50db5cbd00 12,231,252
+tests/fake-agent/replays/codex/info.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/server/fixtures/member-folder-probe/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai/src/client/lib/questions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,21,29,55,66
+plugins/ai/src/client/ui/agent-picker.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/ai-profiles/tests/profiles.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-6,47,79
+tests/e2e/hosted-fixture.ts
+  s_5239889159343e::t_2a2b50db5cbd00 16,20,23,26,38,53
+plugins/code-sync/src/client/lib/sync.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,48
+tests/server/code-sync-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 6,29,78,233,360,364,769,889,1041
+plugins/codex/src/server/_generated/api.ts
+  s_5239889159343e::t_7d4fa67973a8e1 2
+tests/fake-agent/replays/claude-resistant.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4,8
+plugins/agent-proxy/src/server/pkce.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/agent-proxy/src/server/_functions.ts
+  s_5239889159343e::t_2a2b50db5cbd00 8
+plugins/agent-proxy/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 44,239,258-259,263,345,384
+.prototools
+  s_5239889159343e::t_2a2b50db5cbd00 1
+.agents/skills/tokamaq-design/SKILL.md
+  s_5239889159343e::t_2a2b50db5cbd00 1-92
+tests/fake-agent/replays/codex/decline.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3,8,13-14,17
+tests/fake-agent/start-runner.ts
+  s_5239889159343e::t_2a2b50db5cbd00 7,52,54
+plugins/chat/tests/chat-probe.d.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/agent-proxy/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/agent-proxy/tests/sign-in.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,10,68,87,96-97,112
+plugins/ai/src/client/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,5,7-9
+plugins/claude/src/server/wire.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/ai-profiles/src/server/manage.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/ui/profile-box.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/ai/src/client/lib/turn.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,16,58,62,70
+plugins/agent-proxy/tests/proxy.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 6,82,147,287,835
+plugins/ai-profiles/src/client/ui/thread-profile.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5
+plugins/code-sync/src/server/thread-deleted.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/basic-auth/src/server/_generated/api.ts
+  s_5239889159343e::t_324691678d960a 2
+plugins/ai-profiles/src/client/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,5-8
+plugins/ai/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/basic-auth/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,6
+plugins/agent-proxy/tests/chatgpt-sign-in.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,67,85,94-95,111,113
+plugins/ai/tests/window-state.ts
+  s_5239889159343e::t_2a2b50db5cbd00 3-4
+plugins/chat/src/client/ui/thread-list.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 4-5
+plugins/code-sync/src/server/packs.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,19
+plugins/codex/src/server/info.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/code/src/client/ui/review-panel.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3-5,24
+plugins/codex/src/server/rpc.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,54,122
+plugins/agent-proxy/src/server/sets.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,77
+plugins/chat/src/server/replies/replies.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/chat/tests/fixtures/chat-probe/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/agent-proxy/src/server/signins.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/ai-profiles/tests/thread-profile.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-7,26
+plugins/chat/src/server/messages/messages.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/ai-profiles/DESIGN.md
+  s_5239889159343e::t_2a2b50db5cbd00 182,355,378
+  s_5239889159343e::t_c62069125e2f80 173-175
+plugins/chat/src/server/threads/threads.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+install.sh
+  s_5239889159343e::t_2a2b50db5cbd00 2,8
+plugins/ai-profiles/tests/profiles-section.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-6,90,115
+plugins/chat/src/client/lib/send.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2,13,53
+plugins/code/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,10
+plugins/chat/src/client/lib/state.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2
+plugins/chat/tests/vitest.config.ts
+  s_5239889159343e::t_2a2b50db5cbd00 16,19,26,28,39
+plugins/code/src/client/styles.css
+  s_5239889159343e::t_2a2b50db5cbd00 1,3
+plugins/ai/src/client/ui/reply-header.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3
+plugins/code-sync/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/e2e/browser/chat.spec.ts
+  s_5239889159343e::t_2a2b50db5cbd00 95
+tests/fake-agent/agents/fake-agent/src/server/agent.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/agents/factory.ts
+  s_5239889159343e::t_2a2b50db5cbd00 9
+plugins/ai/src/server/agents.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2-3
+plugins/ai/tests/agent-row.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-7,47,78
+plugins/codex/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,6
+tests/fake-agent/replays/claude-todo-list.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4,6,85,94,132,134
+plugins/ai/README.md
+  s_5239889159343e::t_2a2b50db5cbd00 65
+plugins/chat/tests/fixtures/schema-before-local-turns.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/agent-proxy/src/server/company.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/ui/add-dialog.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3,351
+plugins/agent-proxy/tests/workspace.ts
+  s_5239889159343e::t_2a2b50db5cbd00 19,41,54-55,72,74,103,108,128,207-210,256,262
+plugins/ai-profiles/src/client/lib/builder.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2-3,23
+plugins/chat/src/client/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2
+plugins/chat/src/contracts.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/chat/src/client/_generated/components.d.ts
+  s_5239889159343e::t_7d4fa67973a8e1 4-5,7-8,11,43-44,52,71,134
+tests/fake-agent/replays/codex/full-approval.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4
+plugins/code-sync/src/server/tsconfig.json
+  s_5239889159343e::t_2a2b50db5cbd00 2,7-8
+plugins/agent-proxy/src/server/schema.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/agents/other-agent/src/server/agent.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/replays/codex/linked-hello.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/fake-agent/replays/codex/edit.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3,7,18-19,24,26-27
+plugins/ai/src/client/lib/agents.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-2,31,39,50,90,93,106,116
+tests/starter.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 9,65
+plugins/codex/src/server/_generated/internal.ts
+  s_5239889159343e::t_7d4fa67973a8e1 2
+plugins/code-sync/src/server/copies.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/src/client/lib/api.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/ai-profiles/tests/desktop-returns.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-7,69,183
+plugins/code-sync/src/local/git.ts
+  s_5239889159343e::t_2a2b50db5cbd00 2
+tests/fake-agent/harness.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 2,24-25,66,145,168,183,287,314,332,340,413,421,470,539
+plugins/ai/src/client/lib/thread-status.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1-3,57,77
+plugins/ai-profiles/tests/chatgpt.test.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 5-6,59,86
+plugins/claude/tests/turns.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 1,36,43,53,81,96,113,118,308,315,326,328,500
+plugins/ai-profiles/plugin.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+plugins/hello/DESIGN.md
+  s_5239889159343e::t_2a2b50db5cbd00 9
+tests/fake-agent/local.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 22,24-25,54-56
+plugins/ai/src/contracts.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,3,17
+plugins/chat/src/server/folders/folder.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1
+tests/fake-agent/replays/claude-hello.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 4,8,11,13
+tests/fake-agent/replays/codex/early-stop.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/fake-agent/replays/codex/stop.jsonl
+  s_5239889159343e::t_2a2b50db5cbd00 3
+tests/server/code-changes-driver.mjs
+  s_5239889159343e::t_2a2b50db5cbd00 15,274,338
+plugins/ai/src/client/ui/thread-status.tsx
+  s_5239889159343e::t_2a2b50db5cbd00 3,5
+plugins/ai/src/client/lib/release.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,14
+plugins/agent-proxy/tests/manage.test.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,74,79
+plugins/codex/src/server/turn.ts
+  s_5239889159343e::t_2a2b50db5cbd00 1,142
+.claude/skills/develop-tokamaq-plugin
+  s_5239889159343e::t_254735c2afa1bd 1
+.claude/skills/tokamaq-design
+  s_5239889159343e::t_bc359e7b3c3423 1
+deps/bun.lock
+  s_5239889159343e::t_d65986f4a8244d 6
+plugins/agent-proxy/src/server/_generated/api.ts
+  s_5239889159343e::t_904529619f044c 2
+plugins/agent-proxy/src/server/_generated/internal.ts
+  s_5239889159343e::t_8f19b9d140c139 2
+plugins/agent-proxy/src/server/_generated/plugin.ts
+  s_5239889159343e::t_d3e2071bc29ff6 2
+plugins/ai-profiles/src/client/_generated/components.d.ts
+  s_5239889159343e::t_6faca38b839738 4,125,246
+plugins/ai-profiles/src/server/_generated/api.ts
+  s_5239889159343e::t_86e9ed41e0a85a 2
+plugins/ai-profiles/src/server/_generated/internal.ts
+  s_5239889159343e::t_e8d9d75da9fded 2
+plugins/ai/src/client/_generated/components.d.ts
+  s_5239889159343e::t_187c4886e20689 3,59,64,69,72-74,77,79-82,85-86,93,193
+plugins/ai/src/server/_generated/api.ts
+  s_5239889159343e::t_c9d81063f6c803 2,23
+plugins/ai/src/server/_generated/internal.ts
+  s_5239889159343e::t_d62ddc23ca8725 2
+plugins/chat/src/server/_generated/api.ts
+  s_5239889159343e::t_2d9554c1693f52 2
+plugins/chat/src/server/_generated/internal.ts
+  s_5239889159343e::t_e70eb73870f9df 2
+plugins/chat/src/server/_generated/plugin.ts
+  s_5239889159343e::t_b4a5d455f72734 2
+plugins/code-sync/src/client/_generated/components.d.ts
+  s_5239889159343e::t_393505eb8fdb8f 3-4,12,30
+plugins/code-sync/src/server/_generated/api.ts
+  s_5239889159343e::t_d4cb4f25472fc7 2
+plugins/code-sync/src/server/_generated/internal.ts
+  s_5239889159343e::t_2ad155ef38f8fb 2
+plugins/code/src/client/_generated/components.d.ts
+  s_5239889159343e::t_6cdd24bdb7cabf 3-4,17,25,66
+plugins/code/src/server/_generated/api.ts
+  s_5239889159343e::t_43d4bbdd21ef87 2
+plugins/code/src/server/_generated/internal.ts
+  s_5239889159343e::t_558286d53cc391 2
+plugins/hello/src/client/_generated/components.d.ts
+  s_5239889159343e::t_f5bf43569d0bb6 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8939242758364802a79a01ad21891257bd51b4d0",
+  "prompts": {},
+  "sessions": {
+    "s_5239889159343e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a228e7-9a07-7e40-aa85-057e1a2d596c",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

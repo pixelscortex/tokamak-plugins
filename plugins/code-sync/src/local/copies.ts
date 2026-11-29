@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { api } from "../server/_generated/api";
 import type { BaseState } from "../server/schema";
 import { git, gitError } from "./git";
-import { dropPosition, dropUpdate } from "./journal";
+import { dropPosition, dropUpdate, key } from "./journal";
 
 type RemoteBase = Extract<BaseState, { kind: "remote" }>;
 
@@ -109,7 +109,24 @@ async function clone(ctx: CallerActionContext, path: string, base: RemoteBase) {
   }
 }
 
-export async function getCopy(ctx: CallerActionContext, threadId: Id<"threads">, input?: string) {
+const gettingCopies = new Map<string, ReturnType<typeof prepareCopy>>();
+
+export function getCopy(ctx: CallerActionContext, threadId: Id<"threads">, input?: string) {
+  const caller = key(ctx.auth.user.id, ctx.auth.device.id, threadId);
+  const current = gettingCopies.get(caller);
+  // Wait for registration too: otherwise two clones race the atomic rename
+  // or the second call can reset the first copy's version or journal.
+  const operation = (async () => {
+    await current?.catch(() => {});
+    return prepareCopy(ctx, threadId, input);
+  })().finally(() => {
+    if (gettingCopies.get(caller) === operation) gettingCopies.delete(caller);
+  });
+  gettingCopies.set(caller, operation);
+  return operation;
+}
+
+async function prepareCopy(ctx: CallerActionContext, threadId: Id<"threads">, input?: string) {
   const args = { threadId };
   const current = await ctx.runQuery(api.copies.mine, args);
   if (current && await exists(current.path)) return current;

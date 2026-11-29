@@ -1,0 +1,33 @@
+tests/server/code-sync-support.mjs
+  s_fc5bf632c45b90::t_a7a119cbf89be6 81-82,84
+  s_fc5bf632c45b90::t_1a530f98d68e44 1-80,83,85-233
+README.md
+  s_fc5bf632c45b90::t_a7a119cbf89be6 96-98,106
+scripts/suites.ts
+  s_fc5bf632c45b90::t_1a530f98d68e44 18-20
+tests/server/code-sync-random-driver.mjs
+  s_fc5bf632c45b90::t_a7a119cbf89be6 57,61,104-105,171,244-246,263-265
+  s_fc5bf632c45b90::t_375021866c6d93 1-56,58-60,62-103,106-170,172-243,247-262,266-341
+tests/server/code-sync-measure-driver.mjs
+  s_fc5bf632c45b90::t_703628e78afd3f 1-126
+plugins/code-sync/src/local/copies.ts
+  s_fc5bf632c45b90::t_2f69d1cb762541 11,112-129
+tests/server/code-sync-story-driver.mjs
+  s_fc5bf632c45b90::t_f1cf85a227a0c9 1-308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d1378fe4effbac4264bdc738d5631f9e0233304",
+  "prompts": {},
+  "sessions": {
+    "s_fc5bf632c45b90": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a224aa-c5b1-7ef2-a70b-3088d6bccebd",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

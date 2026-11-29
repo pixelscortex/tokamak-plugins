@@ -1,8 +1,8 @@
 import { screen } from "@testing-library/dom";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { MessageProps } from "plugin:chat/client";
 import { usageLine, type Turn } from "../src/client/lib/replies";
 import { steeredBody } from "../src/client/lib/steers";
@@ -71,7 +71,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
 });
 
-function client(): TokamakClient {
+function client(): TokamaqClient {
   const transport = {
     action: async () => null,
     subscribe: (name: string, _args: JsonValue, onEvent: (event: { value: JsonValue }) => void) => {
@@ -80,7 +80,7 @@ function client(): TokamakClient {
       return () => {};
     },
   } as unknown as ClientTransport;
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 function mount(part: (props: MessageProps) => unknown, text: string) {

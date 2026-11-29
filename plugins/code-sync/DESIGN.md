@@ -17,7 +17,7 @@ thread with every plugin on, one artboard per state.
 | A failure | the plugin's message ("The creator has to push commit 1a2b3c4d before you can get the code.", "Couldn't reach git@host:team/app.git. Check that you have access to it, or ask the creator." (a remote on disk shows its last two parts)), then "Try again" | same | same | `Code sync · base not pushed`, `Code sync · remote unreachable` |
 | No remote, friend | "Sharing code needs a Git remote" (no button), the creator's words | same | same | `Code sync · friend, no remote` |
 | No remote, creator | "Sharing code needs a Git remote" in `text-label text-ink-3` | ai's `statusExtras`, before ai's own line | `ui/notices.tsx` (`NeedsRemote`) | `Code sync · creator, no remote` |
-| No Runner (browser) | "A copy of the code needs the Tokamak desktop app", no button | ai's agent row | `ui/get-the-code.tsx` | `Code sync · browser` |
+| No Runner (browser) | "A copy of the code needs the Tokamaq desktop app", no button | ai's agent row | `ui/get-the-code.tsx` | `Code sync · browser` |
 | Version line | Chip after the title: "Version 3", "Starting commit" (version 0), "Getting version 4…" while catching up (shown after 300 ms, so the sender's own version never flashes it) | chat's header, after the folder chip | `ui/version-chip.tsx` | `Code sync · version`, `Code sync · getting version` |
 | Skipped files | Collapsible trigger "12 files above 100 MB can't be synced (coming soon)"; its panel lists each `FileName` with its size in `text-data` | chat's `footer`, last reply of the turn; the same for the sender, every receiver and a browser | `ui/notices.tsx` (`SkippedNotice`) | `Code sync · skipped files` |
 | Set-aside edit | "Your edit to project.txt was set aside: version 2 changed it too. Your next turn asks the agent to combine them." and a quiet Button "Drop my edit" | chat's composer `top`, above the prompt (only on the member's own device) | `ui/notices.tsx` (`SetAsideNotice`) | `Code sync · set-aside edit` |
@@ -61,7 +61,7 @@ first version needs.
   carries its HEAD and receivers save it under `versions/<number>-head`.
   The sharing filters apply to the version tree. The bundle's Git history
   contains what the sender explicitly committed.
-- The Runner sends bundles through Tokamak file storage. Each turn has one
+- The Runner sends bundles through Tokamaq file storage. Each turn has one
   path, `threads/<threadKey>/turn-<turnKey>.bundle`, with a 1 GB limit separate
   from the per-file limit for shared edits. The server records the stored
   bundle's checksum and size. A retry replaces an unpublished bundle at that
@@ -97,7 +97,7 @@ first version needs.
   between writes, and a save at the same instant as a replacement can
   still race the comparison.
 - A set-aside is a hidden local Git commit at
-  `refs/tokamak/threads/<thread>/set-aside/<version>`. The `setAsides` table
+  `refs/tokamaq/threads/<thread>/set-aside/<version>`. The `setAsides` table
   keeps its ref and affected paths per member and device. `setAsides.mine`
   lists those records, and `setAsides.drop` removes the ref and record.
   The next agent turn sees a prompt note explaining how to retrieve and combine
@@ -160,7 +160,7 @@ plugin, left to their owners.
   creator's turn.
 - Size limit: check both Code's snapshot rule for new files and Code Sync's
   version tree rule for changed blobs. Both read the Runner's
-  `TOKAMAK_SYNC_MAX_FILE_BYTES` as a positive integer override.
+  `TOKAMAQ_SYNC_MAX_FILE_BYTES` as a positive integer override.
 - Changing bundle prerequisites or the local journal: check five-version
   catch-up, before snapshots, and a Runner restart during download and apply.
 

@@ -23,8 +23,8 @@ export async function saveSetAside(
   const [commit] = await run(["commit-tree", tree!, "-p", from.commit, "--no-gpg-sign", "-m",
     "Set aside hand edits\n\n" + paths.map(({ path }) => JSON.stringify(path)).join("\n")], {
     env: {
-      GIT_AUTHOR_NAME: "Tokamak", GIT_AUTHOR_EMAIL: "snapshots@tokamak.invalid", GIT_AUTHOR_DATE: date,
-      GIT_COMMITTER_NAME: "Tokamak", GIT_COMMITTER_EMAIL: "snapshots@tokamak.invalid", GIT_COMMITTER_DATE: date,
+      GIT_AUTHOR_NAME: "Tokamaq", GIT_AUTHOR_EMAIL: "snapshots@tokamaq.invalid", GIT_AUTHOR_DATE: date,
+      GIT_COMMITTER_NAME: "Tokamaq", GIT_COMMITTER_EMAIL: "snapshots@tokamaq.invalid", GIT_COMMITTER_DATE: date,
     },
   });
   const ref = setAsideRefs(threadId) + to.version;

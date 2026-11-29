@@ -16,7 +16,7 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
-import { TokamakClient, WebSocketTransport } from "@tokamak/sdk";
+import { TokamaqClient, WebSocketTransport } from "@tokamaq/sdk";
 import type { Addresses } from "../src/server/addresses";
 import { addressesVariable } from "../src/server/addresses";
 
@@ -38,7 +38,7 @@ async function empty(directory: string) {
   }
   await rmdir(directory);
 }
-const scratch = process.env.TOKAMAK_TEST_TEMP!;
+const scratch = process.env.TOKAMAQ_TEST_TEMP!;
 // Owners before the plugins that depend on them, so each build reads their references.
 const plugins = ["chat", "ai", "basic-auth", "agent-proxy", "ai-profiles"];
 
@@ -51,8 +51,8 @@ export interface Build {
 /** The two builds a person can run: the Runner's server and the cloud Server. */
 export function builds(): Build[] {
   return [
-    { name: "Runner build", server: process.env.TOKAMAK_TEST_SERVER_BIN!, host: process.env.TOKAMAK_TEST_PLUGIN_HOST! },
-    { name: "Server build", server: process.env.TOKAMAK_TEST_CLOUD_SERVER_BIN!, host: process.env.TOKAMAK_TEST_CLOUD_PLUGIN_HOST! },
+    { name: "Runner build", server: process.env.TOKAMAQ_TEST_SERVER_BIN!, host: process.env.TOKAMAQ_TEST_PLUGIN_HOST! },
+    { name: "Server build", server: process.env.TOKAMAQ_TEST_CLOUD_SERVER_BIN!, host: process.env.TOKAMAQ_TEST_CLOUD_PLUGIN_HOST! },
   ].filter((build) => build.server && build.host && existsSync(build.server) && existsSync(build.host));
 }
 
@@ -69,9 +69,9 @@ export interface Workspace {
   /** Everything the server and its plugin host wrote to stdout and stderr. */
   readonly output: () => string;
   /** A new window of the owner: a fresh connection, as after closing and reopening. */
-  owner(): Promise<TokamakClient>;
+  owner(): Promise<TokamaqClient>;
   /** A window of another member of the same server. */
-  member(name: string): Promise<TokamakClient>;
+  member(name: string): Promise<TokamaqClient>;
   /** Stops the server and starts it again on the same data; earlier windows are closed. */
   restart(): Promise<void>;
   stop(): Promise<void>;
@@ -100,12 +100,12 @@ async function installTurnCaller(installation: string) {
   await writeFile(join(source, "package.json"), '{"name":"turn-caller","type":"module"}');
   await writeFile(
     join(source, "plugin.ts"),
-    'import { definePlugin } from "@tokamak/sdk"; export default definePlugin({ id: "turn-caller", version: "0.0.1", depends: ["agent-proxy"] });',
+    'import { definePlugin } from "@tokamaq/sdk"; export default definePlugin({ id: "turn-caller", version: "0.0.1", depends: ["agent-proxy"] });',
   );
   await writeFile(
     join(source, "src/server/turns.ts"),
     `
-import { action, mutation, v } from "@tokamak/sdk";
+import { action, mutation, v } from "@tokamaq/sdk";
 import { api as proxy } from "plugin:agent-proxy/server";
 export const register = mutation({
   args: { set: v.optional(v.string()), subscriptions: v.array(v.string()) },
@@ -125,7 +125,7 @@ export const end = mutation({
 });
 `,
   );
-  await execute(process.env.TOKAMAK_TEST_BUN!, [join(sdkModules, "@tokamak/build/src/build.ts"), source],
+  await execute(process.env.TOKAMAQ_TEST_BUN!, [join(sdkModules, "@tokamaq/build/src/build.ts"), source],
     { timeout: 120_000 });
 }
 
@@ -204,10 +204,10 @@ export async function startWorkspace(
   const ownerToken = "sign-in-tests-owner-token-of-at-least-32-characters";
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    TOKAMAK_PLUGIN_HOST: build.host,
-    TOKAMAK_OWNER_NAME: "Sam",
-    TOKAMAK_ACCESS_TOKEN: ownerToken,
-    ...(turnCaller && { TOKAMAK_PUBLIC_URL: `http://127.0.0.1:${port}` }),
+    TOKAMAQ_PLUGIN_HOST: build.host,
+    TOKAMAQ_OWNER_NAME: "Sam",
+    TOKAMAQ_ACCESS_TOKEN: ownerToken,
+    ...(turnCaller && { TOKAMAQ_PUBLIC_URL: `http://127.0.0.1:${port}` }),
   };
   delete env[addressesVariable];
   let output = "";
@@ -253,13 +253,13 @@ export async function startWorkspace(
     let ws = await server.ready;
     let http = ws.replace(/^ws:/, "http:");
     const connect = async (key: string) => {
-      const socket = new WebSocket(ws, ["tokamak", `tokamak.bearer.${encodeURIComponent(key)}`]);
+      const socket = new WebSocket(ws, ["tokamaq", `tokamaq.bearer.${encodeURIComponent(key)}`]);
       sockets.push(socket);
       await new Promise<void>((done, reject) => {
         socket.addEventListener("open", () => done(), { once: true });
         socket.addEventListener("error", () => reject(new Error("WebSocket did not open")), { once: true });
       });
-      return new TokamakClient(new WebSocketTransport(socket));
+      return new TokamaqClient(new WebSocketTransport(socket));
     };
     const ownerKey = async () => {
       const device = await post(http, "/auth/owner", ownerToken, { deviceName: "Test window" });

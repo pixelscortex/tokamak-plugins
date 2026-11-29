@@ -131,7 +131,7 @@ const steps = {
         await (op === "write" ? writeFile : appendFile)(path, text);
       } else if (op === "combine") {
         const source = ref + ":" + path;
-        if (!/^refs\/tokamak\/threads\/[\w-]+\/set-aside\/\d+$/.test(ref) ||
+        if (!/^refs\/tokamaq\/threads\/[\w-]+\/set-aside\/\d+$/.test(ref) ||
             !prompt.split("\n").some((line) => line.startsWith("- ") && line.includes(JSON.stringify(source))))
           throw new Error("Expected a set-aside note for " + source);
         const saved = execFileSync("git", ["show", source]);

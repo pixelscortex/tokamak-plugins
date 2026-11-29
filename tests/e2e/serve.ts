@@ -3,19 +3,19 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 
-const directory = await mkdtemp(join(process.env.TOKAMAK_TEST_TEMP!, "serve-"));
+const directory = await mkdtemp(join(process.env.TOKAMAQ_TEST_TEMP!, "serve-"));
 try {
   const child = spawn(
-    process.env.TOKAMAK_TEST_SERVER_BIN!,
+    process.env.TOKAMAQ_TEST_SERVER_BIN!,
     [
       "--local-dir",
-      process.env.TOKAMAK_SERVER_DIR!,
+      process.env.TOKAMAQ_SERVER_DIR!,
       "--data",
       `${directory}/store`,
       "--listen",
       "127.0.0.1:43123",
       "--plugins",
-      process.env.TOKAMAK_PLUGIN_DIR!,
+      process.env.TOKAMAQ_PLUGIN_DIR!,
     ],
     {
       // The server treats stdin closing as its parent going away.

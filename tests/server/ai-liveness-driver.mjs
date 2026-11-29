@@ -1,7 +1,7 @@
 // End to end for a turn whose app went away (see e2e/fake-agent): the real
 // server, real windows and local parts, and the replay program. While a turn
 // runs, the sender's local part sends a sign of life; after 45 seconds of
-// silence the server ends the turn as interrupted ("Tokamak was closed"),
+// silence the server ends the turn as interrupted ("Tokamaq was closed"),
 // keeps the reply so far and frees the thread. A slow agent in an open app is
 // never interrupted, however long it is quiet.
 //
@@ -10,7 +10,7 @@
 // (a running turn, then the queue stranded behind it), with the lost-server
 // case alongside. Allow about two minutes in the offline server suite.
 import assert from "node:assert/strict";
-import { isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { BEAT_MS, RELOADED, SILENCE_MS } from "../../plugins/ai/src/shared/turn-timing.ts";
 import { cp, readFile } from "node:fs/promises";
 import { delimiter, join } from "node:path";
@@ -30,7 +30,7 @@ const NOTICED_MS = SILENCE_MS + 30_000;
 try {
   // The lost server and a crashed ai host wait out their deadlines alongside.
   const scenarios = [lostServer(), crashedApp(), windowReloadTimeout()];
-  const binary = process.env.TOKAMAK_TEST_RUNNER_BIN;
+  const binary = process.env.TOKAMAQ_TEST_RUNNER_BIN;
   if (binary) scenarios.push(crashedManager(binary));
   await Promise.all(scenarios);
   console.log(
@@ -138,7 +138,7 @@ async function crashedManager(binary) {
     const waited = Date.now() - killedAt;
     assert.ok(waited >= SILENCE_MS - BEAT_MS);
     assert.equal(ended.question, undefined);
-    assert.equal(ended.error, "Tokamak was closed");
+    assert.equal(ended.error, "Tokamaq was closed");
     const next = await window.mutation(chat.messages.post, { threadId, text: "Carry on" });
     await h.gate(folder, "go");
     assert.equal((await invoke(next, "slow", "full")).state, "done");
@@ -215,12 +215,12 @@ async function crashedApp() {
   );
   const silence = Date.now() - quitAt;
   assert.ok(silence >= SILENCE_MS - BEAT_MS && silence <= NOTICED_MS, `interrupted after ${silence} ms`);
-  assert.equal(interrupted.error, "Tokamak was closed");
+  assert.equal(interrupted.error, "Tokamaq was closed");
   assert.ok(interrupted.finishedAt >= interrupted.startedAt);
   // The reply so far is kept, and marked as interrupted with its reason.
   const kept = replyOf(interrupted)(await watcher.query(chat.messages.list, { threadId: writing.threadId }));
   assert.equal(kept.status, "interrupted");
-  assert.equal(kept.error, "Tokamak was closed");
+  assert.equal(kept.error, "Tokamaq was closed");
   assert.equal(kept.parts[0].text, "Reading your message.");
 
   // The waiting turn ends the same way and its question is gone.
@@ -256,7 +256,7 @@ async function crashedApp() {
     (list) => list.find((turn) => turn._id === queued.turnId)?.state === "interrupted",
     NOTICED_MS,
   );
-  assert.equal(settled.find((turn) => turn._id === queued.turnId).error, "Tokamak was closed");
+  assert.equal(settled.find((turn) => turn._id === queued.turnId).error, "Tokamaq was closed");
   const delivered = (await watcher.query(chat.messages.list, { threadId: asking.threadId })).find(
     (message) => message._id === queued.messageId,
   );

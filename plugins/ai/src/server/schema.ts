@@ -1,4 +1,4 @@
-import { defineSchema, defineTable, v, type Infer } from "@tokamak/sdk";
+import { defineSchema, defineTable, v, type Infer } from "@tokamaq/sdk";
 
 /** A person or an agent as rows show them. */
 export const who = v.object({ id: v.string(), name: v.string() });

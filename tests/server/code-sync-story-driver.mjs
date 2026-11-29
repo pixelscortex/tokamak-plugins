@@ -19,7 +19,7 @@ const cases = [
 ];
 
 await withSync("code-sync-story", async (world) => {
-  const owner = await world.member("Ola", true, { TOKAMAK_SYNC_MAX_FILE_BYTES: "134217728" });
+  const owner = await world.member("Ola", true, { TOKAMAQ_SYNC_MAX_FILE_BYTES: "134217728" });
   const ari = await world.member("Ari");
   const bea = await world.member("Bea");
   for (const [label, run] of cases) {
@@ -207,7 +207,7 @@ async function interruptedDownload(world, owner, ari) {
   await assert.rejects(stat(join(dir, "updates", key(args.threadId) + ".json")), { code: "ENOENT" });
   // The Runner's SDK creates an unkeyed temporary file. Code sync only
   // removes names belonging to this thread, so a killed transfer leaks it.
-  assert.match(partial.name, /^\.tokamak-download-/);
+  assert.match(partial.name, /^\.tokamaq-download-/);
   assert.deepEqual(await readdir(downloads), [partial.name],
     "known bug changed: a retry should leave no temporary downloads");
   const leftover = await stat(join(downloads, partial.name));

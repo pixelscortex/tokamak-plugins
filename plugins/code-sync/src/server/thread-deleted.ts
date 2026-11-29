@@ -1,4 +1,4 @@
-import { action, provide, v } from "@tokamak/sdk";
+import { action, provide, v } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer, type DeletedThread } from "plugin:chat/contracts";
 import { folderPath, git } from "../local/git";
 import { dropPending, dropPosition, listPending, readPosition } from "../local/journal";

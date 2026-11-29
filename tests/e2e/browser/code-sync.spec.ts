@@ -23,22 +23,22 @@ async function capture(page: Page, name: string) {
 
 /** The browser suite's plugins plus code-sync, which the other specs do not load. */
 async function pluginsWithSync() {
-  const shared = process.env.TOKAMAK_PLUGIN_DIR!;
+  const shared = process.env.TOKAMAQ_PLUGIN_DIR!;
   const folder = await mkdtemp(join(dirname(shared), "code-sync-"));
   const plugins = join(folder, "plugins");
   await cp(shared, plugins, { recursive: true });
-  await cp(join(process.env.TOKAMAK_E2E_EXTRA_PLUGINS!, "code-sync"), join(plugins, "code-sync"), { recursive: true });
+  await cp(join(process.env.TOKAMAQ_E2E_EXTRA_PLUGINS!, "code-sync"), join(plugins, "code-sync"), { recursive: true });
   return plugins;
 }
 
-/** Runs `use` with TOKAMAK_PLUGIN_DIR pointing at `plugins`, as the fixtures read it. */
+/** Runs `use` with TOKAMAQ_PLUGIN_DIR pointing at `plugins`, as the fixtures read it. */
 async function withPlugins<T>(plugins: string, use: () => Promise<T>): Promise<T> {
-  const shared = process.env.TOKAMAK_PLUGIN_DIR!;
-  process.env.TOKAMAK_PLUGIN_DIR = plugins;
+  const shared = process.env.TOKAMAQ_PLUGIN_DIR!;
+  process.env.TOKAMAQ_PLUGIN_DIR = plugins;
   try {
     return await use();
   } finally {
-    process.env.TOKAMAK_PLUGIN_DIR = shared;
+    process.env.TOKAMAQ_PLUGIN_DIR = shared;
   }
 }
 
@@ -149,7 +149,7 @@ async function twoMembers(browser: Browser, ari: { env?: NodeJS.ProcessEnv; gitG
     contexts.push(samContext);
     const sam = await asDesktop(samContext, {
       plugins,
-      env: { TOKAMAK_SYNC_MAX_FILE_BYTES: String(MAX_FILE_BYTES) },
+      env: { TOKAMAQ_SYNC_MAX_FILE_BYTES: String(MAX_FILE_BYTES) },
     });
     const samPage = await samContext.newPage();
     await connect(samPage, shared.url, shared.ownerKey, "Sam");
@@ -208,7 +208,7 @@ test("a friend gets the code, follows each version, sees the same skipped files,
   browser,
 }) => {
   test.setTimeout(300_000);
-  const people = await twoMembers(browser, { env: { TOKAMAK_CODE_SYNC_TEST_PAUSE: "download" }, gitGate: true });
+  const people = await twoMembers(browser, { env: { TOKAMAQ_CODE_SYNC_TEST_PAUSE: "download" }, gitGate: true });
   try {
     const { samPage, ariPage, ariKey } = people;
     const { folder } = await project(people.sam.home, "invoices", {
@@ -237,10 +237,10 @@ test("a friend gets the code, follows each version, sees the same skipped files,
     // A plain browser for Ari: the thread and its notices, and that a copy needs the desktop app.
     const plain = await browser.newPage(screen);
     try {
-      await plain.addInitScript((token) => localStorage.setItem("tokamak.access-token", token), ariKey);
+      await plain.addInitScript((token) => localStorage.setItem("tokamaq.access-token", token), ariKey);
       await plain.goto(new URL("/p/chat", people.shared.url).href);
       await plain.getByRole("complementary", { name: "Sidebar" }).getByText(title, { exact: true }).click();
-      await expect(agentLine(plain)).toHaveText("A copy of the code needs the Tokamak desktop app");
+      await expect(agentLine(plain)).toHaveText("A copy of the code needs the Tokamaq desktop app");
       await expect(plain.getByRole("button", { name: "Get the code" })).toHaveCount(0);
       await expect(versionChip(plain)).toHaveCount(0);
       await expect(replies(plain).first().getByRole("button", { name: /^1 file above 100 MB/ })).toBeVisible();
@@ -293,7 +293,7 @@ test("a friend gets the code, follows each version, sees the same skipped files,
 
     const git = gitIn(copy, people.ariDesk.home);
     const setAsideRefs = () =>
-      git("for-each-ref", "--format=%(refname)", "refs/tokamak").split("\n").filter((ref) => ref.includes("/set-aside/"));
+      git("for-each-ref", "--format=%(refname)", "refs/tokamaq").split("\n").filter((ref) => ref.includes("/set-aside/"));
     expect(setAsideRefs()).toHaveLength(1);
     await setAside.getByRole("button", { name: "Drop my edit" }).click();
     await expect(setAside).toHaveCount(0);

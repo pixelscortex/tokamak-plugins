@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createApi } from "@tokamak/sdk";
+import { createApi } from "@tokamaq/sdk";
 import { connect, startServer, within } from "../fake-agent/harness.mjs";
 import { buildPlugin, buildPluginsIn } from "../support/build-plugins.ts";
 import { testModules, testTemp, workspace } from "../support/paths.mjs";
 
 const binary = process.argv[2];
-assert.ok(binary && process.env.TOKAMAK_TEST_TEMP, "Run via test:suite chat-schema");
+assert.ok(binary && process.env.TOKAMAQ_TEST_TEMP, "Run via test:suite chat-schema");
 
 const root = await mkdtemp(join(testTemp, "chat-schema-"));
 const chat = join(workspace, "plugins/chat");
@@ -18,7 +18,7 @@ const source = join(previous, "src/server");
 await mkdir(join(source, "messages"), { recursive: true });
 await symlink(testModules, join(previous, "node_modules"), "dir");
 await writeFile(join(previous, "plugin.ts"), `
-  import { definePlugin } from "@tokamak/sdk";
+  import { definePlugin } from "@tokamaq/sdk";
   export default definePlugin({ id: "chat", version: "0.1.0" });
 `);
 await writeFile(join(previous, "package.json"), '{"name":"chat","type":"module"}');
@@ -27,7 +27,7 @@ await writeFile(join(source, "schema.ts"), schema.replace("../../src/server/mess
 await cp(join(chat, "src/server/messages/parts.ts"), join(source, "messages/parts.ts"));
 // Only the old build exposes a test writer. The post-upgrade read uses Chat's API.
 await writeFile(join(source, "fixture.ts"), `
-  import { createFunctions } from "@tokamak/sdk";
+  import { createFunctions } from "@tokamaq/sdk";
   import schema from "./schema";
 
   export const seed = createFunctions(schema).mutation({

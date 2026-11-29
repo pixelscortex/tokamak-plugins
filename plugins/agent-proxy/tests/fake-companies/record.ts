@@ -47,13 +47,13 @@ async function record() {
     body: JSON.stringify(
       anthropic
         ? {
-            model: process.env.TOKAMAK_RECORD_MODEL ?? "claude-sonnet-4-6",
+            model: process.env.TOKAMAQ_RECORD_MODEL ?? "claude-sonnet-4-6",
             max_tokens: 32,
             messages: [{ role: "user", content: prompt }],
             stream: true,
           }
         : {
-            model: process.env.TOKAMAK_RECORD_MODEL ?? "gpt-5.5",
+            model: process.env.TOKAMAQ_RECORD_MODEL ?? "gpt-5.5",
             instructions: "Answer briefly.",
             input: [{ role: "user", content: [{ type: "input_text", text: prompt }] }],
             stream: true,

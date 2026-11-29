@@ -13,19 +13,19 @@ const probeModule = "\0chat-probe";
  * Builds the test plugin in tests/fixtures/chat-probe with the real plugin
  * build. The build finds `plugin:chat/client` beside the plugin, so the copy
  * sits next to a link to this chat folder. Both live in the ignored
- * .tokamak directory, outside chat's source.
+ * .tokamaq directory, outside chat's source.
  */
 function buildProbe() {
-  const root = resolve(chat, ".tokamak/chat-probe");
+  const root = resolve(chat, ".tokamaq/chat-probe");
   const probe = join(root, "chat-probe");
   mkdirSync(root, { recursive: true });
   cpSync(join(chat, "tests/fixtures/chat-probe"), probe, { recursive: true, force: true });
   if (!existsSync(join(root, "chat"))) symlinkSync(chat, join(root, "chat"), "dir");
   writeFileSync(
     join(probe, "tsconfig.json"),
-    JSON.stringify({ extends: "@tokamak/sdk/tsconfig.window.json", include: ["src"] }),
+    JSON.stringify({ extends: "@tokamaq/sdk/tsconfig.window.json", include: ["src"] }),
   );
-  const builder = resolve(dirname(require.resolve("@tokamak/build/vite")), "build.ts");
+  const builder = resolve(dirname(require.resolve("@tokamaq/build/vite")), "build.ts");
   // Prefer the Bun already running this config; it is the pinned one under proto.
   execFileSync(process.versions.bun ? process.execPath : "bun", [builder, probe]);
   return probe;
@@ -36,7 +36,7 @@ export default defineConfig(
     chat,
     "chat",
     {
-      "@tokamak/runtime/router": require.resolve("@tokamak/runtime/router"),
+      "@tokamaq/runtime/router": require.resolve("@tokamaq/runtime/router"),
       "@plugins/chat/ui": resolve(chat, "src/client/api.ts"),
     },
     [

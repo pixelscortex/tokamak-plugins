@@ -2,8 +2,8 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test, vi } from "vitest";
-import { TokamakClient, fail, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, fail, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn, Subscription } from "../src/client/lib/api";
 import { Profiles, RENEW_EVERY_MS } from "../src/client/pages/profiles";
 
@@ -44,7 +44,7 @@ const listeners = new Set<() => void>();
 const copied: string[] = [];
 
 /** A caller action can list agent marks only when a Runner can answer. */
-function client(hasRunner: boolean): TokamakClient {
+function client(hasRunner: boolean): TokamaqClient {
   const call = async (name: string, args: JsonValue) => {
     calls.push([name, args]);
     const answer = answers[name];
@@ -76,7 +76,7 @@ function client(hasRunner: boolean): TokamakClient {
       icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M1 1h22v22H1z"/></svg>',
     },
   ];
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 function update(next: typeof listed) {

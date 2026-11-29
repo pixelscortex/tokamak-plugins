@@ -1,6 +1,6 @@
 // A test plugin that extends chat the way `ai` and `code` will: through the
 // elements chat publishes, never through chat's source.
-import { after, append, before, prepend, layer } from "@tokamak/sdk/client";
+import { after, append, before, prepend, layer } from "@tokamaq/sdk/client";
 import { createSignal, onCleanup } from "solid-js";
 import * as chat from "plugin:chat/client";
 

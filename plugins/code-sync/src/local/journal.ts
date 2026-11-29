@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import type { CallerActionContext, Id } from "@tokamak/sdk";
+import type { CallerActionContext, Id } from "@tokamaq/sdk";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
@@ -31,7 +31,7 @@ export function key(...parts: string[]) {
 }
 
 export function directory(ctx: CallerActionContext) {
-  const data = process.env.TOKAMAK_APP_DATA_DIR;
+  const data = process.env.TOKAMAQ_APP_DATA_DIR;
   return data && isAbsolute(data) ? join(data, "code-sync", key(ctx.auth.user.id, ctx.auth.device.id)) : undefined;
 }
 

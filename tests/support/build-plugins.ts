@@ -4,7 +4,7 @@ import { basename, join, resolve } from "node:path";
 
 const repo = resolve(import.meta.dirname, "../..");
 const modules = join(repo, "node_modules");
-const omitted = new Set(["dist", "node_modules", ".tokamak", "target"]);
+const omitted = new Set(["dist", "node_modules", ".tokamaq", "target"]);
 
 export async function copyPluginSources(sources: string, ids: readonly string[]) {
   await mkdir(sources, { recursive: true });
@@ -18,8 +18,8 @@ export async function copyPluginSources(sources: string, ids: readonly string[])
   }
 }
 
-export function buildPlugin(folder: string, bun = process.env.TOKAMAK_TEST_BUN ?? process.execPath) {
-  const result = spawnSync(bun, [join(modules, "@tokamak/build/src/build.ts"), folder], {
+export function buildPlugin(folder: string, bun = process.env.TOKAMAQ_TEST_BUN ?? process.execPath) {
+  const result = spawnSync(bun, [join(modules, "@tokamaq/build/src/build.ts"), folder], {
     cwd: repo,
     stdio: "inherit",
   });

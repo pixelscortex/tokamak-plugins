@@ -1,5 +1,5 @@
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import { api } from "../../server/_generated/api";
 
 /**
@@ -45,7 +45,7 @@ function sameLocal(a: Local | undefined, b: Local) {
  * thread at a time; a read asked during another runs once after it, so the
  * last answer is never older than the last change.
  */
-export function readLocal(client: TokamakClient, threadId: string): Promise<void> {
+export function readLocal(client: TokamaqClient, threadId: string): Promise<void> {
   const current = reading.get(threadId);
   if (current) {
     again.add(threadId);

@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js";
-import { isFailure, type Id, type MachineFailure, type ResultOf } from "@tokamak/sdk";
-import { after, append, attach, before, useClient } from "@tokamak/sdk/client";
+import { isFailure, type Id, type MachineFailure, type ResultOf } from "@tokamaq/sdk";
+import { after, append, attach, before, useClient } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 import { api } from "../server/_generated/api";
 import { lastOfTurn, oneAtATime, turnChanged, turnOf } from "./lib/changes";

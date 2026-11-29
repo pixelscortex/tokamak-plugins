@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import type { CallerActionContext } from "@tokamak/sdk";
+import type { CallerActionContext } from "@tokamaq/sdk";
 import { lstat } from "node:fs/promises";
 import { join } from "node:path";
 import { git } from "./git";
@@ -17,7 +17,7 @@ export function checkedGit(ctx: CallerActionContext, root: string, signal: Calle
 // Code's own snapshot applies this same limit to new worktree files.
 const MAX_FILE_BYTES = 100_000_000;
 async function maxFileBytes(ctx: CallerActionContext): Promise<number> {
-  const override = await ctx.env("TOKAMAK_SYNC_MAX_FILE_BYTES").catch(() => null) ?? "";
+  const override = await ctx.env("TOKAMAQ_SYNC_MAX_FILE_BYTES").catch(() => null) ?? "";
   const bytes = Number(override);
   return /^[0-9]+$/.test(override) && Number.isSafeInteger(bytes) && bytes > 0 ? bytes : MAX_FILE_BYTES;
 }

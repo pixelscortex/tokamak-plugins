@@ -1,4 +1,4 @@
-import { mutation, v, type Id } from "@tokamak/sdk";
+import { mutation, v, type Id } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 
 export const open = mutation({

@@ -1,4 +1,4 @@
-import type { Doc } from "@tokamak/sdk";
+import type { Doc } from "@tokamaq/sdk";
 import type { Model } from "../../server/_functions";
 
 export { api } from "../../server/_generated/api";

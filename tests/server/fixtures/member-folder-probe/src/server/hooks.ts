@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { readFile, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { action, provide } from "@tokamak/sdk";
+import { action, provide } from "@tokamaq/sdk";
 import { turnHooks, type TurnInfo } from "plugin:ai/contracts";
 
 const probe = (folder: string) => /^note-probe-/.test(basename(folder));

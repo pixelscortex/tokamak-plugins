@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn } from "../src/client/lib/api";
 import * as desktop from "../src/client/lib/desktop";
 import { RETRY_BUSY_MS, RETRY_CANCELLED_MS } from "../src/client/lib/sign-in-return";
@@ -64,7 +64,7 @@ function mount(startedAt = Date.now()) {
   document.body.append(root);
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient(transport)}>
+      <ClientContext value={new TokamaqClient(transport)}>
         <Profiles />
       </ClientContext>
     ),

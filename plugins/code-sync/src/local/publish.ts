@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { isFailure, type ArgsOf, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { isFailure, type ArgsOf, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { mkdtemp, rmdir, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -21,7 +21,7 @@ export function publishNotice(cause: unknown) {
 }
 
 export function versionRefs(threadId: string) {
-  return `refs/tokamak/threads/${refKey(threadId)}/versions`;
+  return `refs/tokamaq/threads/${refKey(threadId)}/versions`;
 }
 
 export async function deleteVersionRefs(ctx: CallerActionContext, root: string, threadId: string) {
@@ -105,7 +105,7 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
     throw new PublishNotice("This folder is missing the previous code version. Catch up before sharing code.");
 
   const run = checkedGit(ctx, root, signal);
-  const dir = await mkdtemp(join(tmpdir(), "tokamak-version-"));
+  const dir = await mkdtemp(join(tmpdir(), "tokamaq-version-"));
   const index = join(dir, "index");
   const bundle = join(dir, "version.bundle");
   const tempRef = turnVersionRef(pending);
@@ -121,10 +121,10 @@ async function publish(ctx: CallerActionContext, pending: Pending, signal: Calle
       run(["rev-parse", "--verify", "HEAD"]),
     ]);
     const date = `@${stamp} +0000`;
-    [commit] = await run(["commit-tree", tree, "-p", parent, "--no-gpg-sign", "-m", "Tokamak code version"], {
+    [commit] = await run(["commit-tree", tree, "-p", parent, "--no-gpg-sign", "-m", "Tokamaq code version"], {
       env: {
-        GIT_AUTHOR_NAME: "Tokamak", GIT_AUTHOR_EMAIL: "snapshots@tokamak.invalid", GIT_AUTHOR_DATE: date,
-        GIT_COMMITTER_NAME: "Tokamak", GIT_COMMITTER_EMAIL: "snapshots@tokamak.invalid", GIT_COMMITTER_DATE: date,
+        GIT_AUTHOR_NAME: "Tokamaq", GIT_AUTHOR_EMAIL: "snapshots@tokamaq.invalid", GIT_AUTHOR_DATE: date,
+        GIT_COMMITTER_NAME: "Tokamaq", GIT_COMMITTER_EMAIL: "snapshots@tokamaq.invalid", GIT_COMMITTER_DATE: date,
       },
     });
     await run(["update-ref", "--no-deref", tempRef, commit!]);

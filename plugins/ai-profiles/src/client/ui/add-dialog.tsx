@@ -1,6 +1,6 @@
 import { For, Match, Show, Switch as Choose, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Chip, Dialog, Icon, Input, Row, icons } from "@tokamak/ui";
+import { Button, Chip, Dialog, Icon, Input, Row, icons } from "@tokamaq/ui";
 import type { Company, SignIn, Subscription } from "../lib/api";
 import { COMPANIES, pasteExample, wordsOf } from "../lib/companies";
 import { hasDesktopSignIn, openSignInBrowser } from "../lib/desktop";
@@ -348,7 +348,7 @@ function SignInStep(props: {
             </span>
           </Show>
           {props.listening
-            ? "Sign in in your browser. Tokamak finishes by itself when you are done."
+            ? "Sign in in your browser. Tokamaq finishes by itself when you are done."
             : "Sign in in your browser. It ends on a page that may not load. Copy its whole address and paste it here."}
         </p>
         <form

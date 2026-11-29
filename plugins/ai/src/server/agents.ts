@@ -1,6 +1,6 @@
 /// <reference types="node" />
-import { action, TIMED_OUT, v, within } from "@tokamak/sdk";
-import { AGENT_INFO_MAX_AGE_MS, localProviderIdentity, localProviders } from "@tokamak/sdk/agent-turn";
+import { action, TIMED_OUT, v, within } from "@tokamaq/sdk";
+import { AGENT_INFO_MAX_AGE_MS, localProviderIdentity, localProviders } from "@tokamaq/sdk/agent-turn";
 import { agent, type Agent, type Info, type LaunchSettings } from "../contracts";
 import { MAX_ICON_LENGTH } from "../shared/icon";
 

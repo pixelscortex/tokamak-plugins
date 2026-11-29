@@ -1,7 +1,7 @@
 import { Show, createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient, useQuery } from "@tokamak/sdk/client";
-import { Chip } from "@tokamak/ui";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
+import { Chip } from "@tokamaq/ui";
 import type { HeaderProps } from "plugin:chat/client";
 import { api } from "../../server/_generated/api";
 import { gettingOf, localOf, readLocal } from "../lib/sync";

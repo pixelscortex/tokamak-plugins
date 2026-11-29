@@ -5,9 +5,9 @@ import {
   type Id,
   type MachineFailure,
   type ResultOf,
-  type TokamakClient,
-} from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+  type TokamaqClient,
+} from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import type { MessageProps } from "plugin:chat/client";
 import { api } from "../../server/_generated/api";
 import { BEFORE_NOT_SAVED } from "../../shared/text";
@@ -85,7 +85,7 @@ const turnLists = new Map<string, Promise<readonly NumberedTurn[]>>();
 
 /** The thread's turns, oldest first, numbered from 1. */
 export function turnsOf(
-  client: TokamakClient,
+  client: TokamaqClient,
   threadId: string,
   { fresh = false } = {},
 ): Promise<readonly NumberedTurn[]> {
@@ -99,7 +99,7 @@ export function turnsOf(
 }
 
 /** The turn whose reply is `replyId`. */
-export async function turnOf(client: TokamakClient, threadId: string, replyId: string) {
+export async function turnOf(client: TokamaqClient, threadId: string, replyId: string) {
   const find = (turns: readonly NumberedTurn[]) => turns.find((turn) => turn.replyId === replyId);
   return find(await turnsOf(client, threadId)) ?? find(await turnsOf(client, threadId, { fresh: true }));
 }
@@ -127,7 +127,7 @@ export async function oneAtATime<T>(ask: () => Promise<T>): Promise<T> {
 const changes = state<Readonly<Record<string, ReplyChange | null>>>({});
 const requested = new Set<string>();
 
-async function load(client: TokamakClient, key: string, threadId: Id<"threads">, replyId: string) {
+async function load(client: TokamaqClient, key: string, threadId: Id<"threads">, replyId: string) {
   const turn = await turnOf(client, threadId, replyId).catch(() => undefined);
   const change = turn
     ? await oneAtATime(() =>
@@ -202,7 +202,7 @@ const followers = new Map<string, { count: number; stop: () => void }>();
  * Keeps the thread's branch current while the returned stop is not called:
  * now, every few seconds while the window is visible, and when it is shown or focused.
  */
-export function followBranch(client: TokamakClient, threadId: Id<"threads">): () => void {
+export function followBranch(client: TokamaqClient, threadId: Id<"threads">): () => void {
   const existing = followers.get(threadId);
   if (existing) existing.count++;
   else followers.set(threadId, { count: 1, stop: startFollowing(client, threadId) });
@@ -214,7 +214,7 @@ export function followBranch(client: TokamakClient, threadId: Id<"threads">): ()
   };
 }
 
-function startFollowing(client: TokamakClient, threadId: Id<"threads">): () => void {
+function startFollowing(client: TokamaqClient, threadId: Id<"threads">): () => void {
   let active = true;
   let reading = false;
   let timer: ReturnType<typeof setTimeout> | undefined;

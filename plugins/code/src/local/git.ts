@@ -2,7 +2,7 @@
 import { cp, lstat, mkdtemp, realpath, rm, unlink } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
-import type { CallerActionContext, Id } from "@tokamak/sdk";
+import type { CallerActionContext, Id } from "@tokamaq/sdk";
 
 export type Repository = { root: string; prefix: string };
 type TurnSnapshot = { root: string; threadId: Id<"threads">; turnId: string };
@@ -10,14 +10,14 @@ const repositoryEnv =
   /^GIT_(?:DIR|WORK_TREE|INDEX_FILE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|COMMON_DIR|NAMESPACE|PREFIX|CONFIG.*)$/i;
 
 export function threadRefs(threadId: string): string {
-  return `refs/tokamak/threads/${key(threadId)}`;
+  return `refs/tokamaq/threads/${key(threadId)}`;
 }
 
 export function turnRefs(threadId: string, turnId: string): string {
   return `${threadRefs(threadId)}/turns/${key(turnId)}`;
 }
 
-// Tokamak ids contain a table and a colon, neither of which Git needs.
+// Tokamaq ids contain a table and a colon, neither of which Git needs.
 function key(id: string): string {
   const key = id.slice(id.lastIndexOf(":") + 1);
   if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error("Invalid snapshot id");
@@ -176,7 +176,7 @@ const MAX_NEW_FILE_BYTES = 100_000_000;
 
 // Code sync applies the same limit in its version tree builder.
 async function maxFileBytes(ctx: CallerActionContext): Promise<number> {
-  const override = await ctx.env("TOKAMAK_SYNC_MAX_FILE_BYTES").catch(() => null) ?? "";
+  const override = await ctx.env("TOKAMAQ_SYNC_MAX_FILE_BYTES").catch(() => null) ?? "";
   const bytes = Number(override);
   return /^[0-9]+$/.test(override) && Number.isSafeInteger(bytes) && bytes > 0 ? bytes : MAX_NEW_FILE_BYTES;
 }
@@ -305,7 +305,7 @@ export async function snapshot(
   before?: string,
 ): Promise<string> {
   const { root, threadId, turnId, signal } = target;
-  const dir = await mkdtemp(join(tmpdir(), "tokamak-index-"));
+  const dir = await mkdtemp(join(tmpdir(), "tokamaq-index-"));
   try {
     const index = join(dir, "index");
     const git = gitAt(
@@ -313,10 +313,10 @@ export async function snapshot(
       root,
       {
         GIT_INDEX_FILE: index,
-        GIT_AUTHOR_NAME: "Tokamak",
-        GIT_AUTHOR_EMAIL: "snapshots@tokamak.invalid",
-        GIT_COMMITTER_NAME: "Tokamak",
-        GIT_COMMITTER_EMAIL: "snapshots@tokamak.invalid",
+        GIT_AUTHOR_NAME: "Tokamaq",
+        GIT_AUTHOR_EMAIL: "snapshots@tokamaq.invalid",
+        GIT_COMMITTER_NAME: "Tokamaq",
+        GIT_COMMITTER_EMAIL: "snapshots@tokamaq.invalid",
       },
       signal,
     );
@@ -331,7 +331,7 @@ export async function snapshot(
     const [commit] = await checked(
       git,
       ["commit-tree", tree!, ...(parent ? ["-p", parent] : []), "--no-gpg-sign", "-F", "-"],
-      `Tokamak turn ${phase}\n${note}`,
+      `Tokamaq turn ${phase}\n${note}`,
     );
     await checked(git, ["update-ref", "--no-deref", `${turnRefs(threadId, turnId)}/${phase}`, commit!]);
     return commit!;

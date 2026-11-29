@@ -1,5 +1,5 @@
 import { isRunner, testBuilder, testModules, testServerConfig, testTemp } from "../support/paths.mjs";
-// The fake-agent harness for end-to-end turns: the real tokamak-server
+// The fake-agent harness for end-to-end turns: the real tokamaq-server
 // program, real clients over WebSockets, the real plugin build of chat, ai and
 // every fake agent plugin in ./agents, a real local part started
 // the way the desktop client starts it, and each agent's replay program on PATH.
@@ -21,8 +21,8 @@ import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { functionName, TokamakClient, WebSocketTransport } from "../../node_modules/@tokamak/sdk/src/index.ts";
-import { LocalFunctions } from "../../node_modules/@tokamak/runtime/js/local.ts";
+import { functionName, TokamaqClient, WebSocketTransport } from "../../node_modules/@tokamaq/sdk/src/index.ts";
+import { LocalFunctions } from "../../node_modules/@tokamaq/runtime/js/local.ts";
 import { agentsFolder, bunPath, fakeAgents, installFakeAgent, localLauncher, startRunner } from "./local.mjs";
 
 export { bunPath, fakeAgents, installFakeAgent, localLauncher, startRunner };
@@ -63,7 +63,7 @@ export async function copySource(from, into, modules) {
     filter(path) {
       const name = basename(path);
       return (
-        !["dist", "node_modules", ".tokamak", "target"].includes(name) &&
+        !["dist", "node_modules", ".tokamaq", "target"].includes(name) &&
         !(basename(dirname(path)) === "_generated" && name.startsWith("build-"))
       );
     },
@@ -142,7 +142,7 @@ export async function startServer({
     args.push("--web", dir);
   }
   const child = Bun.spawn([binary, ...args], {
-    env: { ...process.env, TOKAMAK_OWNER_NAME: "Sam", TOKAMAK_ACCESS_TOKEN: ownerToken, ...env },
+    env: { ...process.env, TOKAMAQ_OWNER_NAME: "Sam", TOKAMAQ_ACCESS_TOKEN: ownerToken, ...env },
     ...(localDir && { stdin: "pipe" }),
     stdout: "pipe",
     stderr,
@@ -165,7 +165,7 @@ export async function startServer({
 }
 
 /** Drive AI like a desktop composer: every connection owns a distinct window ID. */
-class AgentWindow extends TokamakClient {
+class AgentWindow extends TokamaqClient {
   #windowId = crypto.randomUUID();
 
   action(reference, args, options) {
@@ -180,7 +180,7 @@ export async function connect(
   address,
   { token, launch, cleanup, onClose = /** @type {((event: CloseEvent) => void) | undefined} */ (undefined) },
 ) {
-  const socket = new WebSocket(address, token ? ["tokamak", `tokamak.bearer.${token}`] : undefined);
+  const socket = new WebSocket(address, token ? ["tokamaq", `tokamaq.bearer.${token}`] : undefined);
   await within(
     new Promise((resolve, reject) => {
       socket.addEventListener("open", resolve, { once: true });
@@ -284,7 +284,7 @@ export async function installBasicAuth(plugins) {
     build(source);
     await cp(join(source, "dist"), join(plugins, "basic-auth", "dist"), { recursive: true });
   } finally {
-    if (!process.env.TOKAMAK_TEST_TEMP) await rm(scratch, { recursive: true, force: true });
+    if (!process.env.TOKAMAQ_TEST_TEMP) await rm(scratch, { recursive: true, force: true });
   }
 }
 
@@ -311,7 +311,7 @@ export async function signInMember(address, ownerKey, username, method = "basic-
  * plugins, a person's home folder and a PATH holding each fake agent's command.
  */
 export async function agentHarness({ binary, name, ownerToken = "agent-harness-owner-token-for-tests" }) {
-  assert.ok(binary, "Expected the path to the tokamak-server binary");
+  assert.ok(binary, "Expected the path to the tokamaq-server binary");
   const target = testTemp;
   await mkdir(target, { recursive: true });
   const scratch = await mkdtemp(join(target, `${name}-`));
@@ -329,7 +329,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
   const plugins = join(scratch, "plugins");
   await mkdir(home);
   await installFakeAgent(bin, await fakeAgents());
-  const fixtures = process.env.TOKAMAK_AGENT_FIXTURES;
+  const fixtures = process.env.TOKAMAQ_AGENT_FIXTURES;
   if (fixtures) {
     await cp(fixtures, plugins, { recursive: true });
     // Some tests build an additional plugin against these public source declarations.
@@ -337,7 +337,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
   } else await buildAgentPlugins(scratch);
   // The desktop's short list (HOME, USER, LANG, … and PATH); nothing else reaches agents.
   const localEnv = {
-    TOKAMAK_APP_DATA_DIR: join(scratch, "app-data"),
+    TOKAMAQ_APP_DATA_DIR: join(scratch, "app-data"),
     HOME: home,
     PATH: `${bin}:/usr/bin:/bin`,
     ...(process.env.USER && { USER: process.env.USER }),
@@ -410,7 +410,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
           binary,
           plugins: pluginsDir,
           directory: join(scratch, label),
-          env: { ...localEnv, TOKAMAK_OWNER_NAME: "Sam", ...env },
+          env: { ...localEnv, TOKAMAQ_OWNER_NAME: "Sam", ...env },
         });
         cleanup.push(runner.stop);
         runners.set(runner.endpoint.ws, runner);
@@ -418,7 +418,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
       }
       let child;
       const address = await startServer({
-        binary: useRunner ? (process.env.TOKAMAK_TEST_SERVER_BIN ?? join(dirname(binary), "tokamak-server")) : binary,
+        binary: useRunner ? (process.env.TOKAMAQ_TEST_SERVER_BIN ?? join(dirname(binary), "tokamaq-server")) : binary,
         dir: join(scratch, label),
         pluginsDir,
         shared,
@@ -467,7 +467,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
             // Keep that Runner separate so stopping the Server tests a lost
             // connection while the local agent is still alive.
             desktop = await startRunner({
-              binary: process.env.TOKAMAK_TEST_RUNNER_BIN ?? join(dirname(binary), "tokamak-runner"),
+              binary: process.env.TOKAMAQ_TEST_RUNNER_BIN ?? join(dirname(binary), "tokamaq-runner"),
               plugins: pluginsDir,
               directory: join(scratch, "window-" + (runnerName ?? crypto.randomUUID())),
               env: { ...localEnv, ...env },
@@ -536,7 +536,7 @@ export async function agentHarness({ binary, name, ownerToken = "agent-harness-o
         server.kill("SIGTERM");
         await server.exited;
       }
-      if (!process.env.TOKAMAK_TEST_TEMP) await rm(scratch, { recursive: true });
+      if (!process.env.TOKAMAQ_TEST_TEMP) await rm(scratch, { recursive: true });
     },
   };
 }

@@ -2,9 +2,9 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { RegionOutlet, RegionProvider } from "@tokamak/sdk/client";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { RegionOutlet, RegionProvider } from "@tokamaq/sdk/client";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn, Subscription } from "../src/client/lib/api";
 import { openSubscription, removing } from "../src/client/lib/manage";
 import { Profiles } from "../src/client/pages/profiles";
@@ -62,7 +62,7 @@ function update(next: typeof listed) {
 const calls: [string, JsonValue][] = [];
 const named = (name: string) => calls.filter(([called]) => called === `ai-profiles/${name}`);
 
-function client(): TokamakClient {
+function client(): TokamaqClient {
   const call = async (name: string, args: JsonValue) => {
     calls.push([name, args]);
     const answer = answers[name];
@@ -90,7 +90,7 @@ function client(): TokamakClient {
       return () => listeners.delete(send);
     },
   };
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 const cleanups: (() => void)[] = [];

@@ -4,8 +4,8 @@
  * skipped-files list where its version list says the same.
  */
 import { createEffect } from "solid-js";
-import { isFailure, LOCAL_USER, type Id } from "@tokamak/sdk";
-import { after, append, attach, auth, hide, layer, prepend, useClient, useQuery } from "@tokamak/sdk/client";
+import { isFailure, LOCAL_USER, type Id } from "@tokamaq/sdk";
+import { after, append, attach, auth, hide, layer, prepend, useClient, useQuery } from "@tokamaq/sdk/client";
 import * as ai from "plugin:ai/client";
 import * as chat from "plugin:chat/client";
 import * as code from "plugin:code/client";

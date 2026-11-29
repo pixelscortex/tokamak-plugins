@@ -9,7 +9,7 @@ const quoted = (text) => "'" + text.replaceAll("'", "'\\''") + "'";
 /** Production agent bundles and deterministic stand-ins for the two CLIs. */
 export async function prepareReplayAgents(
   scratch,
-  { code = false, artifacts = process.env.TOKAMAK_AGENT_FIXTURES } = {},
+  { code = false, artifacts = process.env.TOKAMAQ_AGENT_FIXTURES } = {},
 ) {
   const plugins = join(scratch, "plugins");
   const home = join(scratch, "home");

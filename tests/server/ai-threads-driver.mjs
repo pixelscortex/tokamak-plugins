@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { agentHarness, installFakeAgent } from "../fake-agent/harness.mjs";
 
 const h = await agentHarness({ binary: process.argv[2], name: "ai-threads" });
@@ -215,7 +215,7 @@ async function longThreads() {
     [
       "Fresh session",
       "model context, level low, speed standard, mode -, access full",
-      "note Tokamak: 1 earlier message of this thread is left out.",
+      "note Tokamaq: 1 earlier message of this thread is left out.",
       "user Sam: First",
       "Message: After the big one",
     ].join("\n"),
@@ -241,7 +241,7 @@ async function longThreads() {
     [
       "Fresh session",
       "model context, level low, speed standard, mode -, access full",
-      "note Tokamak: 2 earlier messages of this thread are left out.",
+      "note Tokamaq: 2 earlier messages of this thread are left out.",
       `user Sam: ${"b".repeat(20)}… (500000 characters)`,
       "Message: Last",
     ].join("\n"),

@@ -1,5 +1,5 @@
-import type { Id } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import type { Id } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import type { Folder } from "./api";
 
 /** Drafts of the new, unsent thread live under this key. */

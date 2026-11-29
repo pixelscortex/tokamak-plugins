@@ -1,4 +1,4 @@
-import { action, v, type DatabaseReader, type Doc, type Id } from "@tokamak/sdk";
+import { action, v, type DatabaseReader, type Doc, type Id } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer } from "../../contracts";
 import { api } from "../_generated/api";
 import { folder } from "../folders/folder";

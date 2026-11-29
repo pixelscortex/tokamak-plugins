@@ -1,7 +1,7 @@
 import { For } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure, type TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import { isFailure, type TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import { agentOf, ai, type Company } from "../lib/api";
 import { glyphs } from "../lib/icons";
 
@@ -25,7 +25,7 @@ let asked: Promise<void> | undefined;
 let windowId: string | undefined;
 
 /** Asks ai for the agents' marks once per window. */
-export function loadMarks(client: TokamakClient): void {
+export function loadMarks(client: TokamaqClient): void {
   if (asked) return;
   windowId ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
     byte.toString(16).padStart(2, "0"),

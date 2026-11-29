@@ -1,8 +1,8 @@
 import { For, Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
-import { Region, useClient, usePageTitle, useQuery, useShortcuts, view } from "@tokamak/sdk/client";
-import { Button, ScrollArea, StatusIcon, icons } from "@tokamak/ui";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
+import { Region, useClient, usePageTitle, useQuery, useShortcuts, view } from "@tokamaq/sdk/client";
+import { Button, ScrollArea, StatusIcon, icons } from "@tokamaq/ui";
 import { api, type Folder } from "../lib/api";
 import { createFollow } from "../lib/follow";
 import { chatIcon } from "../lib/icons";
@@ -110,7 +110,7 @@ export const Chat = view({ route: "/", icon: chatIcon }, () => {
  * The new thread: icon, heading, folders and the composer, centred. Nothing is
  * stored until the first Send, which creates the thread and its first message.
  */
-function NewThread(props: { client: TokamakClient }): JSX.Element {
+function NewThread(props: { client: TokamaqClient }): JSX.Element {
   const recent = useQuery(props.client, api.threads.recentFolders, () => ({}));
   const sender = createSend(props.client, {
     draftKey: () => NEW_THREAD,
@@ -151,7 +151,7 @@ function NewThread(props: { client: TokamakClient }): JSX.Element {
 
 /** An open thread: its messages, live, above the composer. */
 function OpenThread(props: {
-  client: TokamakClient;
+  client: TokamaqClient;
   threadId: Id<"threads">;
   folder: Folder | undefined;
 }): JSX.Element {

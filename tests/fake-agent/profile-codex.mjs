@@ -10,7 +10,7 @@ if (args[0] === "--version") {
 }
 assert.equal(args[0], "app-server");
 const config = args.filter((_, index) => args[index - 1] === "-c");
-const provider = config.find((value) => value.startsWith("model_providers.tokamak_profile="));
+const provider = config.find((value) => value.startsWith("model_providers.tokamaq_profile="));
 let model;
 let turn = 0;
 const write = (frame) => process.stdout.write(JSON.stringify(frame) + "\n");
@@ -24,7 +24,7 @@ for await (const line of createInterface({ input: process.stdin })) {
   else if (method === "account/read") reply({ account: null, requiresOpenaiAuth: true });
   else if (method === "thread/inject_items") reply({});
   else if (method === "thread/start" || method === "thread/resume") {
-    assert.ok(config.includes('model_provider="tokamak_profile"'));
+    assert.ok(config.includes('model_provider="tokamaq_profile"'));
     assert.match(provider, /wire_api="responses", requires_openai_auth=false, supports_websockets=false/);
     assert.ok(config.includes('cli_auth_credentials_store="file"'));
     assert.equal(process.env.OPENAI_API_KEY, undefined);

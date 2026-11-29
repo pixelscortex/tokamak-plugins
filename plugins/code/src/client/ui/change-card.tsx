@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Icon, Row } from "@tokamak/ui";
+import { Icon, Row } from "@tokamaq/ui";
 import type { MessageProps } from "plugin:chat/client";
 import { changeOf, openReview, type ReplyChange } from "../lib/changes";
 import { chevronRightIcon, fileCodeIcon } from "../lib/icons";

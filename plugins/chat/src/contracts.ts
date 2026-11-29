@@ -1,4 +1,4 @@
-import { contract, type Id } from "@tokamak/sdk";
+import { contract, type Id } from "@tokamaq/sdk";
 
 /** What `threadDeletedServer` providers get: the thread being deleted. */
 export interface DeletedServerThread {

@@ -32,13 +32,13 @@ const suites: Record<string, Suite> = {
 };
 
 const repo = resolve(import.meta.dir, "..");
-const checkout = resolve(repo, process.env.TOKAMAK_DIR || "../tokamak");
+const checkout = resolve(repo, process.env.TOKAMAQ_DIR || "../tokamaq");
 const binarySpecs = {
-  server: ["TOKAMAK_SERVER_BIN", "server", "tokamak-server"],
-  runner: ["TOKAMAK_RUNNER_BIN", "tokamak-runner", "tokamak-runner"],
-  host: ["TOKAMAK_PLUGIN_HOST_BIN", "tokamak-plugin-host", "tokamak-plugin-host"],
-  cloudServer: ["TOKAMAK_CLOUD_SERVER_BIN", "server", "tokamak-server"],
-  cloudHost: ["TOKAMAK_CLOUD_PLUGIN_HOST_BIN", "tokamak-plugin-host", "tokamak-plugin-host"],
+  server: ["TOKAMAQ_SERVER_BIN", "server", "tokamaq-server"],
+  runner: ["TOKAMAQ_RUNNER_BIN", "tokamaq-runner", "tokamaq-runner"],
+  host: ["TOKAMAQ_PLUGIN_HOST_BIN", "tokamaq-plugin-host", "tokamaq-plugin-host"],
+  cloudServer: ["TOKAMAQ_CLOUD_SERVER_BIN", "server", "tokamaq-server"],
+  cloudHost: ["TOKAMAQ_CLOUD_PLUGIN_HOST_BIN", "tokamaq-plugin-host", "tokamaq-plugin-host"],
 } as const;
 
 function binary(key: keyof typeof binarySpecs): string {
@@ -57,7 +57,7 @@ function binary(key: keyof typeof binarySpecs): string {
     if (override) throw new Error(`${variable} is not executable: ${file}`);
     console.log(`Building ${cloud ? "cloud " : ""}${name} in ${checkout}`);
     const packages = cloud
-      ? ["--no-default-features", "-p", "server", "-p", "tokamak-plugin-host"]
+      ? ["--no-default-features", "-p", "server", "-p", "tokamaq-plugin-host"]
       : ["-p", crate, "--bin", name];
     const result = spawnSync("cargo", ["build", "--locked", ...packages, "--target-dir", target], {
       cwd: checkout,
@@ -81,17 +81,17 @@ function clearDirectory(folder: string) {
 }
 
 async function run(name: string, suite: Suite, extra: string[]) {
-  const root = mkdtempSync(join(realpathSync(tmpdir()), `tokamak-tests-${name}-`));
+  const root = mkdtempSync(join(realpathSync(tmpdir()), `tokamaq-tests-${name}-`));
   console.log(`\nRunning ${name}`);
   try {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       CI: "1",
-      TOKAMAK_DIR: checkout,
-      TOKAMAK_TEST_TEMP: root,
-      TOKAMAK_SERVER_DIR: join(root, "data"),
-      TOKAMAK_PLUGIN_DIR: join(root, "plugins"),
-      TOKAMAK_APP_DATA_DIR: join(root, "app-data"),
+      TOKAMAQ_DIR: checkout,
+      TOKAMAQ_TEST_TEMP: root,
+      TOKAMAQ_SERVER_DIR: join(root, "data"),
+      TOKAMAQ_PLUGIN_DIR: join(root, "plugins"),
+      TOKAMAQ_APP_DATA_DIR: join(root, "app-data"),
       TMPDIR: root,
       CLAUDE_CONFIG_DIR: join(root, "claude"),
       CODEX_HOME: join(root, "codex"),
@@ -99,7 +99,7 @@ async function run(name: string, suite: Suite, extra: string[]) {
     // A Git override would send the code fixtures' git init/commit to another repository,
     // and a company override would send agent-proxy's sign-in outside the fake companies.
     for (const variable of Object.keys(env)) {
-      if (variable.startsWith("GIT_") || variable === "TOKAMAK_AGENT_PROXY_ADDRESSES") delete env[variable];
+      if (variable.startsWith("GIT_") || variable === "TOKAMAQ_AGENT_PROXY_ADDRESSES") delete env[variable];
     }
     const args = [suite.script];
     if (suite.mode || suite.kind === "browser") {
@@ -107,10 +107,10 @@ async function run(name: string, suite: Suite, extra: string[]) {
       const runner = binary("runner");
       const host = binary("host");
       Object.assign(env, {
-        TOKAMAK_TEST_SERVER_BIN: server,
-        TOKAMAK_TEST_RUNNER_BIN: runner,
-        TOKAMAK_TEST_PLUGIN_HOST: host,
-        TOKAMAK_PLUGIN_HOST: host,
+        TOKAMAQ_TEST_SERVER_BIN: server,
+        TOKAMAQ_TEST_RUNNER_BIN: runner,
+        TOKAMAQ_TEST_PLUGIN_HOST: host,
+        TOKAMAQ_PLUGIN_HOST: host,
       });
       if (suite.mode) {
         const home = join(root, "home");
@@ -126,9 +126,9 @@ async function run(name: string, suite: Suite, extra: string[]) {
         if (suite.mode === "vitest") {
           const sources = join(root, "sources");
           Object.assign(env, {
-            TOKAMAK_TEST_CLOUD_SERVER_BIN: binary("cloudServer"),
-            TOKAMAK_TEST_CLOUD_PLUGIN_HOST: binary("cloudHost"),
-            TOKAMAK_TEST_BUN: process.execPath,
+            TOKAMAQ_TEST_CLOUD_SERVER_BIN: binary("cloudServer"),
+            TOKAMAQ_TEST_CLOUD_PLUGIN_HOST: binary("cloudHost"),
+            TOKAMAQ_TEST_BUN: process.execPath,
           });
           await buildPluginsIn(sources, ["chat", "ai", "basic-auth", "agent-proxy", "ai-profiles"]);
           args.push("run", "--config", "tests/support/server-vitest.config.ts", ...suite.files!);
@@ -137,7 +137,7 @@ async function run(name: string, suite: Suite, extra: string[]) {
         }
       }
       // The drivers supply their own fake executables and credentials.
-      for (const variable of ["TOKAMAK_TEST_OFFLINE_CODEX", "TOKAMAK_AGENT_FIXTURES",
+      for (const variable of ["TOKAMAQ_TEST_OFFLINE_CODEX", "TOKAMAQ_AGENT_FIXTURES",
         "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "OPENAI_API_KEY"]) {
         delete env[variable];
       }
@@ -174,11 +174,11 @@ const runnable = selected.filter(([name, suite]) => {
 if (runnable.some(([, suite]) => suite.mode || suite.kind === "browser")) {
   const head = spawnSync("git", ["rev-parse", "HEAD"], { cwd: checkout, encoding: "utf8" });
   if (head.status !== 0) {
-    console.error(`No Tokamak checkout at ${checkout}. Set TOKAMAK_DIR and run ./setup.sh.`);
+    console.error(`No Tokamaq checkout at ${checkout}. Set TOKAMAQ_DIR and run ./setup.sh.`);
     process.exit(1);
   }
   try {
-    if (realpathSync(join(repo, "node_modules/@tokamak/sdk")) !== realpathSync(join(checkout, "packages/sdk"))) {
+    if (realpathSync(join(repo, "node_modules/@tokamaq/sdk")) !== realpathSync(join(checkout, "packages/sdk"))) {
       throw new Error("The checkout and SDK link differ");
     }
     if (runnable.some(([, suite]) => suite.kind === "browser") &&
@@ -186,10 +186,10 @@ if (runnable.some(([, suite]) => suite.mode || suite.kind === "browser")) {
       throw new Error("The checkout and Playwright link differ");
     }
   } catch {
-    console.error(`Run TOKAMAK_DIR="${checkout}" ./setup.sh to link this checkout before running suites.`);
+    console.error(`Run TOKAMAQ_DIR="${checkout}" ./setup.sh to link this checkout before running suites.`);
     process.exit(1);
   }
-  console.log(`Tokamak commit: ${head.stdout.trim()}`);
+  console.log(`Tokamaq commit: ${head.stdout.trim()}`);
 }
 const failed: string[] = [];
 for (const [name, suite] of runnable) {

@@ -1,5 +1,5 @@
-import type { Id, TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import type { Id, TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import { ai } from "./ai";
 import { api } from "../../server/_generated/api";
 
@@ -18,7 +18,7 @@ const watching = new Map<string, Watch>();
  * connection's event queue (the same reason `code` asks once per thread).
  * Returns the release for the caller's cleanup.
  */
-export function followThread(client: TokamakClient, threadId: string): () => void {
+export function followThread(client: TokamaqClient, threadId: string): () => void {
   const current = watching.get(threadId);
   if (current) {
     current.count++;

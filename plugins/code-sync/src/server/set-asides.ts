@@ -1,4 +1,4 @@
-import { action, fail, provide, v, type AuthContext, type DatabaseReader, type ModelFromSchema } from "@tokamak/sdk";
+import { action, fail, provide, v, type AuthContext, type DatabaseReader, type ModelFromSchema } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer, type DeletedThread } from "plugin:chat/contracts";
 import { api as chat } from "plugin:chat/server";
 import { folderPath, git } from "../local/git";

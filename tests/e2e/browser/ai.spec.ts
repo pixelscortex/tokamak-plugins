@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { createApi, type FunctionReference } from "../../../node_modules/@tokamak/sdk/src/index";
+import { createApi, type FunctionReference } from "../../../node_modules/@tokamaq/sdk/src/index";
 import type { TurnView } from "../../../plugins/ai/src/server/_functions";
 import { connect } from "../../fake-agent/harness.mjs";
 import { agentChip, expectAgentOptions, pickAgentOption } from "./agent-picker";
@@ -342,7 +342,7 @@ test("a reloaded window starts its queued turns when the old turn ends", async (
       .getByRole("option", { name: new RegExp(first) })
       .click();
     await expect(
-      conversation(page).getByText("Interrupted · Tokamak was closed", { exact: true }),
+      conversation(page).getByText("Interrupted · Tokamaq was closed", { exact: true }),
     ).toBeVisible();
   } finally {
     for (const close of cleanup) close();

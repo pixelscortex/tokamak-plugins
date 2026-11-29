@@ -1,7 +1,7 @@
 // Generated plugin screen search types. Commit this file.
 export * from "../api";
-import type { ComponentAttributes as A } from "@tokamak/sdk/client";
-type Local1 = Exclude<import("@tokamak/sdk").ResultOf<typeof import("../../server/_generated/api").api.changes.diff>, import("@tokamak/sdk").MachineFailure | null>;
+import type { ComponentAttributes as A } from "@tokamaq/sdk/client";
+type Local1 = Exclude<import("@tokamaq/sdk").ResultOf<typeof import("../../server/_generated/api").api.changes.diff>, import("@tokamaq/sdk").MachineFailure | null>;
 type Local2 = Local1["files"][number];
 type Local3 = | { readonly kind: "hunk"; readonly text: string }
   | {
@@ -14,7 +14,7 @@ type P1 = Extract<NonNullable<import("plugin:chat/client").MessageProps>, object
 type P2 = Extract<NonNullable<P1 & { readonly $row: { readonly item: () => string; readonly index: () => number } }>, object>;
 type P3 = Extract<NonNullable<{ change: import("../lib/changes").ReplyChange }>, object>;
 type P4 = Extract<NonNullable<{ added: number; removed: number }>, object>;
-type P5 = Extract<NonNullable<{ threadId: import("@tokamak/sdk").Id<"threads">; turnId: string | undefined }>, object>;
+type P5 = Extract<NonNullable<{ threadId: import("@tokamaq/sdk").Id<"threads">; turnId: string | undefined }>, object>;
 type P6 = Extract<NonNullable<{ children: import("@solidjs/web").JSX.Element }>, object>;
 type P7 = Extract<NonNullable<{ number: number; diff: Local1 }>, object>;
 type P8 = Extract<NonNullable<P7 & { readonly $row: { readonly item: () => import("../../local/changes").FileDiff; readonly index: () => number } }>, object>;
@@ -22,7 +22,7 @@ type P9 = Extract<NonNullable<{ file: Local2 }>, object>;
 type P10 = Extract<NonNullable<P9 & { readonly $row: { readonly item: { readonly kind: "hunk"; readonly text: string; } | { readonly kind: "note" | "added" | "removed" | "context"; readonly old?: number | undefined; readonly new?: number | undefined; readonly text: string; }; readonly index: () => number } }>, object>;
 type P11 = Extract<NonNullable<{ row: Local3 }>, object>;
 type P12 = Extract<NonNullable<import("plugin:chat/client").HeaderProps>, object>;
-export declare const find: import("@tokamak/sdk/client").ScreenFind<{
+export declare const find: import("@tokamaq/sdk/client").ScreenFind<{
   "p": [["SnapshotNotice", P1], ["SnapshotNotice" | "div", P1], ["Note", P6], ["TurnReview" | "ScrollArea", P7, {"role":"note"}], ["PatchNote", P6]];
   "div": [["SnapshotNotice", P1], ["ChangeCard", P1], ["ChangeCard", P1], ["TurnReview" | "ScrollArea", P7], ["FilePatch" | "article", P9], ["PatchRow", P11], ["PatchRow", P11], ["PatchRow", P11], ["ReviewToggle", P12, {"role":"group","aria":{"label":"Layout"}}]];
   "ul": [["SnapshotNotice" | "div", P1, {"aria":{"label":"Skipped files"}}], ["TurnReview" | "ScrollArea", P7, {"aria":{"label":"Changed files"}}]];
@@ -63,4 +63,4 @@ export declare const find: import("@tokamak/sdk/client").ScreenFind<{
   "BranchChip": [[never, P12]];
   "ReviewToggle": [[never, P12]];
   "ReviewPanelMount": [[never, P12]];
-}, { "CardText":P3; "Counts":P4; "Note":P6; "TurnReview":P7; "FileCounts":P4; "FilePatch":P9; "PatchNote":P6; "PatchRow":P11; "ReviewPanel":P5 } & A<typeof import("@tokamak/ui"), "Icon"|"Row"|"ScrollArea"|"FileName"|"Chip"|"Button"> & A<typeof import("@tokamak/sdk/client"), "Region.Panel">>;
+}, { "CardText":P3; "Counts":P4; "Note":P6; "TurnReview":P7; "FileCounts":P4; "FilePatch":P9; "PatchNote":P6; "PatchRow":P11; "ReviewPanel":P5 } & A<typeof import("@tokamaq/ui"), "Icon"|"Row"|"ScrollArea"|"FileName"|"Chip"|"Button"> & A<typeof import("@tokamaq/sdk/client"), "Region.Panel">>;

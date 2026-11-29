@@ -1,7 +1,7 @@
 # Schema-based approval from a known child thread; the parent ends while the helper is still running.
 # ai auto-approves run.ask on Full access; Codex answers this CLI request directly without showing a question.
 {"read":"init","expect":{"method":"initialize"}}
-{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamak/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
+{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamaq/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
 {"read":"ready","expect":{"method":"initialized"}}
 {"read":"thread","expect":{"method":"thread/start","params":{"sandbox":"danger-full-access","approvalPolicy":"never"}}}
 {"out":{"id":{"$":"thread.id"},"result":{"thread":{"id":"codex-session","turns":[]},"model":"gpt-6.1-sol","reasoningEffort":"low"}}}

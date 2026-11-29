@@ -1,4 +1,4 @@
-import { createFunctions, provide } from "@tokamak/sdk";
+import { createFunctions, provide } from "@tokamaq/sdk";
 import { memberFolders } from "plugin:chat/contracts";
 import schema, { folderFields } from "./schema";
 

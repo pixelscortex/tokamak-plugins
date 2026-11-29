@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { cp, mkdir, readFile, readlink, readdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { authCaller, createApi, isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { api as sync } from "../../plugins/code-sync/src/server/_generated/api.ts";
 import { agentHarness, build, copySource, workspace } from "../fake-agent/harness.mjs";
 
@@ -12,7 +12,7 @@ export const { audit } = createApi("code-sync", ["audit:rows", "audit:list", "au
 export const agent = { id: "fake-agent", name: "Fake agent" };
 export const gate = ".sync-go";
 export const key = (...parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
-export const threadRefs = ({ threadId }) => "refs/tokamak/threads/" + threadId.split(":").at(-1);
+export const threadRefs = ({ threadId }) => "refs/tokamaq/threads/" + threadId.split(":").at(-1);
 export const write = (path, text) => ({ op: "write", path, text });
 
 export function gitBytes(cwd, ...args) {
@@ -28,7 +28,7 @@ async function installCodePlugins(h) {
   for (const id of ["code", "code-sync"])
     await copySource(join(workspace, "plugins", id), copy(id), join(workspace, "node_modules"));
   await writeFile(join(copy("code-sync"), "src/server/audit.ts"), `
-    import { action, v } from "@tokamak/sdk";
+    import { action, v } from "@tokamaq/sdk";
     import { query } from "./_functions";
     import { PACK_FIELD } from "../pack";
     export const rows = query({

@@ -2,8 +2,8 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn, Subscription } from "../src/client/lib/api";
 import * as desktop from "../src/client/lib/desktop";
 import { Profiles } from "../src/client/pages/profiles";
@@ -87,7 +87,7 @@ function mount() {
   document.body.append(root);
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient(transport)}>
+      <ClientContext value={new TokamaqClient(transport)}>
         <Profiles />
       </ClientContext>
     ),
@@ -130,9 +130,9 @@ test("the return finishes from the Awaiting sign-in card after the system browse
   const { signIn, finish } = mount();
   const user = userEvent.setup({ document });
   const dialog = await continueSignIn(user);
-  // Listening: Tokamak finishes by itself, and the field stays for another device or a return that did not come.
+  // Listening: Tokamaq finishes by itself, and the field stays for another device or a return that did not come.
   expect(
-    await dialog.findByText("Sign in in your browser. Tokamak finishes by itself when you are done."),
+    await dialog.findByText("Sign in in your browser. Tokamaq finishes by itself when you are done."),
   ).toBeTruthy();
   expect(
     dialog.getByText(

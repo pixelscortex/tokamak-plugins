@@ -1,5 +1,5 @@
-import type { CallerActionContext } from "@tokamak/sdk";
-import { agentCommand } from "@tokamak/sdk/agent-turn";
+import type { CallerActionContext } from "@tokamaq/sdk";
+import { agentCommand } from "@tokamaq/sdk/agent-turn";
 import type { Info } from "plugin:ai/contracts";
 import { AppServer, isRecord } from "./rpc";
 

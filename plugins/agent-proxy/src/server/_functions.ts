@@ -5,7 +5,7 @@ import {
   type Doc,
   type Id,
   type ModelFromSchema,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import type { Company } from "./addresses";
 import schema from "./schema";
 

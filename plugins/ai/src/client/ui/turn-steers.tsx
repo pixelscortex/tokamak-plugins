@@ -1,7 +1,7 @@
 import { For, Match, Show, Switch } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient } from "@tokamak/sdk/client";
-import { Avatar, Icon } from "@tokamak/ui";
+import { useClient } from "@tokamaq/sdk/client";
+import { Avatar, Icon } from "@tokamaq/ui";
 import { messageText, type MessageProps } from "plugin:chat/client";
 import { steerIcon } from "../lib/icons";
 import { useTurn } from "../lib/replies";

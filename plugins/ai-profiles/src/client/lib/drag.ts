@@ -2,7 +2,7 @@ import { createSignal, onCleanup } from "solid-js";
 
 /**
  * Dragging subscription cards into profiles, and rows inside a profile, with
- * pointer events: neither `@tokamak/ui` nor ui-sdk has drag and drop (ui-sdk's
+ * pointer events: neither `@tokamaq/ui` nor ui-sdk has drag and drop (ui-sdk's
  * `gesture` is for swipes and presses), and the job is small enough not to need
  * a library. Mouse and pen only: a touch on a card scrolls the page, as before.
  *

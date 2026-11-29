@@ -1,6 +1,6 @@
 import { render, type JSX } from "@solidjs/web";
-import { fail, TokamakClient, type ClientTransport, type Id, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { fail, TokamaqClient, type ClientTransport, type Id, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { MessageProps } from "plugin:chat/client";
 import { For, Show, flush } from "solid-js";
 import { afterEach, expect, test, vi } from "vitest";
@@ -31,7 +31,7 @@ function fixture(name: string, count: number) {
     },
   })) as MessageProps[];
   const action = vi.fn<NonNullable<ClientTransport["action"]>>();
-  const client = new TokamakClient({
+  const client = new TokamaqClient({
     action,
     query: async () =>
       replies.map(({ message }) => ({ _id: message._id, replyId: message._id, state: "done" })),

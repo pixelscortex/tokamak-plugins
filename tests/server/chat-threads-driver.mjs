@@ -1,12 +1,12 @@
 import { testModules, testTemp } from "../support/paths.mjs";
-// End to end for chat on the new API: the real tokamak-server binary, the real
+// End to end for chat on the new API: the real tokamaq-server binary, the real
 // chat build, two real WebSocket clients ("windows") and chat's real local part
 // in its plugin process. Checks what a person sees: thread rows, messages, live updates in a
 // second window, folders, and the "No folder" thread's own folder on disk.
 import assert from "node:assert/strict";
 import { cp, mkdir, mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { join, sep } from "node:path";
-import { createApi } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { createApi } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import {
   build,
   connect as connectWindow,
@@ -20,7 +20,7 @@ import {
 } from "../fake-agent/harness.mjs";
 
 const binary = process.argv[2];
-assert.ok(binary, "Expected the path to the tokamak-server binary");
+assert.ok(binary, "Expected the path to the tokamaq-server binary");
 const target = testTemp;
 await mkdir(target, { recursive: true });
 const scratch = await mkdtemp(join(target, "chat-threads-"));
@@ -85,7 +85,7 @@ try {
   const home = join(scratch, "home");
   await mkdir(home);
   const { launch, stop } = await startRunner({
-    binary: process.env.TOKAMAK_TEST_RUNNER_BIN,
+    binary: process.env.TOKAMAQ_TEST_RUNNER_BIN,
     plugins,
     directory: join(home, "app-data"),
     env: { HOME: home },
@@ -273,5 +273,5 @@ try {
     server.kill("SIGTERM");
     await server.exited;
   }
-  if (!process.env.TOKAMAK_TEST_TEMP) await rm(scratch, { recursive: true });
+  if (!process.env.TOKAMAQ_TEST_TEMP) await rm(scratch, { recursive: true });
 }

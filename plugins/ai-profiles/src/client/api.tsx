@@ -4,7 +4,7 @@
  */
 export { Profiles } from "./pages/profiles";
 
-import { append } from "@tokamak/sdk/client";
+import { append } from "@tokamaq/sdk/client";
 import * as ai from "plugin:ai/client";
 import * as chat from "plugin:chat/client";
 import {

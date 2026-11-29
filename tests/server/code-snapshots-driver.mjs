@@ -36,7 +36,7 @@ const h = await agentHarness({ binary: process.argv[2], name: "code-snapshots" }
 const { ai, chat } = h.api;
 const source = join(workspace, "plugins/code");
 const maxNewFileBytes = 1_000_000;
-const threadRef = (id) => `refs/tokamak/threads/${id.split(":")[1]}`;
+const threadRef = (id) => `refs/tokamaq/threads/${id.split(":")[1]}`;
 const turnRef = (threadId, turnId) => `${threadRef(threadId)}/turns/${turnId.split(":")[1]}`;
 
 try {
@@ -45,7 +45,7 @@ try {
   const { api: code } = await import(join(source, "src/server/_generated/api.ts"));
   await installThirdPartyHook();
   const address = await h.serve("snapshots", {
-    env: { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxNewFileBytes) },
+    env: { TOKAMAQ_SYNC_MAX_FILE_BYTES: String(maxNewFileBytes) },
   });
   const runner = h.runner(address);
   assert.ok(runner, "Code process tests require the Runner");
@@ -133,14 +133,14 @@ async function installThirdPartyHook() {
   await writeFile(
     join(folder, "plugin.ts"),
     `
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin({ id: "other-hook", version: "1.0.0", depends: ["ai"] });
 `,
   );
   await writeFile(
     join(folder, "src/server/hook.ts"),
     `
-import { action, provide } from "@tokamak/sdk";
+import { action, provide } from "@tokamaq/sdk";
 import { turnHooks, type TurnInfo } from "plugin:ai/contracts";
 export const hooks = provide(turnHooks, {
   before: action({ on: "caller", handler: async (ctx, turn: TurnInfo) => {
@@ -215,7 +215,7 @@ async function start(desk, folder, text = "Make an edit") {
   return { ...sent, run, post, reply, edited, turns };
 }
 
-function refs(git, root = "refs/tokamak/threads") {
+function refs(git, root = "refs/tokamaq/threads") {
   return git("for-each-ref", "--format=%(refname)", root).split("\n").filter(Boolean);
 }
 
@@ -337,7 +337,7 @@ async function snapshotFailures(desk, code) {
   const { folder, git } = await project("write-failures");
   const thread = await start(desk, folder);
   const { threadId } = thread;
-  const blocked = join(folder, ".git/refs/tokamak");
+  const blocked = join(folder, ".git/refs/tokamaq");
   await writeFile(blocked, "block the ref namespace");
   const before = await thread.run(thread.messageId, "edit-fail");
   assert.equal(before.state, "failed");
@@ -369,7 +369,7 @@ async function snapshotFailures(desk, code) {
 
 async function gitAppearsMidTurn(desk) {
   // A folder under the checkout would discover the checkout's Git repository.
-  const folder = await mkdtemp(join(tmpdir(), "tokamak-without-git-"));
+  const folder = await mkdtemp(join(tmpdir(), "tokamaq-without-git-"));
   try {
     const git = gitAt(folder);
     const thread = await start(desk, folder);
@@ -466,7 +466,7 @@ async function withoutDataFolder() {
   await cp(h.plugins, plugins, { recursive: true });
   for (const id of ["chat", "code"]) {
     const plugin = join(plugins, id);
-    await editBundle(plugin, "delete process.env.TOKAMAK_APP_DATA_DIR;");
+    await editBundle(plugin, "delete process.env.TOKAMAQ_APP_DATA_DIR;");
   }
   // Use the actual Runner against that installed build. A manifest for each
   // changed local bundle must also be served by the workspace it connects to.

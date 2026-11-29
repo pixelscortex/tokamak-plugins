@@ -8,9 +8,9 @@ import {
   type Id,
   type MutationContext,
   type QueryContext,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
-import { agentTurnHistory } from "@tokamak/sdk/agent-turn";
+import { agentTurnHistory } from "@tokamaq/sdk/agent-turn";
 import { isSendersDevice } from "../shared/turn-shared";
 import { FORCE_STOP_MS } from "../shared/turn-timing";
 import { ACTIVE, mutation, query, view, type Model, type Turn, activeTurnOf, isActive } from "./_functions";

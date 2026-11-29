@@ -1,5 +1,5 @@
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import type { Answer } from "../../contracts";
 import { api } from "./agents";
 import { windowAction } from "./window-actions";
@@ -18,7 +18,7 @@ export interface Waiting {
 /** Every question waiting for this person on this device; empty until the row has connected. */
 const waiting = state<readonly Waiting[]>([]);
 
-let watching: TokamakClient | undefined;
+let watching: TokamaqClient | undefined;
 let stop: (() => void) | undefined;
 
 /**
@@ -26,7 +26,7 @@ let stop: (() => void) | undefined;
  * window connection. Started by the agent row with the window's client, so
  * the card's `when` can read `questionFor` without a subscription per composer.
  */
-export function watchQuestions(client: TokamakClient): void {
+export function watchQuestions(client: TokamaqClient): void {
   if (watching === client) return;
   stop?.();
   watching = client;
@@ -52,7 +52,7 @@ export const answers: readonly { readonly answer: Answer; readonly label: string
  * Whether the calling window’s Runner still holds the question. False for a
  * question from before the app quit: the card says it expired straight away.
  */
-export async function stillAsked(client: TokamakClient, question: Waiting): Promise<boolean> {
+export async function stillAsked(client: TokamaqClient, question: Waiting): Promise<boolean> {
   return (
     (await windowAction(client, api.run.pending, { turnId: question.turnId, questionId: question.id })) ===
     true
@@ -63,7 +63,7 @@ export async function stillAsked(client: TokamakClient, question: Waiting): Prom
  * Sends the answer to the calling window’s Runner, which runs the turn. Resolves
  * false when the question has expired (the app that asked it has quit).
  */
-export async function sendAnswer(client: TokamakClient, question: Waiting, answer: Answer): Promise<boolean> {
+export async function sendAnswer(client: TokamaqClient, question: Waiting, answer: Answer): Promise<boolean> {
   const result = await windowAction(client, api.run.answer, {
     turnId: question.turnId,
     questionId: question.id,

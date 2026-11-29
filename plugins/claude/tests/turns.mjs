@@ -1,4 +1,4 @@
-// Drives the installed Claude provider through a real Tokamak server. CI plays
+// Drives the installed Claude provider through a real Tokamaq server. CI plays
 // sanitized recordings; --live opts into the official CLI on this computer.
 import assert from "node:assert/strict";
 import { chmod, cp, mkdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
@@ -33,14 +33,14 @@ const { ai, chat } = h.api;
 const wire = turnWire();
 const executable = () => join(h.scratch, "bin", "claude");
 const cleanup = [];
-const hello = "Remember the code word TIDAL. Reply only: Hello Tokamak.";
+const hello = "Remember the code word TIDAL. Reply only: Hello Tokamaq.";
 const recall = "What was the code word? Reply only with the code word.";
 const counting =
   "Print the integers from 1 through 1000, with a separate line for each integer. Do not use tools.";
 const longCommand =
   "Use Bash to run the exact command sleep 20. Then reply only TOO_LATE. Do not invoke any other tool.";
 const todo =
-  "Use TodoWrite to create a task called Write fixture, state in_progress. Use Write to create todo-smoke.txt with TOKAMAK_TEST as content. Use an Explore helper to check whether this file exists, without reading other files. Mark the task completed with TodoWrite, then say DONE.";
+  "Use TodoWrite to create a task called Write fixture, state in_progress. Use Write to create todo-smoke.txt with TOKAMAQ_TEST as content. Use an Explore helper to check whether this file exists, without reading other files. Mark the task completed with TodoWrite, then say DONE.";
 try {
   await h.assertLocalRuntime();
   build(source);
@@ -50,7 +50,7 @@ try {
     await installReplay();
   }
   const launch = live ? undefined : await installLaunchHook(h);
-  const runner = live && binary.split(/[\\/]/).pop()?.startsWith("tokamak-runner");
+  const runner = live && binary.split(/[\\/]/).pop()?.startsWith("tokamaq-runner");
   const address = runner ? undefined : await h.serve("local", { windowRouted: !live });
   const client = live
     ? await realClient(address)
@@ -78,7 +78,7 @@ try {
     const personal = join(h.home, ".claude");
     const personalLogin = join(personal, ".credentials.json");
     await writeFile(personalLogin, "signed-out");
-    const hookEnv = { TOKAMAK_LAUNCH_TEST: LAUNCH_VALUE, CLAUDE_CONFIG_DIR: personal };
+    const hookEnv = { TOKAMAQ_LAUNCH_TEST: LAUNCH_VALUE, CLAUDE_CONFIG_DIR: personal };
     await launch.set(hookEnv);
     try {
       const folder = await caseFolder("hello-launch");
@@ -93,7 +93,7 @@ try {
       assert.equal(await Bun.file(join(folder, "isolated-home")).exists(), false);
 
       const auth = { ...hookEnv, ANTHROPIC_API_KEY: "fake-turn-key-1" };
-      await launch.set({ ...auth, TOKAMAK_REPLAY_OLD: "old-cli-fixture" });
+      await launch.set({ ...auth, TOKAMAQ_REPLAY_OLD: "old-cli-fixture" });
       const { threadId, messageId } = await client.mutation(h.api.chat.threads.start, {
         text: hello,
         folder: { kind: "chosen", path: folder },
@@ -110,12 +110,12 @@ try {
       assert.equal(await Bun.file(join(folder, "isolated-home")).exists(), false);
       await launch.set(auth, ["--permission-mode=default"]);
       const owned = await turns.run(folder, hello, { state: "failed" });
-      assert.match(owned.error, /launch-first.*--permission-mode.*Tokamak/);
+      assert.match(owned.error, /launch-first.*--permission-mode.*Tokamaq/);
       assert.equal(await Bun.file(join(folder, "isolated-home")).exists(), false);
 
       await launch.set(auth, ["--disable-slash-commands"]);
       const isolated = await turns.run(folder, hello);
-      assert.equal(isolated.text, "Hello Tokamak.");
+      assert.equal(isolated.text, "Hello Tokamaq.");
       assert.ok(isolated.row.sessionId);
       const home = await readFile(join(folder, "isolated-home"), "utf8");
       assert.match(home, /[/]ai[/]launch-homes[/]/);
@@ -305,14 +305,14 @@ async function resume(turns, run) {
           async during(turn) {
             const part = await turn.firstText();
             assert.equal(part.status, "streaming");
-            assert.equal(part.parts[0].text, "Hello Tokamak");
+            assert.equal(part.parts[0].text, "Hello Tokamaq");
             const lastWrite = wire.hold(".");
             try {
               await h.gate(await caseFolder("hello"), "go");
               await lastWrite.pending();
               const saved = await turn.messageUntil(
                 "the final text saved while its acknowledgement is held",
-                (message) => message.parts[0]?.text === "Hello Tokamak.",
+                (message) => message.parts[0]?.text === "Hello Tokamaq.",
               );
               assert.equal(saved.status, "streaming");
               assert.equal(lastWrite.finishSent(), false);
@@ -323,9 +323,9 @@ async function resume(turns, run) {
         },
   );
   assert.ok(first.row.sessionId);
-  if (live) assert.match(first.text, /Hello Tokamak\./);
+  if (live) assert.match(first.text, /Hello Tokamaq\./);
   else {
-    assert.equal(first.text, "Hello Tokamak.");
+    assert.equal(first.text, "Hello Tokamaq.");
     assert.equal(first.row.sessionId, "ed0f9193-a023-4ab1-a74c-a8bba2877dc3");
   }
 
@@ -497,7 +497,7 @@ async function reports(run) {
   const helperText = await progress.helper(helper);
   if (live) {
     assert.ok(helperText.trim(), "the helper's report can be opened");
-    assert.equal(await readFile(join(progress.folder, "todo-smoke.txt"), "utf8"), "TOKAMAK_TEST");
+    assert.equal(await readFile(join(progress.folder, "todo-smoke.txt"), "utf8"), "TOKAMAQ_TEST");
     assert.ok(progress.reply.usage.outputTokens > 0);
   } else {
     assert.match(helperText, /exists/i);

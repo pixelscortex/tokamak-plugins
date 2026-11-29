@@ -1,5 +1,5 @@
-import { isServerCall, pluginOnly, v, type AuthContext, type DatabaseWriter, type Id } from "@tokamak/sdk";
-import { omittedHistoryNote } from "@tokamak/sdk/agent-turn";
+import { isServerCall, pluginOnly, v, type AuthContext, type DatabaseWriter, type Id } from "@tokamaq/sdk";
+import { omittedHistoryNote } from "@tokamaq/sdk/agent-turn";
 import { DEFAULT_TITLE, mutation, nonempty, query, thread, type Model } from "../_functions";
 import { jsonBytes } from "./parts";
 import { recentMessages } from "./_tail";

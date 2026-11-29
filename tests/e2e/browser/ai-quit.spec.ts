@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test, expect, type Page } from "@playwright/test";
-import { createApi, type FunctionReference } from "../../../node_modules/@tokamak/sdk/src/index";
+import { createApi, type FunctionReference } from "../../../node_modules/@tokamaq/sdk/src/index";
 import type { TurnView } from "../../../plugins/ai/src/server/_functions";
 import { connect } from "../../fake-agent/harness.mjs";
 import { pickAgentOption } from "./agent-picker";

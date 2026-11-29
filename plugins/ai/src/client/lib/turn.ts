@@ -1,4 +1,4 @@
-import { isFailure, type TokamakClient } from "@tokamak/sdk";
+import { isFailure, type TokamaqClient } from "@tokamaq/sdk";
 import { onSent, type Sent } from "plugin:chat/client";
 import { runWindowTurn } from "./turn-controls";
 import { errorText, hookRunnerUpdate } from "../../shared/turn-shared";
@@ -13,7 +13,7 @@ import { releaseOrphanedTurns } from "./release";
  * with the thread's choices (`threadChoices`). Without an agent, the message
  * stays plain chat.
  */
-export async function startTurn(client: TokamakClient, sent: Sent): Promise<void> {
+export async function startTurn(client: TokamaqClient, sent: Sent): Promise<void> {
   notice.set(undefined);
   machineNotice.set(undefined);
   try {
@@ -55,11 +55,11 @@ export async function startTurn(client: TokamakClient, sent: Sent): Promise<void
   }
 }
 
-let queueClient: TokamakClient | undefined;
+let queueClient: TokamaqClient | undefined;
 let unlistenQueue: (() => void) | undefined;
 
 /** Once chat has a connection, keep the queue alive when its composers unmount. */
-export function listenForQueue(client: TokamakClient): void {
+export function listenForQueue(client: TokamaqClient): void {
   if (queueClient === client) return;
   unlistenQueue?.();
   queueClient = client;
@@ -67,7 +67,7 @@ export function listenForQueue(client: TokamakClient): void {
   void releaseOrphanedTurns(client).catch(() => {});
 }
 
-const listening = Symbol.for("tokamak.ai.onSent");
+const listening = Symbol.for("tokamaq.ai.onSent");
 type Listening = typeof globalThis & { [listening]?: () => void };
 
 /**

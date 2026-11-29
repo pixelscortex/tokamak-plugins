@@ -1,8 +1,8 @@
 import { For, Match, Show, Switch, createEffect, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure, type Id, type MachineFailure, type ResultOf, type TokamakClient } from "@tokamak/sdk";
-import { useClient } from "@tokamak/sdk/client";
-import { FileName, Icon, Row, ScrollArea } from "@tokamak/ui";
+import { isFailure, type Id, type MachineFailure, type ResultOf, type TokamaqClient } from "@tokamaq/sdk";
+import { useClient } from "@tokamaq/sdk/client";
+import { FileName, Icon, Row, ScrollArea } from "@tokamaq/ui";
 import { api } from "../../server/_generated/api";
 import { turnsOf } from "../lib/changes";
 import { fileCodeIcon } from "../lib/icons";
@@ -21,7 +21,7 @@ type Loaded =
 const LINE_BUDGET = "3,000";
 
 /** The turn to show: the one asked for, or the latest turn that changed files. */
-async function load(client: TokamakClient, threadId: Id<"threads">, turnId?: string): Promise<Loaded> {
+async function load(client: TokamaqClient, threadId: Id<"threads">, turnId?: string): Promise<Loaded> {
   const turns = await turnsOf(client, threadId, { fresh: true });
   let turn = turns.find((candidate) => candidate.turnId === turnId);
   // From the header's control: the counts are cheap to read, so find the turn with them first.

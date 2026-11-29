@@ -1,6 +1,6 @@
-import type { TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
-import type { Status } from "@tokamak/ui";
+import type { TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
+import type { Status } from "@tokamaq/ui";
 import type { Turn } from "../../server/_functions";
 import { ACTIVE } from "../../shared/turn-shared";
 import { api } from "./agents";
@@ -54,7 +54,7 @@ export function statusOf(threadId: string): ThreadStatus | undefined {
 // One live query for the whole list, whatever rows are drawn: each row's status
 // part registers its thread here, and the query follows the set of rows.
 const shown = new Map<string, number>();
-let client: TokamakClient | undefined;
+let client: TokamaqClient | undefined;
 let unsubscribe: (() => void) | undefined;
 let pending = false;
 
@@ -74,7 +74,7 @@ function resubscribe() {
 }
 
 /** Follows `threadId` while its row is drawn; returns the function that stops. */
-export function followThread(connection: TokamakClient, threadId: string): () => void {
+export function followThread(connection: TokamaqClient, threadId: string): () => void {
   if (client !== connection) {
     client = connection;
     resubscribe();

@@ -5,14 +5,14 @@ import { join } from "node:path";
 import { connect, within } from "../fake-agent/harness.mjs";
 import { agentTurns } from "../fake-agent/agent-turn.mjs";
 import { startRunner } from "../fake-agent/start-runner.ts";
-import { createApi } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { createApi } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { channelFixtures, checkSkew, exerciseChannels } from "./support/agent-channel.mjs";
 import { prepareReplayAgents } from "./support/agents.mjs";
 import { editBundle, inspectHosts, reload, until } from "../support/routing.mjs";
 import { cleanScratch } from "./support/scratch.mjs";
 
 const scratch = await mkdtemp(join(testTemp, "agent-routing-"));
-const helloClaude = "Remember the code word TIDAL. Reply only: Hello Tokamak.";
+const helloClaude = "Remember the code word TIDAL. Reply only: Hello Tokamaq.";
 const helloCodex = "Reply only: Hello from Codex.";
 const permit = "Use Bash exactly once to run the command touch permit-probe.txt. Then give its output.";
 const remember =
@@ -20,7 +20,7 @@ const remember =
 try {
   await exercise();
 } finally {
-  if (!process.env.TOKAMAK_TEST_TEMP) await cleanScratch(scratch);
+  if (!process.env.TOKAMAQ_TEST_TEMP) await cleanScratch(scratch);
 }
 
 function processInfo(pid) {
@@ -172,7 +172,7 @@ await fixtureWrite(${JSON.stringify(evals)}, "evaluated\\n", { flag: "a" });
       d.release();
     }
     const [completedClaude, completedCodex] = await Promise.all([c.result, d.result]);
-    assert.equal(completedClaude.text, "Hello Tokamak.");
+    assert.equal(completedClaude.text, "Hello Tokamaq.");
     assert.equal(completedClaude.row.sessionId, "ed0f9193-a023-4ab1-a74c-a8bba2877dc3");
     assert.deepEqual(completedClaude.reply.usage, {
       inputTokens: 27422,
@@ -278,7 +278,7 @@ await fixtureWrite(${JSON.stringify(evals)}, "evaluated\\n", { flag: "a" });
       threadId: failedClaude.threadId,
     });
     assert.equal(retry.threadId, failedClaude.threadId);
-    assert.equal(retry.text, "Hello Tokamak.");
+    assert.equal(retry.text, "Hello Tokamaq.");
     console.log("Claude restarted and completed a new turn on the thread whose turn failed.");
     await exerciseChannels({ client: window, open, ai, chat, scratch, folder, processInfo, claudeTurns });
   } finally {

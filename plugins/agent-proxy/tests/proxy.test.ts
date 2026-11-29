@@ -3,7 +3,7 @@ import { request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { createApi, type FunctionReference, type TokamakClient } from "@tokamak/sdk";
+import { createApi, type FunctionReference, type TokamaqClient } from "@tokamaq/sdk";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { blockingProxy, cliEnvironment, empty, run } from "./cli-sandbox";
 import { startFakeCompanies } from "./fake-companies";
@@ -79,7 +79,7 @@ if (!available.length) console.log("Skipping: build both server binaries and plu
 describe.skipIf(!available.length).each(available)("Subscription proxy on the $name", (build) => {
   let fake: Awaited<ReturnType<typeof startFakeCompanies>>;
   let workspace: Workspace;
-  let client: TokamakClient;
+  let client: TokamaqClient;
   const secrets: string[] = [];
 
   beforeAll(async () => {
@@ -144,7 +144,7 @@ describe.skipIf(!available.length).each(available)("Subscription proxy on the $n
         accept: "text/event-stream",
         "chatgpt-account-id": "untrusted-workspace",
         "openai-beta": "responses=test",
-        originator: "tokamak",
+        originator: "tokamaq",
         session_id: "old-session",
         "session-id": "session",
         "thread-id": "thread",
@@ -284,7 +284,7 @@ describe.skipIf(!available.length).each(available)("Subscription proxy on the $n
         authorization: `Bearer ${first.account.accessToken}`,
         "chatgpt-account-id": first.account.id,
         "openai-beta": "responses=test",
-        originator: "tokamak",
+        originator: "tokamaq",
         session_id: "old-session",
         "session-id": "session",
         "thread-id": "thread",
@@ -832,7 +832,7 @@ describe.skipIf(!available.length).each(available)("Subscription proxy on the $n
     "installed Claude Code completes a turn with a path-prefixed base URL and a fake bearer key",
     { timeout: 45_000 },
     async (context) => {
-      const home = await mkdtemp(join(tmpdir(), "tokamak-claude-proxy-"));
+      const home = await mkdtemp(join(tmpdir(), "tokamaq-claude-proxy-"));
       const blocked = await blockingProxy();
       try {
         const env = cliEnvironment(home, blocked.url);

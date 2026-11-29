@@ -1,4 +1,4 @@
-import { defineSchema, defineTable, v, type Infer } from "@tokamak/sdk";
+import { defineSchema, defineTable, v, type Infer } from "@tokamaq/sdk";
 import { PACK_MAX_BYTES } from "../pack";
 
 export const baseState = v.union(

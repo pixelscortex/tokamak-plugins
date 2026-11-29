@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { action, v } from "@tokamak/sdk";
+import { action, v } from "@tokamaq/sdk";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -16,7 +16,7 @@ export const send = action({
   on: "caller",
   args: { ...turn, scratch: v.string() },
   handler: async (ctx, { scratch, ...turn }) => {
-    if (!/^tokamak-version-[A-Za-z0-9]+$/.test(scratch))
+    if (!/^tokamaq-version-[A-Za-z0-9]+$/.test(scratch))
       throw new Error("Invalid code bundle scratch folder.");
     if (!await ctx.runQuery(chat.getThread, { threadId: turn.threadId }) || !await isSender(ctx, turn))
       throw new Error("Only the device that sent this turn can share its code.");

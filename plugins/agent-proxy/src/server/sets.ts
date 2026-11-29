@@ -1,4 +1,4 @@
-import { fail, pluginOnly, v, type Id, type QueryContext } from "@tokamak/sdk";
+import { fail, pluginOnly, v, type Id, type QueryContext } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 import {
   action,
@@ -74,7 +74,7 @@ export const turnKey = pluginOnly(
       const owner = ownerOf(ctx.auth);
       const origin = await ctx.server.url();
       if (!origin)
-        return fail("MissingServerOrigin", { message: "Set TOKAMAK_PUBLIC_URL to hand out turn keys." });
+        return fail("MissingServerOrigin", { message: "Set TOKAMAQ_PUBLIC_URL to hand out turn keys." });
       const key = randomToken();
       const saved = await ctx.runMutation(internal.sets.issue, {
         owner,

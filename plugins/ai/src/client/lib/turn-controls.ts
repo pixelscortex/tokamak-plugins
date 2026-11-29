@@ -1,5 +1,5 @@
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import { onDraftSubmit, type DraftSubmission } from "plugin:chat/client";
 import type { TurnView } from "../../server/_functions";
 import { errorText } from "../../shared/turn-shared";
@@ -25,7 +25,7 @@ function track(messageId: string, delta: number) {
 }
 
 /** Track actions this window admitted so other windows on the same device only get Stop. */
-export async function runWindowTurn(client: TokamakClient, input: Parameters<typeof runLocalTurn>[1]) {
+export async function runWindowTurn(client: TokamaqClient, input: Parameters<typeof runLocalTurn>[1]) {
   track(input.messageId, 1);
   try {
     return await runLocalTurn(client, input);
@@ -43,7 +43,7 @@ export function activeFor(threadId: string | undefined) {
 
 /** Intercept drafts when the caller can run the thread's agent on this device. */
 export function onTurnDraft(
-  client: TokamakClient,
+  client: TokamaqClient,
   threadId: () => string,
   canRun: () => boolean,
   senderId: () => string,
@@ -55,7 +55,7 @@ export function onTurnDraft(
 }
 
 async function submit(
-  client: TokamakClient,
+  client: TokamaqClient,
   { threadId, text, intent }: DraftSubmission,
   senderId: string,
 ) {
@@ -77,7 +77,7 @@ async function submit(
   return true;
 }
 
-export async function enqueueTurn(client: TokamakClient, threadId: string, text: string, ahead = false) {
+export async function enqueueTurn(client: TokamaqClient, threadId: string, text: string, ahead = false) {
   // A queued turn keeps the thread's choices as they are now.
   const picked = await threadChoices(client, threadId, false);
   if (!picked) throw new Error("Choose an agent before queuing a message.");
@@ -93,7 +93,7 @@ export async function enqueueTurn(client: TokamakClient, threadId: string, text:
   });
 }
 
-export async function stopTurn(client: TokamakClient, turnId: Id<"turns">, local: boolean) {
+export async function stopTurn(client: TokamaqClient, turnId: Id<"turns">, local: boolean) {
   try {
     if (!local) {
       await client.mutation(api.turns.stop, { turnId });
@@ -111,7 +111,7 @@ export async function stopTurn(client: TokamakClient, turnId: Id<"turns">, local
   }
 }
 
-export async function forceStopTurn(client: TokamakClient, turnId: Id<"turns">) {
+export async function forceStopTurn(client: TokamaqClient, turnId: Id<"turns">) {
   try {
     const result = await windowAction(client, api.run.forceStop, { turnId });
     if (isFailure(result))

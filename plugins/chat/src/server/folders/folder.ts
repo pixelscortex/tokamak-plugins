@@ -1,4 +1,4 @@
-import { v, type Infer } from "@tokamak/sdk";
+import { v, type Infer } from "@tokamaq/sdk";
 
 /** A thread's folder: one the person chose, or ("No folder") an empty one of its own. */
 export const folder = v.union(

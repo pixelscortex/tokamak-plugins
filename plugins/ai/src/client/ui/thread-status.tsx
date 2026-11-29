@@ -1,8 +1,8 @@
 import { For, Show, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient, useQuery } from "@tokamak/sdk/client";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
 import type { ThreadRowProps } from "plugin:chat/client";
-import { StatusIcon, rowVariants } from "@tokamak/ui";
+import { StatusIcon, rowVariants } from "@tokamaq/ui";
 import { api, modelLabel } from "../lib/agents";
 import { AgentMark } from "./agent-mark";
 import { followThread, iconFor, isWorking, statusOf } from "../lib/thread-status";

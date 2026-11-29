@@ -1,8 +1,8 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure } from "@tokamak/sdk";
-import { useClient, useQuery } from "@tokamak/sdk/client";
-import { Button, Dialog, Icon } from "@tokamak/ui";
+import { isFailure } from "@tokamaq/sdk";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
+import { Button, Dialog, Icon } from "@tokamaq/ui";
 import { api, type Subscription } from "../lib/api";
 import { countOf, titleOf } from "../lib/format";
 import { manageGlyphs, openSubscription, removing } from "../lib/manage";
@@ -52,7 +52,7 @@ function Confirm(props: { subscription: Subscription }): JSX.Element {
     <>
       <Dialog.Title>Remove {name()}?</Dialog.Title>
       <Dialog.Description>
-        Its accounts and their logins are deleted from Tokamak. To use it again, add it and sign in again.
+        Its accounts and their logins are deleted from Tokamaq. To use it again, add it and sign in again.
       </Dialog.Description>
       <Show
         when={uses.data()?.length}

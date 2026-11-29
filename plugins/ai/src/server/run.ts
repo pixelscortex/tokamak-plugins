@@ -10,8 +10,8 @@ import {
   type Id,
   type Infer,
   type CallerActionContext,
-} from "@tokamak/sdk";
-import { hasLocalChannel } from "@tokamak/sdk/agent-turn";
+} from "@tokamaq/sdk";
+import { hasLocalChannel } from "@tokamaq/sdk/agent-turn";
 import { agent, type LaunchSettings, type Run, type Usage } from "../contracts";
 import { errorText, hookRunnerUpdate, setupReason } from "../shared/turn-shared";
 import { controlFor, noRunningTurn, turnControl } from "./controls";
@@ -362,7 +362,7 @@ async function resolveLaunch(
       const owned = ownedAgentLaunchArg(agentId, value.args);
       if (owned)
         return {
-          error: `Could not start the turn: plugin "${plugin}" supplied ${owned}, which Tokamak sets.`,
+          error: `Could not start the turn: plugin "${plugin}" supplied ${owned}, which Tokamaq sets.`,
         };
       if (value.provider) {
         if (provider)

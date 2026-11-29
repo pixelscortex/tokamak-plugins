@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { cp, mkdir, readFile, stat, unlink, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { authCaller, createApi, isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { FORCE_STOP_MS } from "../../plugins/ai/src/shared/turn-timing.ts";
 import { agentHarness, build, copySource, within, workspace } from "../fake-agent/harness.mjs";
 import { checkProfileTurns } from "../fake-agent/profile-turns.mjs";
@@ -40,7 +40,7 @@ try {
   await withoutAgents();
   await checkLaunchSettings(h);
   const profileHarness = await agentHarness({
-    binary: process.env.TOKAMAK_TEST_RUNNER_BIN,
+    binary: process.env.TOKAMAQ_TEST_RUNNER_BIN,
     name: "profile-turns",
   });
   try {

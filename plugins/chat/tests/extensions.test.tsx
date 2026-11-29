@@ -3,11 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { createSignal, flush } from "solid-js";
 import { render } from "@solidjs/web";
 import { expect, test, vi } from "vitest";
-import { TokamakClient, type ClientTransport, type Id } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
-import { ExtensionProvider, RegionOutlet, RegionProvider, ShortcutContext } from "@tokamak/sdk/client";
-import { RowList } from "@tokamak/ui";
-import { createPluginLoader, type PluginModuleHost } from "@tokamak/runtime/plugins";
+import { TokamaqClient, type ClientTransport, type Id } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
+import { ExtensionProvider, RegionOutlet, RegionProvider, ShortcutContext } from "@tokamaq/sdk/client";
+import { RowList } from "@tokamaq/ui";
+import { createPluginLoader, type PluginModuleHost } from "@tokamaq/runtime/plugins";
 import {
   Chat,
   Composer,
@@ -81,7 +81,7 @@ test("another plugin adds to chat's composer, message, empty thread, list row an
   const last = message("chat/messages:m2", "Keep the totals exact");
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient({} as never)}>
+      <ClientContext value={new TokamaqClient({} as never)}>
         <ExtensionProvider host={loader}>
           <Empty folders={[]} folder={{ kind: "own" }} onFolder={() => {}} />
           <Composer
@@ -154,7 +154,7 @@ function liveChat(initial: MessageDoc[]) {
       return () => {};
     },
   };
-  return { client: new TokamakClient(transport), publish };
+  return { client: new TokamaqClient(transport), publish };
 }
 
 test("open reply actions stay mounted as chat receives fresh message rows", async () => {
@@ -245,7 +245,7 @@ test("another plugin can hold Send in one thread's composer, for the button and 
   const other = "chat/threads:t2" as Id<"threads">;
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient({} as never)}>
+      <ClientContext value={new TokamaqClient({} as never)}>
         <ExtensionProvider host={loader}>
           {[threadId, other].map((id) => (
             <Composer

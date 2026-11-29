@@ -41,7 +41,7 @@ end it: `AlreadyAdded`, `Gone`, `Expired`, `Cancelled`, `NotFound`.
 
 ## Subscription proxy
 
-Set `TOKAMAK_PUBLIC_URL` to the server origin reachable from both CLIs.
+Set `TOKAMAQ_PUBLIC_URL` to the server origin reachable from both CLIs.
 `turnKey({ set, lease, company })` issues a company-bound key for that set.
 For Claude, the address remains `<origin>/plugins/agent-proxy/<set>`;
 the launcher supplies it as `ANTHROPIC_BASE_URL` and the key as
@@ -236,7 +236,7 @@ whoever can read the server's database can read them. No function logs them.
 `src/server/addresses.ts` is the only source of production addresses. Call
 `await companyAddresses(ctx)` from a server action. The OpenAI API base is the
 ChatGPT backend root: append `/codex/responses`, `/codex/models`, or
-`/wham/usage`. An administrator can set `TOKAMAK_AGENT_PROXY_ADDRESSES` on the
+`/wham/usage`. An administrator can set `TOKAMAQ_AGENT_PROXY_ADDRESSES` on the
 server or in the installation's `.env.local`. Its JSON must have exactly two
 provider keys, `anthropic` and `openai`, each with `authorize`, `token`, and
 `api` HTTP(S) URLs. Unset uses defaults; malformed JSON or URLs fail the action
@@ -255,12 +255,12 @@ same for ChatGPT), once for each server build it finds
 harness once to exercise these tests:
 
 ```sh
-CARGO_BUILD_JOBS=2 cargo build --locked -p server -p tokamak-plugin-host
-CARGO_BUILD_JOBS=2 cargo build --locked --no-default-features -p server -p tokamak-plugin-host --target-dir target/cloud
+CARGO_BUILD_JOBS=2 cargo build --locked -p server -p tokamaq-plugin-host
+CARGO_BUILD_JOBS=2 cargo build --locked --no-default-features -p server -p tokamaq-plugin-host --target-dir target/cloud
 moon run agent-proxy:test
 ```
 
-Set `TOKAMAK_TEST_SERVER_BIN` and `TOKAMAK_PLUGIN_HOST` to use other builds.
+Set `TOKAMAQ_TEST_SERVER_BIN` and `TOKAMAQ_PLUGIN_HOST` to use other builds.
 If the native binaries are absent the native test prints a skip reason.
 
 An existing store: rows written on the TKM-261 base, or on any one ticket
@@ -342,7 +342,7 @@ blocking proxy. It prints every attempted outbound host and never forwards.
 The two API key probes use Claude's `--bare`, `ANTHROPIC_BASE_URL` and
 `ANTHROPIC_API_KEY`, or `codex exec` with `OPENAI_API_KEY` and a custom
 Responses provider. The proxy suite also runs Claude with `--bare` and
-`ANTHROPIC_AUTH_TOKEN` through a real Tokamak proxy to fake Claude.
+`ANTHROPIC_AUTH_TOKEN` through a real Tokamaq proxy to fake Claude.
 
 ## What the layer 2 tests do not show
 
@@ -381,7 +381,7 @@ Codex, `localhost:1455/auth/callback?…`) from the address bar. The redirect
 need not load a local page. The script exchanges the
 callback, makes one short streamed turn, and writes only the cleaned fixture
 to a new file. The login stays in memory and is never printed or written.
-Use an account authorized for the requested model; set `TOKAMAK_RECORD_MODEL`
+Use an account authorized for the requested model; set `TOKAMAQ_RECORD_MODEL`
 to choose a different model. This workflow has not
 been run against real providers here.
 

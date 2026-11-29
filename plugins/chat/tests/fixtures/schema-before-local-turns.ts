@@ -1,5 +1,5 @@
 // Chat schema at 1da6d54, before own-machine turns added runs.by_status_expiresAt.
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 import { textPart, toolPart, planPart, permissionPart } from "../../src/server/messages/parts";
 const backend = v.object({

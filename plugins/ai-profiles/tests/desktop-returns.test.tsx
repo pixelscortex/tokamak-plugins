@@ -2,9 +2,9 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { RegionOutlet, RegionProvider } from "@tokamak/sdk/client";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { RegionOutlet, RegionProvider } from "@tokamaq/sdk/client";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn, Subscription } from "../src/client/lib/api";
 import * as desktop from "../src/client/lib/desktop";
 import { openSubscription } from "../src/client/lib/manage";
@@ -66,7 +66,7 @@ function mount(signIns: SignIn[], answer: Subscription) {
   document.body.append(root);
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient(transport)}>
+      <ClientContext value={new TokamaqClient(transport)}>
         <Profiles />
       </ClientContext>
     ),
@@ -180,7 +180,7 @@ async function details(answer: JsonValue, after: Subscription | undefined) {
   document.body.append(root);
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient(transport)}>
+      <ClientContext value={new TokamaqClient(transport)}>
         <RegionProvider>
           <header aria-label="Page header">
             <RegionOutlet name="header" />

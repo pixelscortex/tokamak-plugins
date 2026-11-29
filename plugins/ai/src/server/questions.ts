@@ -2,8 +2,8 @@
 // The Runner holds questions and their tokens in memory. Only a call scoped
 // to the originating window ID can retrieve the token and answer a question.
 import { randomBytes, randomUUID } from "node:crypto";
-import type { Id, CallerActionContext } from "@tokamak/sdk";
-import type { TurnAnswer } from "@tokamak/sdk/agent-turn";
+import type { Id, CallerActionContext } from "@tokamaq/sdk";
+import type { TurnAnswer } from "@tokamaq/sdk/agent-turn";
 import type { Access, Question } from "../contracts";
 import { api } from "./_generated/api";
 

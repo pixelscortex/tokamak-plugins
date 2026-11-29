@@ -1,14 +1,14 @@
 // Generated plugin screen search types. Commit this file.
 export * from "../api";
 import type { ComponentProps as C } from "@solidjs/web";
-import type { ComponentAttributes as A } from "@tokamak/sdk/client";
-type P1 = Extract<NonNullable<{ client: import("@tokamak/sdk").TokamakClient }>, object>;
+import type { ComponentAttributes as A } from "@tokamaq/sdk/client";
+type P1 = Extract<NonNullable<{ client: import("@tokamaq/sdk").TokamaqClient }>, object>;
 type P2 = Extract<NonNullable<{
-  client: import("@tokamak/sdk").TokamakClient;
-  threadId: import("@tokamak/sdk").Id<"threads">;
+  client: import("@tokamaq/sdk").TokamaqClient;
+  threadId: import("@tokamaq/sdk").Id<"threads">;
   folder: import("../../server/folders/folder").Folder | undefined;
 }>, object>;
-type P3 = Extract<NonNullable<P2 & { readonly $row: { readonly item: () => { createdAt: number; threadId: import("@tokamak/sdk").Id<"threads">; role: "user" | "assistant"; parts: (({ type: "text"; text: string; } & {}) | ({ plugin: string; type: "tool"; callId: string; toolName: string; args: import("@tokamak/sdk").JsonValue; status: "running" | "done" | "error"; } & { error?: string | undefined; result?: import("@tokamak/sdk").JsonValue | undefined; summary?: string | undefined; model?: string | undefined; view?: string | undefined; }) | ({ entries: ({ status: string; content: string; priority: string; } & {})[]; type: "plan"; } & {}) | ({ title: string; type: "permission"; callId: string; status: "pending" | "answered" | "expired" | "cancelled"; requestId: string; options: ({ kind: string; name: string; optionId: string; } & {})[]; } & { optionId?: string | undefined; }))[]; status: "error" | "cancelled" | "queued" | "streaming" | "complete" | "interrupted"; author?: ({ id: string; name: string; } & {}) | undefined; askedBy?: ({ id: string; name: string; } & {}) | undefined; error?: string | undefined; agent?: ({ plugin: string; backendId: string; } & {}) | undefined; _id: import("@tokamak/sdk").Id<"messages">; _creationTime: number; } & { tooLarge?: true | undefined; }; readonly index: () => number } }>, object>;
+type P3 = Extract<NonNullable<P2 & { readonly $row: { readonly item: () => { createdAt: number; threadId: import("@tokamaq/sdk").Id<"threads">; role: "user" | "assistant"; parts: (({ type: "text"; text: string; } & {}) | ({ plugin: string; type: "tool"; callId: string; toolName: string; args: import("@tokamaq/sdk").JsonValue; status: "running" | "done" | "error"; } & { error?: string | undefined; result?: import("@tokamaq/sdk").JsonValue | undefined; summary?: string | undefined; model?: string | undefined; view?: string | undefined; }) | ({ entries: ({ status: string; content: string; priority: string; } & {})[]; type: "plan"; } & {}) | ({ title: string; type: "permission"; callId: string; status: "pending" | "answered" | "expired" | "cancelled"; requestId: string; options: ({ kind: string; name: string; optionId: string; } & {})[]; } & { optionId?: string | undefined; }))[]; status: "error" | "cancelled" | "queued" | "streaming" | "complete" | "interrupted"; author?: ({ id: string; name: string; } & {}) | undefined; askedBy?: ({ id: string; name: string; } & {}) | undefined; error?: string | undefined; agent?: ({ plugin: string; backendId: string; } & {}) | undefined; _id: import("@tokamaq/sdk").Id<"messages">; _creationTime: number; } & { tooLarge?: true | undefined; }; readonly index: () => number } }>, object>;
 type P4 = Extract<NonNullable<{ extra?: string }>, object>;
 type P5 = Extract<NonNullable<Parameters<typeof import("../api")["Composer"]>[0]>, object>;
 type P6 = Extract<NonNullable<{ disabled: boolean; onSend: () => void }>, object>;
@@ -40,8 +40,8 @@ type P16 = Extract<NonNullable<{ title: string; onDone: (title: string) => void 
 type P17 = Extract<NonNullable<Parameters<typeof import("../api")["ThreadRow"]>[0]>, object>;
 type P18 = Extract<NonNullable<{
   threads: readonly import("../lib/api").Thread[] | undefined;
-  current: import("@tokamak/sdk").Id<"threads"> | undefined;
-  onOpen: (id: import("@tokamak/sdk").Id<"threads">) => void;
+  current: import("@tokamaq/sdk").Id<"threads"> | undefined;
+  onOpen: (id: import("@tokamaq/sdk").Id<"threads">) => void;
   onNew: () => void;
 }>, object>;
 type P19 = Extract<NonNullable<P18 & { readonly $row: { readonly item: () => import("../lib/api").Thread; readonly index: () => number } }>, object>;
@@ -49,7 +49,7 @@ type P20 = Extract<NonNullable<import("../ui/thread-header").HeaderProps>, objec
 type P21 = Extract<NonNullable<import("../ui/composer").ComposerProps>, object>;
 type P22 = Extract<NonNullable<import("../ui/message").MessageProps>, object>;
 type P23 = Extract<NonNullable<import("../ui/thread-list").ThreadRowProps>, object>;
-export declare const find: import("@tokamak/sdk/client").ScreenFind<{
+export declare const find: import("@tokamaq/sdk/client").ScreenFind<{
   "Region.Sidebar": {};
   "ThreadList": {};
   "Region.Header": {};
@@ -68,7 +68,7 @@ export declare const find: import("@tokamak/sdk/client").ScreenFind<{
   "Button": [["ErrorLine" | "div", P4], ["SendButton", P6], ["FolderPicker" | "div" | "Dialog.Root" | "Dialog.Content" | "form", P8, {"type":"submit"}], ["DeleteDialog" | "Dialog.Root" | "Dialog.Content" | "div", P15]];
   "top": P5;
   "box": P5;
-  "Textarea": [["Composer" | "div" | "box", P5, {"aria":{"label":"Message"}}, C<typeof import("@ui-sdk/solid/textarea").Textarea>], ["FolderPicker" | "div" | "Dialog.Root" | "Dialog.Content" | "form", P8, {"aria":{"label":"Folder path"}}, C<typeof import("@tokamak/ui").Textarea>]];
+  "Textarea": [["Composer" | "div" | "box", P5, {"aria":{"label":"Message"}}, C<typeof import("@ui-sdk/solid/textarea").Textarea>], ["FolderPicker" | "div" | "Dialog.Root" | "Dialog.Content" | "form", P8, {"aria":{"label":"Folder path"}}, C<typeof import("@tokamaq/ui").Textarea>]];
   "tools": P5;
   "SendButton": P5;
   "icon": P7;
@@ -131,4 +131,4 @@ export declare const find: import("@tokamak/sdk/client").ScreenFind<{
   "TitleInput": [[never, P16]];
   "ThreadRow": [[never, P17]];
   "ThreadList": [[never, P18]];
-}, { "ThreadList":P18; "Header":P20; "NewThread":P1; "OpenThread":P2; "Empty":P8; "ErrorLine":P4; "Composer":P21; "Message":P22; "top":"div"; "box":"div"; "tools":"span"; "SendButton":P6; "icon":"span"; "heading":"h2"; "FolderPicker":P8; "Choice":P10; "body":"div"; "footer":"div"; "TitleInput":P16; "FolderChip":P13; "ThreadMenu":P14; "DeleteDialog":P15; "status":"span"; "age":"span"; "detail":"span"; "ThreadRow":P23 } & A<typeof import("@tokamak/sdk/client"), "Region.Sidebar"|"Region.Header"> & A<typeof import("@tokamak/ui"), "ScrollArea"|"StatusIcon"|"Button"|"Icon"|"Dialog.Root"|"Dialog.Backdrop"|"Dialog.Content"|"Dialog.Title"|"Dialog.Description"|"Dialog.Close"|"Row"|"Avatar"|"Chip"|"Menu.Root"|"Menu.Trigger"|"Menu.Content"|"Menu.Item"|"Menu.Separator"|"Kbd"|"RowList.Root"|"RowList.Group"> & A<typeof import("@ui-sdk/solid/listbox"), "ListboxItem">>;
+}, { "ThreadList":P18; "Header":P20; "NewThread":P1; "OpenThread":P2; "Empty":P8; "ErrorLine":P4; "Composer":P21; "Message":P22; "top":"div"; "box":"div"; "tools":"span"; "SendButton":P6; "icon":"span"; "heading":"h2"; "FolderPicker":P8; "Choice":P10; "body":"div"; "footer":"div"; "TitleInput":P16; "FolderChip":P13; "ThreadMenu":P14; "DeleteDialog":P15; "status":"span"; "age":"span"; "detail":"span"; "ThreadRow":P23 } & A<typeof import("@tokamaq/sdk/client"), "Region.Sidebar"|"Region.Header"> & A<typeof import("@tokamaq/ui"), "ScrollArea"|"StatusIcon"|"Button"|"Icon"|"Dialog.Root"|"Dialog.Backdrop"|"Dialog.Content"|"Dialog.Title"|"Dialog.Description"|"Dialog.Close"|"Row"|"Avatar"|"Chip"|"Menu.Root"|"Menu.Trigger"|"Menu.Content"|"Menu.Item"|"Menu.Separator"|"Kbd"|"RowList.Root"|"RowList.Group"> & A<typeof import("@ui-sdk/solid/listbox"), "ListboxItem">>;

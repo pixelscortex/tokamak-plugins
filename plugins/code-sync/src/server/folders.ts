@@ -1,4 +1,4 @@
-import { provide, v } from "@tokamak/sdk";
+import { provide, v } from "@tokamaq/sdk";
 import { memberFolders } from "plugin:chat/contracts";
 import { findCopy, internalQuery } from "./_functions";
 

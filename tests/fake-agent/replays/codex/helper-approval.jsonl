@@ -1,7 +1,7 @@
 # Codex 0.170.0 app-server recording in Ask first; local data removed and unrelated events omitted.
 # Write steps reproduce the disk effects verified during the live run.
 {"read":"init","expect":{"method":"initialize"}}
-{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamak/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
+{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamaq/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
 {"read":"ready","expect":{"method":"initialized"}}
 {"read":"thread","expect":{"method":"thread/start","params":{"sandbox":"workspace-write","approvalPolicy":"untrusted","approvalsReviewer":"user"}}}
 {"out":{"id":{"$":"thread.id"},"result":{"model":"gpt-6.2-sol","reasoningEffort":"low","thread":{"id":"codex-session","parentThreadId":null,"agentRole":null,"preview":""}}}}

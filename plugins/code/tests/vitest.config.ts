@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
-import { clientSurface } from "@tokamak/build/client-surface";
+import { clientSurface } from "@tokamaq/build/client-surface";
 import { windowTestConfig } from "../../../scripts/window-test-config.ts";
 
 const code = resolve(import.meta.dirname, "..");

@@ -1,6 +1,6 @@
 import { Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Chip, Dialog, Icon, Menu } from "@tokamak/ui";
+import { Button, Chip, Dialog, Icon, Menu } from "@tokamaq/ui";
 import type { Thread } from "../lib/api";
 import { folderName } from "../lib/folders";
 import { glyphs } from "../lib/icons";

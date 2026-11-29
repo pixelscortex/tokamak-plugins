@@ -1,11 +1,11 @@
-import { LocalReloadTimeout, type Id, type TokamakClient } from "@tokamak/sdk";
+import { LocalReloadTimeout, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { expect, test, vi } from "vitest";
 import { runLocalTurn } from "../src/client/lib/local-turn";
 
 test("a normally completed turn produces no reload warning when its result was lost", async () => {
   const action = vi.fn().mockRejectedValue(new LocalReloadTimeout());
   const mutation = vi.fn().mockResolvedValue("ended");
-  const client = { action, mutation } as unknown as TokamakClient;
+  const client = { action, mutation } as unknown as TokamaqClient;
 
   await expect(
     runLocalTurn(client, {

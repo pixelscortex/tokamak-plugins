@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildStarterPlugins } from "./support/starter-plugins.ts";
 import { cleanScratch } from "./runner/support/scratch.mjs";
 import { testTemp } from "./support/paths.mjs";
-import { createApi } from "../node_modules/@tokamak/sdk/src/index.ts";
+import { createApi } from "../node_modules/@tokamaq/sdk/src/index.ts";
 import { connect, startServer } from "./fake-agent/harness.mjs";
 
 const [binary, ...extra] = process.argv.slice(2);
@@ -62,5 +62,5 @@ try {
     child.kill();
     await child.exited;
   }
-  if (!process.env.TOKAMAK_TEST_TEMP) await cleanScratch(root);
+  if (!process.env.TOKAMAQ_TEST_TEMP) await cleanScratch(root);
 }

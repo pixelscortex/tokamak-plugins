@@ -1,4 +1,4 @@
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { resolveFolder } from "plugin:chat/client";
 import type { TurnView } from "../../server/_functions";
 import { runWindowTurn } from "./turn-controls";
@@ -7,7 +7,7 @@ import { api, notice, reasonLine } from "./agents";
 import { onCallerAction, windowAction } from "./window-actions";
 
 /** Watch across threads: the first snapshot after reloading can pick up a ready queue too. */
-export function watchQueue(client: TokamakClient): () => void {
+export function watchQueue(client: TokamaqClient): () => void {
   let closed = false;
   let heads: TurnView[] = [];
   let retryGeneration = 0;
@@ -65,7 +65,7 @@ export function watchQueue(client: TokamakClient): () => void {
   };
 }
 
-async function launchQueued(client: TokamakClient, head: TurnView, isClosed: () => boolean) {
+async function launchQueued(client: TokamaqClient, head: TurnView, isClosed: () => boolean) {
   const threadId = head.threadId as Id<"threads">;
   const folder = await resolveFolder(client, threadId);
   if (isClosed()) return;
@@ -99,9 +99,9 @@ async function launchQueued(client: TokamakClient, head: TurnView, isClosed: () 
 
 /**
  * A head this window cannot start would block its thread until the server
- * settles it as "Tokamak was closed": settle it now, with the real reason.
+ * settles it as "Tokamaq was closed": settle it now, with the real reason.
  * Does nothing once the head has begun or left the front of its queue.
  */
-async function settle(client: TokamakClient, head: TurnView, error: string) {
+async function settle(client: TokamaqClient, head: TurnView, error: string) {
   await client.mutation(api.turns.failQueued, { turnId: head._id, error }).catch(() => {});
 }

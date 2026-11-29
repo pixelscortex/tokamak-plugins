@@ -18,6 +18,14 @@ type References = {
     readonly "receive": ReferenceFromDefinition<typeof import("../packs")["receive"]>;
     readonly "send": ReferenceFromDefinition<typeof import("../packs")["send"]>;
   };
+  readonly "set-asides": {
+    readonly "carry": ReferenceFromDefinition<typeof import("../set-asides")["carry"]>;
+    readonly "drop": ReferenceFromDefinition<typeof import("../set-asides")["drop"]>;
+    readonly "finishNote": ReferenceFromDefinition<typeof import("../set-asides")["finishNote"]>;
+    readonly "forget": ReferenceFromDefinition<typeof import("../set-asides")["forget"]>;
+    readonly "mine": ReferenceFromDefinition<typeof import("../set-asides")["mine"]>;
+    readonly "record": ReferenceFromDefinition<typeof import("../set-asides")["record"]>;
+  };
   readonly "versions": {
     readonly "catchUp": ReferenceFromDefinition<typeof import("../versions")["catchUp"]>;
     readonly "dropPack": ReferenceFromDefinition<typeof import("../versions")["dropPack"]>;
@@ -39,6 +47,12 @@ export const api: References = createApi("code-sync", [
   "copies:record",
   "packs:receive",
   "packs:send",
+  "set-asides:carry",
+  "set-asides:drop",
+  "set-asides:finishNote",
+  "set-asides:forget",
+  "set-asides:mine",
+  "set-asides:record",
   "versions:catchUp",
   "versions:dropPack",
   "versions:forTurn",

@@ -21,7 +21,26 @@ export const versionInput = {
   skipped: v.array(v.object({ path: v.string(), size: v.number() })),
 };
 
+export const setAsideFields = {
+  number: v.number(),
+  ref: v.string(),
+  commit: v.string(),
+  paths: v.array(v.object({
+    path: v.string(),
+    reason: v.union(v.literal("overlap"), v.literal("deleted"), v.literal("binary"), v.literal("type")),
+  })),
+};
+
 export default defineSchema({
+  setAsides: defineTable({
+    ...setAsideFields,
+    threadId: v.string(),
+    userId: v.string(),
+    deviceId: v.string(),
+    carriedBy: v.optional(v.string()),
+    noteDone: v.boolean(),
+    createdAt: v.number(),
+  }).index("by_caller", ["threadId", "userId", "deviceId", "number"]).index("by_thread", ["threadId"]),
   bases: defineTable({
     threadId: v.string(),
     state: baseState,

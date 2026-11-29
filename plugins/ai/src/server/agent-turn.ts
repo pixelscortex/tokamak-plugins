@@ -39,10 +39,11 @@ export function startAgent(
   reports: Reports,
   questions: Questions,
   control: Control,
+  promptChanged = false,
 ) {
   const { threadId, turnId } = request;
-  // The server budgets the history without seeing the caller's launch settings.
-  const history = request.launchSettings ? agentTurnHistory(request) : request.history;
+  // The server budgets history before it sees caller launch settings or notes.
+  const history = request.launchSettings || promptChanged ? agentTurnHistory(request) : request.history;
   if (!history) throw new Error("The prompt and launch settings do not fit in the agent turn.");
   const address: TurnAddress = { threadId, turnId };
   let accepting = true;

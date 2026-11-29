@@ -56,16 +56,32 @@ up. It renders nothing; there is no Paper artboard.
   position to that device's copy row; the creator has no copy row.
 - Catch-up checks and fetches every missing bundle before updating the
   folder once. Its update journal lets the Runner repeat an interrupted
-  update before it starts another. Paths already at the new version are
-  left alone; paths that differ from both versions keep the local edit.
-  Shared edits appear unstaged unless they were committed on the sender's
-  branch and the receiver's HEAD can fast-forward. Other staged paths
-  are retained. An outside process can see a partially updated folder
+  update before it starts another. It touches only paths changed by the
+  incoming version. It merges edits in separate parts of a text file.
+  Overlapping edits, delete against edit (including the old name in a rename),
+  binary clashes and file type changes set the member's edit aside and install
+  the incoming file. Two different additions to the same path are a clash,
+  since there is no common file to merge. The journal saves the plan before
+  updating files. On restart, new edits made since that plan stay in place and
+  appear in `differs`, along with filesystem obstacles. The action returns
+  `setAside: { number, ref, paths }` when it set edits aside.
+  Clean merges leave the member's part unstaged relative to the incoming
+  version. Other shared edits appear unstaged unless they were committed on
+  the sender's branch and the receiver's HEAD can fast-forward. Set-aside
+  snapshots and unrelated paths leave the member's staged entries alone. An outside process can see a partially updated folder
   between writes, and a save at the same instant as a replacement can
   still race the comparison.
-- Deleting a thread drops its `bases`, `copies`, `versions` and `heads` rows
-  and stored bundles, including uploads that finished without a version row.
-  The local deletion hook removes version refs and leaves the folders in place.
+- A set-aside is a hidden local Git commit at
+  `refs/tokamak/threads/<thread>/set-aside/<version>`. The `setAsides` table
+  keeps its ref and affected paths per member and device. `setAsides.mine`
+  lists those records, and `setAsides.drop` removes the ref and record.
+  The next agent turn sees a prompt note explaining how to retrieve and combine
+  those edits. If its after hook never runs, the next turn carries the note.
+  The record remains available until dropped.
+- Deleting a thread drops its `bases`, `copies`, `versions`, `heads` and
+  `setAsides` rows and stored bundles, including uploads that finished without
+  a version row. The local deletion hook removes version and set-aside refs and
+  leaves the folders in place.
 
 ## If you change X, check Y
 

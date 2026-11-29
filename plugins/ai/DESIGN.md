@@ -22,6 +22,9 @@ If another member sends while a turn runs, their message joins the queue.
 
 Anyone who can see the thread can stop its active turn, even without a folder.
 The first Stop records who asked; the Runner checks for it while the turn runs.
+After all before hooks succeed, optional turn hook notes add context to the
+agent's prompt without changing the chat message.
+
 After hooks still run if Stop reaches a running agent. The reply ends with
 “Stopped · by Ari”, also when the sender stops their own turn. Cancelling
 a queued message shows just “Stopped”.

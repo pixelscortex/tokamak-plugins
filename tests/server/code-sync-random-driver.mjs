@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   assertFiles, bytesIn, catchUp, crashTurn, getCode, journal, key, launch, newReplyToken, project,
@@ -61,7 +61,7 @@ async function run(world) {
     i, version: 0, awayUntil: 0, local: new Set(), pendingNotes: new Set(), seenNotes: new Set(), notices: [], differs: new Set(),
   });
 
-  const stats = { turns: 0, handEdits: 0, clashes: 0, setAsides: 0, stops: 0, kills: 0, awayPeriods: 0,
+  const stats = { turns: 0, handEdits: 0, clashes: 0, shapeClashes: 0, setAsides: 0, stops: 0, kills: 0, awayPeriods: 0,
     versions: 0, skippedFiles: 0, cleanComparisons: 0 };
   const captures = new Map();
   const markers = new Map();
@@ -171,6 +171,27 @@ async function run(world) {
     person.local.add(path);
     stats.handEdits++;
     if (clash) stats.clashes++;
+  }
+
+  async function clashWithFolder(person, receiver) {
+    const stamp = `${seed}-${round}`;
+    const paths = [`folder-${stamp}`, `file-${stamp}`];
+    step(`${receiver.name} creates a local folder and file that will clash with ${person.name}'s turn`);
+    await mkdir(join(receiver.folder, paths[0], "nested"), { recursive: true });
+    const local = [paths[0] + "/nested/hand.txt", paths[1]];
+    for (const [i, path] of local.entries()) {
+      const marker = `shape-${stamp}-${i}`;
+      await writeFile(join(receiver.folder, path), marker + "\n");
+      markers.set(marker, path);
+      receiver.local.add(path);
+    }
+    const incoming = [paths[0], paths[1] + "/shared.txt"];
+    await send(person, "shape clash", incoming.map((path) => write(path, stamp + "\n")));
+    await receive(receiver);
+    assert.ok(receiver.notices.some(({ paths }) => local.every((path) => paths.some((item) => item.path === path))),
+      "both structural clashes must be set aside");
+    for (const path of incoming) assert.equal(await readFile(join(receiver.folder, path), "utf8"), stamp + "\n");
+    stats.shapeClashes += local.length;
   }
 
   async function send(person, kind, ops) {
@@ -289,10 +310,14 @@ async function run(world) {
   for (round = 1; round <= rounds; round++) {
     for (const person of people.filter(({ awayUntil }) => awayUntil === round)) await returnMember(person);
     const person = pick(people);
-    const kind = pick(["turn", "turn", "turn", "hand", "hand", "hand", "stop", "kill", "away"]);
+    const kind = pick(["turn", "turn", "turn", "hand", "hand", "hand", "stop", "kill", "away", "shape-clash"]);
     if (!person.client || kind === "hand") await editByHand(person);
     else if (kind === "turn" || kind === "stop") await send(person, kind, operations(person));
-    else if (kind === "kill") {
+    else if (kind === "shape-clash") {
+      const receivers = people.filter((other) => other !== person && other.client);
+      if (receivers.length) await clashWithFolder(person, pick(receivers));
+      else await editByHand(person);
+    } else if (kind === "kill") {
       if (chance(0.65)) await send(person, "kill-turn", operations(person));
       else {
         step(`${person.name} kills and restarts an idle Runner`);

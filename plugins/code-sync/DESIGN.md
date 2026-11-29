@@ -78,14 +78,17 @@ first version needs.
   position to that device's copy row; the creator has no copy row.
 - Catch-up checks and fetches every missing bundle before updating the
   folder once. Its update journal lets the Runner repeat an interrupted
-  update before it starts another. It touches only paths changed by the
-  incoming version. It merges edits in separate parts of a text file.
+  update before it starts another. It applies the incoming changes without
+  touching unrelated files. It merges edits in separate parts of a text file.
   Overlapping edits, delete against edit (including the old name in a rename),
   binary clashes and file type changes set the member's edit aside and install
-  the incoming file. Two different additions to the same path are a clash,
+  the incoming file. When a file and folder clash, catch-up saves the
+  obstructing local edits and installs the incoming file or folder.
+  Two different additions to the same path are a clash,
   since there is no common file to merge. The journal saves the plan before
   updating files. On restart, new edits made since that plan stay in place and
-  appear in `differs`, along with filesystem obstacles. The action returns
+  appear in `differs`. If a filesystem obstacle prevents the update, the copy
+  does not advance past it. The action returns
   `setAside: { number, ref, paths }` when it set edits aside.
   Clean merges leave the member's part unstaged relative to the incoming
   version. Other shared edits appear unstaged unless they were committed on

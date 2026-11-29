@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import type { CallerActionContext } from "@tokamak/sdk";
 import { lstat, mkdir, open, readdir, rename, rmdir, unlink } from "node:fs/promises";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { git, isAncestor } from "./git";
 import { isFailure } from "@tokamak/sdk";
 import { api } from "../server/_generated/api";
@@ -16,7 +16,6 @@ type Entry = { path: string; old?: File; next?: File };
 export type Difference = { path: string; reason: string };
 type Signal = CallerActionContext["signal"];
 const directory = { mode: "040000", blob: "" };
-const inaccessible = { mode: "blocked", blob: "" };
 
 function differsAt(path: string): Difference {
   return { path, reason: "The local file differs from the shared version." };
@@ -78,12 +77,11 @@ async function statPath(path: string) {
 
 async function currentFiles(run: RunGit, root: string, paths: Entry[], staging: string) {
   const current = new Map<string, File | undefined>();
+  const blockers = new Map<string, string>();
   const regular: { path: string; mode: string }[] = [];
   const links: string[] = [];
   type Parent = { kind: "present" } | { kind: "missing" } | { kind: "blocked"; at: string };
   const parents = new Map<string, Parent>([[root, { kind: "present" }]]);
-  const removed = new Set(paths.flatMap(({ path, old, next }) => old && !next ? [join(root, path)] : []));
-  const added = new Set(paths.flatMap(({ path, old, next }) => !old && next ? [join(root, path)] : []));
   async function inspectParent(folder: string): Promise<Parent> {
     const known = parents.get(folder);
     if (known) return known;
@@ -91,21 +89,16 @@ async function currentFiles(run: RunGit, root: string, paths: Entry[], staging: 
     // Do not follow a symlink (or a file) in the middle of a shared path.
     if (parent.kind === "present") {
       const stat = await statPath(folder);
-      parent = !stat ? { kind: "missing" } : stat.isDirectory() ? parent : { kind: "blocked", at: folder };
+      parent = !stat ? { kind: "missing" } : stat.isDirectory() ? parent : { kind: "blocked", at: relative(root, folder).split(sep).join("/") };
     }
     parents.set(folder, parent);
     return parent;
   }
-  for (const { path, old, next } of paths) {
+  for (const { path } of paths) {
     const full = join(root, path);
     const parent = await inspectParent(dirname(full));
     if (parent.kind !== "present") {
-      if (parent.kind === "blocked") {
-        // A file/directory swap can make a child unreachable before or after
-        // its change. The parent itself is a planned path in either case.
-        const swapping = (!old && removed.has(parent.at)) || (!next && added.has(parent.at));
-        if (!swapping) current.set(path, inaccessible);
-      }
+      if (parent.kind === "blocked") blockers.set(path, parent.at);
       continue;
     }
     const stat = await statPath(full);
@@ -116,7 +109,7 @@ async function currentFiles(run: RunGit, root: string, paths: Entry[], staging: 
     } else if (stat?.isDirectory()) {
       current.set(path, directory);
     } else if (stat) {
-      current.set(path, inaccessible);
+      throw new Error("A shared path contains an unsupported local file type.");
     }
   }
   if (regular.length) {
@@ -141,7 +134,21 @@ async function currentFiles(run: RunGit, root: string, paths: Entry[], staging: 
       current.set(pathFromGit(line.slice(tab + 1)), { mode, blob });
     }
   }
-  return current;
+  return { current, blockers };
+}
+
+// Find local files that the incoming file will displace, including ignored
+// files. Git's shared tree diff cannot tell us about these files.
+async function folderFiles(root: string, path: string): Promise<string[]> {
+  const files: string[] = [];
+  for (const name of (await readdir(join(root, path))).sort()) {
+    if (name.toLowerCase() === ".git") throw new Error("A Git repository blocks the shared file.");
+    const child = path + "/" + name;
+    const stat = await statPath(join(root, child));
+    if (stat?.isDirectory()) files.push(...await folderFiles(root, child));
+    else if (stat) files.push(child);
+  }
+  return files;
 }
 
 function ancestors(path: string): string[] {
@@ -288,29 +295,56 @@ async function mergeFiles(
   return { clean: true, blob: blob! };
 }
 
-function replaceableDirectory(file: Side, entry: Entry, oldParents: Set<string>, newParents: Set<string>) {
-  return same(file, directory) &&
-    ((!entry.next && newParents.has(entry.path)) || (!entry.old && oldParents.has(entry.path)));
-}
-
 async function buildPlan(
   ctx: CallerActionContext, run: RunGit, update: Update, signal: Signal, staging: string,
-  changed: Entry[], current: Map<string, Side>, oldParents: Set<string>, newParents: Set<string>,
+  changed: Entry[],
 ): Promise<UpdatePlan> {
+  const { root } = update;
+  const inspected = await currentFiles(run, root, changed, staging);
+  const known = new Map(changed.map((entry) => [entry.path, entry]));
+  const blockingFiles = new Set([...inspected.blockers.values()].filter((path) => !known.get(path)?.next));
+  const extra = new Set(blockingFiles);
+  const replacedFolders = new Set<string>();
+  for (const { path, next } of changed) {
+    if (!next || !same(inspected.current.get(path), directory)) continue;
+    replacedFolders.add(path);
+    for (const child of await folderFiles(root, path)) extra.add(child);
+  }
+  const added: Entry[] = [...extra].filter((path) => !known.has(path)).map((path) => ({ path }));
+  const { current } = added.length ? await currentFiles(run, root, added, join(staging, "extra")) : inspected;
+  for (const [path, mine] of inspected.current) current.set(path, mine);
+  // A blocker hides the entire incoming folder. Restore unchanged siblings
+  // too, or the next turn would publish those missing files as deletions.
+  const restored: Entry[] = blockingFiles.size ? (await run([
+    "--literal-pathspecs", "ls-tree", "-r", update.to.commit, "--", ...blockingFiles,
+  ])).flatMap((line) => {
+    const tab = line.indexOf("\t");
+    const [mode, , blob] = line.slice(0, tab).split(" ");
+    const path = pathFromGit(line.slice(tab + 1));
+    if (mode === "160000" || known.has(path)) return [];
+    if (!mode || !blob || tab < 0) throw new Error("Git returned an unexpected tree entry.");
+    return [{ path, next: { mode, blob } }];
+  }) : [];
+  const changes = [...changed, ...restored, ...added];
+  const newParents = new Set(changes.flatMap(({ path, next }) => next ? ancestors(path) : []));
   const paths: PlannedPath[] = [];
   const saved: { path: string; reason: Reason; mine: Side }[] = [];
-  for (const entry of changed) {
-    const { path, old: base, next: incoming } = entry;
+  for (const { path, old: base, next: incoming } of changes) {
     const mine = current.get(path);
     const input = { path, base, mine, incoming };
     let decision = decide(input);
     let final: Side = incoming;
-    if (mine === inaccessible || (mine === directory && !replaceableDirectory(mine, entry, oldParents, newParents))) {
-      paths.push({ path, decision: "blocked", expected: mine });
-      continue;
-    }
-    if (mine === directory) {
+    const blocker = inspected.blockers.get(path);
+    if (blocker) {
       decision = { kind: incoming ? "incoming" : "keep" };
+    } else if (mine === directory && replacedFolders.has(path)) {
+      decision = { kind: "incoming" };
+    } else if (mine === directory) {
+      if (!newParents.has(path) && !ancestors(path).some((part) => replacedFolders.has(part)))
+        throw new Error("A local folder blocks a shared deletion.");
+      decision = { kind: "keep" };
+    } else if (mine && (extra.has(path) || (base && !incoming && newParents.has(path))) && !same(mine, base)) {
+      decision = { kind: "setAside", reason: "type" };
     } else if (decision.kind === "needsMerge") {
       const full = join(update.root, path);
       const [blob] = await run(["hash-object", "-w", "--", path]);
@@ -357,11 +391,8 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
   try {
     const changed = await entries(run, update);
     const byPath = new Map(changed.map((entry) => [entry.path, entry]));
-    const oldParents = new Set(changed.flatMap(({ path, old }) => old ? ancestors(path) : []));
-    const newParents = new Set(changed.flatMap(({ path, next }) => next ? ancestors(path) : []));
-    const plan = update.plan ?? await buildPlan(
-      ctx, run, update, signal, staging, changed, await currentFiles(run, root, changed, staging), oldParents, newParents,
-    );
+    const plan = update.plan ?? await buildPlan(ctx, run, update, signal, staging, changed);
+    const newParents = new Set(plan.paths.flatMap(({ path, final }) => final ? ancestors(path) : []));
     if (!update.plan) await recordUpdate(ctx, { ...update, plan });
     setAside = plan.setAside;
     if (setAside) {
@@ -373,7 +404,11 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
     }
 
     // The folder might have changed since the plan was built or during a restart.
-    const current = await currentFiles(run, root, changed, join(staging, "check"));
+    const { current, blockers } = await currentFiles(run, root,
+      plan.paths.map(({ path }) => byPath.get(path) ?? { path }), join(staging, "check"));
+    const byPlan = new Map(plan.paths.map((file) => [file.path, file]));
+    const replacing = new Set(plan.paths.filter(({ final, expected }) => final && same(expected, directory))
+      .map(({ path }) => path));
     const deletes: PlannedPath[] = [];
     const writes: PlannedPath[] = [];
     const handled = new Set<string>();
@@ -381,7 +416,8 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
     const mergedIndex = new Map<string, File>();
     const handledPath = ({ path, decision }: PlannedPath) => {
       handled.add(path);
-      if (decision === "setAside") return; // A set-aside never rewrites the member's index entry.
+      // Neither an unchanged sibling nor a set-aside rewrites a staged entry.
+      if (!byPath.has(path) || decision === "setAside") return;
       if (decision === "merge") {
         mergedIndex.set(path, byPath.get(path)!.next!);
       } else {
@@ -391,13 +427,26 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
     for (const file of plan.paths) {
       const { path, decision, expected, final } = file;
       const now = current.get(path);
-      if (decision === "blocked") {
-        differs.push(differsAt(path));
-      } else if (same(now, final) || (!final && same(now, directory) && newParents.has(path))) {
+      const blocker = blockers.get(path);
+      if (decision === "blocked") throw new Error("A local path blocks the shared version.");
+      if (blocker) {
+        const parent = byPlan.get(blocker);
+        const atParent = current.get(blocker);
+        // A planned file removal unblocks its children; after a replacement
+        // file arrives, its removed children are already absent on replay.
+        const removing = parent && !parent.final && parent.decision !== "keep" && same(atParent, parent.expected);
+        const replaced = parent?.final && !final && (same(atParent, parent.final) ||
+          (parent.decision !== "keep" && same(atParent, parent.expected)));
+        if (!removing && !replaced) throw new Error("A local path blocks the shared version.");
+      }
+      if (same(now, final) || (!final && same(now, directory) &&
+        (newParents.has(path) || ancestors(path).some((part) => replacing.has(part))))) {
         if (decision !== "keep" || replay) handledPath(file);
-      } else if (same(now, expected) && decision !== "keep") {
+      } else if ((same(now, expected) || (!now && replacing.has(path))) && decision !== "keep") {
         (final ? writes : deletes).push(file);
       } else {
+        if (same(now, directory) || replacing.has(path))
+          throw new Error("A local path blocks the shared version.");
         differs.push(differsAt(path));
       }
     }
@@ -433,8 +482,7 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
       if (signal.aborted) throw new Error("Code update cancelled.");
       const path = join(root, entry.path);
       if (!await ensureParents(root, entry.path) || !await removeEmptyIfDirectory(path)) {
-        differs.push(differsAt(entry.path));
-        continue;
+        throw new Error("A local path blocks the shared version.");
       }
       await rename(join(staging, "files", entry.path), path);
       await noteApplied(entry);
@@ -452,5 +500,11 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
 }
 
 async function removeEmptyIfDirectory(path: string) {
-  return !(await statPath(path))?.isDirectory() || removeEmpty(path);
+  if (!(await statPath(path))?.isDirectory()) return true;
+  for (const name of await readdir(path)) {
+    if (name.toLowerCase() === ".git") return false;
+    const child = join(path, name);
+    if (!(await statPath(child))?.isDirectory() || !await removeEmptyIfDirectory(child)) return false;
+  }
+  return removeEmpty(path);
 }

@@ -53,13 +53,19 @@ Plain chat Send does not show this line.
 | Thinking and the actions line opened                                                           | `ui/reply-work.tsx`                                                 | `AI · reply opened`         |
 | Reply with steers: each follow-up drawn where it arrived in the text, as the person's message  | `ui/turn-steers.tsx`, `lib/steers.ts`                               | `AI · reply steered`        |
 | Permission question on the composer (Ask first)                                                | `ui/permission-card.tsx`                                            | `AI · permission question`  |
+| Another member's turn runs: "Messages wait for Sam's turn" in the agent row, Stop in this window | `ui/agent-row.tsx`, `ui/turn-controls.tsx` | `AI · waiting for another member` |
+| Stop and send beside Stop, with a draft in the composer | `ui/turn-controls.tsx` | `AI · stop and send` |
+| A queued message with Edit and Cancel | `ui/queued-message.tsx` | `AI · queued message` |
+| The queued message's inline editor (Save, Discard) | `ui/queued-message.tsx` | `AI · queued message, editing` |
+| Stop pressed in another member's window: "Stopping…" in the row and on the button | `ui/agent-row.tsx`, `ui/turn-controls.tsx` | `AI · stopping from another window` |
+| The stopped reply ending "Stopped · by Ari"; a cancelled queued message keeps "Stopped" | chat's `ui/message.tsx` (the ending line), with the reason ai stores | `AI · stopped by another member` |
 
 Not drawn yet: the thread list after several turns (its status icons show on the other artboards), the agent row's lines ("Codex isn't installed.", signed out,
-"Only Sam can run the agent here"), the picker over an open thread or with a second agent, a
-pending steer, the expired question line, and "Force stop". Paper still
-needs artboards for the queued message with Edit and Cancel, its inline
-editor, the waiting agent row, Stop in another member's window, Stop and
-send with a draft, and the stopped reply with the person's name.
+"Only Sam can run the agent here", drawn on `App 1:1 · Code sync plugin` as
+`Code sync · no code`), the picker over an open thread or with a second agent, a
+pending steer, the expired question line, and "Force stop". The two-member
+artboards come from `tests/e2e/browser/code-sync.spec.ts` ("two members'
+turn states, for Paper"), with code and code-sync on.
 
 ### The agent picker
 

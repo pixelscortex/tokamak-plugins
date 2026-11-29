@@ -1,8 +1,10 @@
 import { action, fail, v, type Id } from "@tokamak/sdk";
 import { api as chat } from "plugin:chat/server";
 import { catchUp as catchUpLocal, NOT_CAUGHT_UP } from "../local/catch-up";
+import { readPosition } from "../local/journal";
 import { publishNotice, recoverPending } from "../local/publish";
 import { PACK_FIELD, packPath } from "../pack";
+import { api } from "./_generated/api";
 import { findBase, findCopy, isSender, mutation, query } from "./_functions";
 import { versionInput } from "./schema";
 
@@ -81,6 +83,27 @@ export const catchUp = action({
     } catch {
       throw new Error(NOT_CAUGHT_UP);
     }
+  },
+});
+
+/**
+ * The version this device's folder for the thread is at, for the window's
+ * version line: the local position when there is one, else the copy row's
+ * mirror, else the base (0) for the creator's own folder. Null when this
+ * device has no folder for a thread with a Git remote. A window without a
+ * Runner gets `noMachine`, which is how it learns that a copy needs the app.
+ */
+export const position = action({
+  on: "caller",
+  args: thread,
+  handler: async (ctx, { threadId }) => {
+    if ((await ctx.runQuery(api.bases.get, { threadId }))?.kind !== "remote") return null;
+    const local = await readPosition(ctx, threadId);
+    const copy = await ctx.runQuery(api.copies.mine, { threadId });
+    if (copy) return { version: local?.version ?? copy.version };
+    if ((await ctx.runQuery(chat.threadCreator, { threadId }))?.id !== ctx.auth.user.id) return null;
+    const folder = (await ctx.runQuery(chat.getThread, { threadId }))?.folder?.path;
+    return folder ? { version: local?.version ?? 0 } : null;
   },
 });
 

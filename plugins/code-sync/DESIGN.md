@@ -5,10 +5,32 @@ creator's recorded commit. The creator keeps working in their own folder.
 
 ## Screens
 
-Code sync draws nothing yet. TKM-355 adds Get the code, the version line,
-and notices to the thread. A listener attached to Chat's thread header
-watches readable version heads once per window and asks its Runner to catch
-up. It renders nothing; there is no Paper artboard.
+Code sync has no screen of its own. It adds to chat's open thread and to
+ai's agent row, and shows nothing in a thread with no code (no base, or a
+folder without Git). Paper page: `App 1:1 · Code sync plugin`, chat's open
+thread with every plugin on, one artboard per state.
+
+| State | What the person sees | Where | Source | Paper artboard |
+| --- | --- | --- | --- | --- |
+| Get the code | ai's line becomes "Get your own copy of the code to run the agent here", then a quiet sm Button "Get the code" | ai's agent row, under the composer box (member with no folder here) | `src/client/ui/get-the-code.tsx` | `Code sync · get the code` |
+| Getting the code | the line says "Getting the code…", no button | same | same | `Code sync · getting the code` |
+| A failure | the plugin's message ("The creator has to push commit 1a2b3c4d before you can get the code.", "Couldn't reach git@host:team/app.git. Check that you have access to it, or ask the creator." (a remote on disk shows its last two parts)), then "Try again" | same | same | `Code sync · base not pushed`, `Code sync · remote unreachable` |
+| No remote, friend | "Sharing code needs a Git remote" (no button), the creator's words | same | same | `Code sync · friend, no remote` |
+| No remote, creator | "Sharing code needs a Git remote" in `text-label text-ink-3` | ai's `statusExtras`, before ai's own line | `ui/notices.tsx` (`NeedsRemote`) | `Code sync · creator, no remote` |
+| No Runner (browser) | "A copy of the code needs the Tokamak desktop app", no button | ai's agent row | `ui/get-the-code.tsx` | `Code sync · browser` |
+| Version line | Chip after the title: "Version 3", "Starting commit" (version 0), "Getting version 4…" while catching up (shown after 300 ms, so the sender's own version never flashes it) | chat's header, after the folder chip | `ui/version-chip.tsx` | `Code sync · version`, `Code sync · getting version` |
+| Skipped files | Collapsible trigger "12 files above 100 MB can't be synced (coming soon)"; its panel lists each `FileName` with its size in `text-data` | chat's `footer`, last reply of the turn; the same for the sender, every receiver and a browser | `ui/notices.tsx` (`SkippedNotice`) | `Code sync · skipped files` |
+| Set-aside edit | "Your edit to project.txt was set aside: version 2 changed it too. Your next turn asks the agent to combine them." and a quiet Button "Drop my edit" | chat's composer `top`, above the prompt (only on the member's own device) | `ui/notices.tsx` (`SetAsideNotice`) | `Code sync · set-aside edit` |
+| No code | nothing: ai's "Only Sam can run the agent here" stays as it is, no chip | | | `Code sync · no code` |
+
+A listener attached to chat's thread header watches readable version heads
+once per window and asks its Runner to catch up; it also records the base on
+the creator's device when they open a thread that has none yet, so a friend
+can get the code before the creator's first turn. It draws nothing.
+
+Adopting an existing clone (`copies.get` with `path`) is not in the window
+yet: plugins have no folder picker, and a typed path field is more than this
+first version needs.
 
 ## Data and actions
 
@@ -83,7 +105,50 @@ up. It renders nothing; there is no Paper artboard.
   a version row. The local deletion hook removes version and set-aside refs and
   leaves the folders in place.
 
+## What it adds to others
+
+All actions are in `src/client/api.tsx`.
+
+| Target | Action | What is drawn |
+| --- | --- | --- |
+| `chat.find("Header")` | attach | Nothing: the version watcher, and recording the base when the creator opens a thread |
+| `chat.find("FolderChip")` | after | The version chip (`Chip`, `ms-2 shrink-0`, named "Code: Version 3") |
+| `ai.find("span", { in: "OpenThreadRow", role: "status" })` | layer | The Get the code line, progress and failures, drawn into ai's own status span through `Original`, with the button after it. ai's text stays while a turn is stopping, in a thread with no code, and once the member has a folder |
+| `ai.find("statusExtras")` | append | The creator's "Sharing code needs a Git remote" |
+| `chat.find("footer")` | append, last reply of a turn | The skipped-files notice |
+| `code.find("div", { in: "SnapshotNotice" })` | hide, when the turn's version lists skipped files | code's own "Skipped files over 100 MB:" list, which says the same on the sender's side only |
+| `chat.find("top")` | prepend, open threads | The set-aside notice |
+
+The ai span and code's div have no `data-part`, so both builds warn that the
+searches reach unnamed elements. Naming them is a one-line change in each
+plugin, left to their owners.
+
 ## If you change X, check Y
+
+- ai's agent row for a member with no folder (`OpenThreadRow`: `h-8 px-3`,
+  one `role="status"` span): the Get the code layer draws into that span and
+  puts its sm button (`ms-2`) after it. If ai changes the line's markup, its
+  text for a stopping turn, or when it shows the row, check every Get the
+  code state. Once `turns:canRun` is true ai draws its normal row and the
+  hint goes away by itself; that depends on chat's `memberFolders` lookup
+  reading the copy row live.
+- ai's `statusExtras` slot (a `contents` span before ai's status line): the
+  creator's remote line ends with `me-3`, so it stays apart from ai's own
+  line ("esc to stop"); with no line after it the row ends 12 px wider.
+- chat's header (`gap-2`, chips after the title): the version chip follows
+  chat's folder chip (`ms-2 shrink-0`), so code's branch chip and the folder
+  stay side by side. If chat drops or renames `FolderChip`, the chip loses
+  its place. "Getting version 4…" is wider than "Version 4"; nothing after
+  it but the header's `flex-1` gap moves. The title truncates first.
+- chat's `footer` (gap 8) and message column (760): the skipped-files notice
+  spans the column like code's change card above it, so the sizes line up
+  with the card's right edge. The kit's Collapsible trigger brings its own
+  `ps-2`; the list rows use the same inset.
+- code's skipped list (`SnapshotNotice`'s div): if code names or moves it,
+  update the hide. If code's size rule and the version tree's rule split
+  again, the hidden list may name files the version list does not.
+- chat's composer `top`: the set-aside row uses ai's permission card padding
+  (`py-1 ps-3 pe-1`); both can show at once, the set-aside first.
 
 - Copy ownership and lookup: check chat's `memberFolders` contract and
   `folders.callerFolder`; a member gets only their own device's folder.
@@ -95,3 +160,22 @@ up. It renders nothing; there is no Paper artboard.
   `TOKAMAK_SYNC_MAX_FILE_BYTES` as a positive integer override.
 - Changing bundle prerequisites or the local journal: check five-version
   catch-up, before snapshots, and a Runner restart during download and apply.
+
+## Primitives used
+
+`Button` (`quiet`, `sm` in the agent row, `md` on the tray), `Chip`,
+`Collapsible` (`quiet` trigger), `FileName`.
+
+Hand-built because the kit has no notice or card: the set-aside row (a flex
+row with the permission card's padding, the text in `text-row`) and the
+skipped-files list rows (`h-6` rows of `FileName` and a size). Both use only
+tokens and layout classes.
+
+## Open questions
+
+- "Starting commit" for a copy at version 0 is not from the ticket, which only
+  names "version N" and "getting version N".
+- A failure stays on the line until "Try again" or a reload; nothing clears
+  it when the creator pushes.
+- One set-aside row per catch-up that set edits aside; several rows stack
+  above the prompt with no limit.

@@ -33,6 +33,7 @@ type References = {
     readonly "heads": ReferenceFromDefinition<typeof import("../versions")["heads"]>;
     readonly "list": ReferenceFromDefinition<typeof import("../versions")["list"]>;
     readonly "newest": ReferenceFromDefinition<typeof import("../versions")["newest"]>;
+    readonly "position": ReferenceFromDefinition<typeof import("../versions")["position"]>;
     readonly "publish": ReferenceFromDefinition<typeof import("../versions")["publish"]>;
     readonly "recover": ReferenceFromDefinition<typeof import("../versions")["recover"]>;
   };
@@ -59,6 +60,7 @@ export const api: References = createApi("code-sync", [
   "versions:heads",
   "versions:list",
   "versions:newest",
+  "versions:position",
   "versions:publish",
   "versions:recover",
 ]);

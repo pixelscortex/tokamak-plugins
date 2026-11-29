@@ -15,7 +15,7 @@ const inputSeed = process.env.SEED ?? String(randomBytes(4).readUInt32LE());
 assert.match(inputSeed, /^(?:0x[\da-f]+|\d+)$/i, "SEED must be decimal or hexadecimal");
 const seed = Number(inputSeed);
 assert.ok(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff, "SEED must fit in 32 bits");
-const rawRounds = process.env.ROUNDS ?? "40";
+const rawRounds = process.env.ROUNDS ?? "64";
 assert.match(rawRounds, /^[1-9]\d*$/, "ROUNDS must be a positive integer");
 const rounds = Number(rawRounds);
 assert.ok(Number.isSafeInteger(rounds));
@@ -48,7 +48,7 @@ try {
 }
 
 async function run(world) {
-  const { h } = world;
+  const { h, ai } = world;
   const owner = await world.member("Ola", true);
   const people = [owner, await world.member("Ari"), await world.member("Bea")];
   const { args, sha } = await project(h, owner, "random-project", {
@@ -178,7 +178,7 @@ async function run(world) {
     step(`${person.name} ${kind}: ${descriptions.join("; ") || "share local edits"}`);
     const replyToken = kind === "kill-turn" ? newReplyToken() : undefined;
     const model = kind === "stop" ? "code-sync-stop" : kind === "kill-turn" ? "code-sync-gated" : "code-sync-ops";
-    const call = await launch(world, person, args, ops, model, { replyToken });
+    const call = await launch(world, person, args, ops, model, replyToken ? { replyToken } : {});
     stats.turns++;
     let version;
     let files;

@@ -1,4 +1,4 @@
-import type { MutationContext, QueryContext } from "@tokamak/sdk";
+import type { MutationContext, QueryContext } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 
 /**

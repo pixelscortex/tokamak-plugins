@@ -69,7 +69,7 @@ turn states, for Paper"), with code and code-sync on.
 
 ### The agent picker
 
-The agent row holds one picker, drawn by the owner in the Paper file "Tokamak — Directions"
+The agent row holds one picker, drawn by the owner in the Paper file "Tokamaq — Directions"
 (artboard "6 · Thread · picker open"; the extra column is supplied by [AI Profiles](../ai-profiles/DESIGN.md)).
 
 - **Closed chip** (`PickerChip`): the agent's mark, then the model and its effort,
@@ -98,6 +98,9 @@ scoped options when it opens or an addition calls `refreshCatalog`. Calls
 without either scope still feed discovery, reply marks, and the thread list.
 A scoped exclusion leaves the current agent selected, labels it "Not
 available", and holds Send. A plugin that is gone still says it isn't installed.
+A turn that needs a newer app to run its hooks asks the person to "Update
+Tokamaq on this computer to send turns." If the app closes during a turn,
+the interrupted reply shows "Interrupted · Tokamaq was closed".
 
 An out-of-date model, level, speed or mode falls back to the first offered one
 (`shared/offered.ts`). With launch settings the CLI validates the choices;
@@ -108,7 +111,7 @@ supply one OpenAI-compatible Responses provider as `provider: { baseUrl, keyEnv,
 key }`. Codex builds the provider arguments and keeps the key out of command
 environments. If two plugins set the same variable or both set a provider, the
 error names both plugins. If a hook tries to replace a flag or config key
-Tokamak owns, the reply names the plugin and the setting. These checks run
+Tokamaq owns, the reply names the plugin and the setting. These checks run
 before the agent CLI starts.
 
 Launched turns use the project's settings and a private CLI home on the
@@ -181,7 +184,7 @@ missing or signed out, and listens to `onSent` / `onDraftSubmit`.
   [AI Profiles](../ai-profiles/DESIGN.md) additions. Reply and thread marks still use
   unscoped discovery; Chat's `detail` part holds the working and idle details.
 - The picker's items are `Menu.RadioItem`s and its card is `Menu.Content`: their
-  look (32 rows, the check, padding 4, radius 12) is `@tokamak/ui`'s menu.
+  look (32 rows, the check, padding 4, radius 12) is `@tokamaq/ui`'s menu.
 - The column widths (`--container-models` 344, `--container-effort` 152 in
   `src/client/styles.css`) set the popover's width; the bar can make it wider.
 - The Stop and send button shares the chat composer's Send row. Keep
@@ -219,7 +222,7 @@ replace that check.
 ## Open questions
 
 - The owner's drawing shows Speed as segments on a darker track and Mode, access and
-  "Runs on" as small dropdowns. `@tokamak/ui` has no segmented control or submenu for a
+  "Runs on" as small dropdowns. `@tokamaq/ui` has no segmented control or submenu for a
   menu, and its menu items own their look, so the bar uses plain radio items side by side
   (the check marks the pick) and "Runs on" names the caller’s computer. Turn actions use caller placement.
 - The drawing marks the picked row with a fill and medium text; the menu's radio item marks

@@ -1,4 +1,4 @@
-import { action, fail, LOCAL_USER, v } from "@tokamak/sdk";
+import { action, fail, LOCAL_USER, v } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { getCopy } from "../local/copies";
 import { findBase, findCopy, mutation, query } from "./_functions";

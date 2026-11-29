@@ -1,8 +1,8 @@
 import { For, Show, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure, type Id } from "@tokamak/sdk";
-import { useClient, useQuery } from "@tokamak/sdk/client";
-import { Button, Collapsible, FileName } from "@tokamak/ui";
+import { isFailure, type Id } from "@tokamaq/sdk";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
+import { Button, Collapsible, FileName } from "@tokamaq/ui";
 import type { ComposerProps, MessageProps } from "plugin:chat/client";
 import { api } from "../../server/_generated/api";
 import { followThread, skippedFor } from "../lib/thread-versions";

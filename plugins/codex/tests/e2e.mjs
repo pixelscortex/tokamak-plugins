@@ -32,7 +32,7 @@ const inherited = {
 };
 const module = join(workspace, "plugins/codex");
 const editPrompt =
-  "Create marker.txt containing exactly tokamak-codex-test followed by a newline. Confirm the text.";
+  "Create marker.txt containing exactly tokamaq-codex-test followed by a newline. Confirm the text.";
 const longPrompt = "Write a long reply containing 100 numbered facts about apples.";
 const planPrompt = "Make a concrete plan for adding a second test marker. Do not edit any files.";
 
@@ -58,7 +58,7 @@ try {
       binary,
       plugins: h.plugins,
       directory: join(dir, crypto.randomUUID()),
-      env: { ...env, TOKAMAK_OWNER_NAME: "Sam" },
+      env: { ...env, TOKAMAQ_OWNER_NAME: "Sam" },
     });
     cleanup.push(instance.stop);
     return connect(instance.endpoint.ws, {
@@ -132,7 +132,7 @@ try {
 
   if (launch) {
     await writeFile(status, "signed-out\n");
-    const hookEnv = { TOKAMAK_LAUNCH_TEST: LAUNCH_VALUE, CODEX_HOME: codexHome };
+    const hookEnv = { TOKAMAQ_LAUNCH_TEST: LAUNCH_VALUE, CODEX_HOME: codexHome };
     try {
       for (const key of [
         "approval_policy",
@@ -157,7 +157,7 @@ try {
         ]) {
           await launch.set(hookEnv, args);
           const rejected = await run("hello-launch", "Reject the launch override.", { state: "failed" });
-          assert.match(rejected.error, new RegExp(`launch-first.*-c ${key},.*Tokamak`));
+          assert.match(rejected.error, new RegExp(`launch-first.*-c ${key},.*Tokamaq`));
           assert.ok(!JSON.stringify(rejected).includes("guard-value"));
           assert.equal(await Bun.file(join(rejected.folder, "isolated-home")).exists(), false);
         }
@@ -210,16 +210,16 @@ try {
   const recorded = await run(
     "edit",
     real
-      ? "Use update_plan to track creating and verifying marker.txt. Run a shell command to create the file with exactly tokamak-codex-test followed by a newline, read it back, then confirm the content."
+      ? "Use update_plan to track creating and verifying marker.txt. Run a shell command to create the file with exactly tokamaq-codex-test followed by a newline, read it back, then confirm the content."
       : editPrompt,
   );
   assert.ok(recorded.row.sessionId);
-  assert.match(recorded.text, /tokamak-codex-test/);
+  assert.match(recorded.text, /tokamaq-codex-test/);
   assert.ok(recorded.reply.usage.inputTokens > 0);
   const editSteps = await recorded.steps();
   assert.ok(editSteps.some((step) => step.state === "done"));
   if (real) {
-    assert.equal(await readFile(join(recorded.folder, "marker.txt"), "utf8"), "tokamak-codex-test\n");
+    assert.equal(await readFile(join(recorded.folder, "marker.txt"), "utf8"), "tokamaq-codex-test\n");
   } else {
     assert.equal(recorded.reply.hasThinking, true);
     assert.ok(await recorded.thinking(), "reasoning summary is stored");
@@ -362,7 +362,7 @@ try {
     const folder = await h.folder(tape);
     const edit = tape === "accept";
     const original = "unchanged\n";
-    const commandText = "tokamak-permission";
+    const commandText = "tokamaq-permission";
     const marker = join(folder, "existing.txt");
     await writeFile(marker, original);
     async function checkFolder(files, contents) {
@@ -370,7 +370,7 @@ try {
       assert.equal(await readFile(marker, "utf8"), contents);
     }
     const command =
-      "Use the shell tool once to run `printf %s tokamak-permission > command.txt` in the current folder. Do not use an escalated sandbox or any substitute tool. If declined, do not retry. Then report the outcome.";
+      "Use the shell tool once to run `printf %s tokamaq-permission > command.txt` in the current folder. Do not use an escalated sandbox or any substitute tool. If declined, do not retry. Then report the outcome.";
     const result = await turns.run(
       folder,
       edit
@@ -461,7 +461,7 @@ async function missingCodexPath() {
   if (["/opt/homebrew/bin/codex", "/usr/local/bin/codex"].some(existsSync)) {
     await writeFile(
       join(bin, "codex"),
-      "#!/bin/sh\nPATH=/dev/null exec /bin/sh -c 'exec codex' tokamak-program\n",
+      "#!/bin/sh\nPATH=/dev/null exec /bin/sh -c 'exec codex' tokamaq-program\n",
       { mode: 0o755 },
     );
   }
@@ -474,7 +474,7 @@ async function replayExecutable() {
     join(path, "codex"),
     `#!/bin/sh
 status=$(cat "$CODEX_HOME/auth.json" 2>/dev/null)
-if [ -n "$TOKAMAK_LAUNCH_TEST" ]; then
+if [ -n "$TOKAMAQ_LAUNCH_TEST" ]; then
   [ -z "$status" ] || exit 8
   for name in ${CODEX_PERSONAL_ENV.join(" ")}; do
     if /usr/bin/printenv "$name" >/dev/null; then exit 9; fi
@@ -498,7 +498,7 @@ case "$1" in
     fi
     case "$tape" in
       hello-launch|plan-launch)
-        [ "$TOKAMAK_LAUNCH_TEST" = ${shellQuote(LAUNCH_VALUE)} ] || exit 3
+        [ "$TOKAMAQ_LAUNCH_TEST" = ${shellQuote(LAUNCH_VALUE)} ] || exit 3
         [ ! -e "$CODEX_HOME/auth.json" ] || exit 5
         [ "$*" = 'app-server -c model_provider_other="replay" -c cli_auth_credentials_store="file"' ] || exit 6
         if [ "$tape" = plan-launch ]; then [ -f "$CODEX_HOME/cli-state" ] || exit 7; fi

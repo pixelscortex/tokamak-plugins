@@ -1,8 +1,8 @@
 import { For, Show, type Accessor } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { TokamakClient } from "@tokamak/sdk";
-import { useClient, useQuery } from "@tokamak/sdk/client";
-import { Collapsible, Icon, StatusIcon, icons } from "@tokamak/ui";
+import type { TokamaqClient } from "@tokamaq/sdk";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
+import { Collapsible, Icon, StatusIcon, icons } from "@tokamaq/ui";
 import type { MessageProps } from "plugin:chat/client";
 import { api } from "../../server/_generated/api";
 import { AgentMark } from "./agent-mark";
@@ -67,7 +67,7 @@ function FoldedText(props: { text: string | null | undefined }): JSX.Element {
 }
 
 /** Thinking: a quiet line with no fill, so it does not weigh as much as the work. */
-function Thinking(props: { client: TokamakClient; turnId: Turn["_id"] }): JSX.Element {
+function Thinking(props: { client: TokamaqClient; turnId: Turn["_id"] }): JSX.Element {
   return (
     <Collapsible.Root class="flex w-full max-w-read flex-col">
       <Collapsible.Trigger variant="quiet" lead={<Icon path={icons.more} />} class="w-fit">
@@ -81,7 +81,7 @@ function Thinking(props: { client: TokamakClient; turnId: Turn["_id"] }): JSX.El
 }
 
 /** Mounted only while Thinking is open, so the thinking is read only then. */
-function ThinkingText(props: { client: TokamakClient; turnId: Turn["_id"] }): JSX.Element {
+function ThinkingText(props: { client: TokamaqClient; turnId: Turn["_id"] }): JSX.Element {
   const text = useQuery(props.client, api.turns.thinking, () => ({ turnId: props.turnId }));
   return <FoldedText text={text.data()} />;
 }
@@ -92,7 +92,7 @@ function ThinkingText(props: { client: TokamakClient; turnId: Turn["_id"] }): JS
  * command in mono). Opens to one row per step. Hidden for a finished turn
  * that took no step.
  */
-function ActionsLine(props: { client: TokamakClient; turn: Accessor<Turn> }): JSX.Element {
+function ActionsLine(props: { client: TokamaqClient; turn: Accessor<Turn> }): JSX.Element {
   const turn = () => props.turn();
   const running = () => turn().state === "running";
   const now = useClock(running);
@@ -136,7 +136,7 @@ function ActionsLine(props: { client: TokamakClient; turn: Accessor<Turn> }): JS
 }
 
 /** The opened actions line's rows; mounted only while it is open, so the steps are read only then. */
-function Steps(props: { client: TokamakClient; turnId: Turn["_id"]; now: number }): JSX.Element {
+function Steps(props: { client: TokamaqClient; turnId: Turn["_id"]; now: number }): JSX.Element {
   const steps = useQuery(props.client, api.turns.steps, () => ({ turnId: props.turnId }));
   return (
     <ul aria-label="Actions" class="flex flex-col pb-1">
@@ -175,7 +175,7 @@ function elapsed(step: { startedAt: number; finishedAt?: number }, now: number):
 }
 
 /** One built-in helper agent, folded: its kind and task; opens to its answer. */
-function HelperRow(props: { client: TokamakClient; helper: Helper; agentId: string }): JSX.Element {
+function HelperRow(props: { client: TokamaqClient; helper: Helper; agentId: string }): JSX.Element {
   const helper = () => props.helper;
   const now = useClock(() => helper().state === "running");
   return (
@@ -205,7 +205,7 @@ function HelperRow(props: { client: TokamakClient; helper: Helper; agentId: stri
 }
 
 /** Mounted only while a helper's row is open, so its answer is read only then. */
-function HelperText(props: { client: TokamakClient; stepId: Helper["_id"] }): JSX.Element {
+function HelperText(props: { client: TokamaqClient; stepId: Helper["_id"] }): JSX.Element {
   const text = useQuery(props.client, api.turns.helper, () => ({ stepId: props.stepId }));
   return <FoldedText text={text.data()} />;
 }

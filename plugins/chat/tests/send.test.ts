@@ -1,6 +1,6 @@
 import { createRoot, flush } from "solid-js";
 import { expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type Id, type JsonValue } from "@tokamak/sdk";
+import { TokamaqClient, type ClientTransport, type Id, type JsonValue } from "@tokamaq/sdk";
 import { onSent, type Sent } from "../src/client/api";
 import { createSend } from "../src/client/lib/send";
 import { draftOf, error, setDraft } from "../src/client/lib/state";
@@ -20,7 +20,7 @@ function client(folder: (() => Promise<JsonValue>) | undefined, log: string[]) {
       return folder ? folder() : { failed: true, kind: "noMachine", data: null };
     },
   } as unknown as ClientTransport;
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 async function sendOnce(folder: (() => Promise<JsonValue>) | undefined) {

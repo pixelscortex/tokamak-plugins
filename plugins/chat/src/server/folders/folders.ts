@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { action, fail, v } from "@tokamak/sdk";
+import { action, fail, v } from "@tokamaq/sdk";
 import { mkdir, stat } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join, resolve as resolvePath } from "node:path";
@@ -52,7 +52,7 @@ export const resolve = action({
     }
     // Threads from before folders existed work in a folder of their own, too.
     const data = appData();
-    const path = join(data ?? join(tmpdir(), "tokamak"), "no-project", "threads", folderKey(threadId));
+    const path = join(data ?? join(tmpdir(), "tokamaq"), "no-project", "threads", folderKey(threadId));
     await mkdir(path, { recursive: true });
     // A temporary folder is not saved, so the thread gets a lasting one once the client
     // provides its data folder.
@@ -90,7 +90,7 @@ function home(): string {
 /** The client's data folder; without one (a client that did not set it) a thread's own
  *  folder is a temporary one, so Send and the agent's turn still work. */
 function appData(): string | undefined {
-  const path = process.env.TOKAMAK_APP_DATA_DIR;
+  const path = process.env.TOKAMAQ_APP_DATA_DIR;
   if (path && isAbsolute(path)) return path;
   // oxlint-disable-next-line no-console -- The Runner worker sends console output to the client's log.
   console.warn("chat: the client did not provide its data folder; using a temporary folder");

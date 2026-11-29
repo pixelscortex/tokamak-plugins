@@ -40,7 +40,7 @@ function step(label) {
 }
 
 try {
-  await withSync("code-sync-random", run, { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxBytes) });
+  await withSync("code-sync-random", run, { TOKAMAQ_SYNC_MAX_FILE_BYTES: String(maxBytes) });
 } catch (error) {
   console.error(`code-sync-random: FAILED seed=${seed} rounds=${rounds} at round ${round}: ${action}`);
   console.error(log.join("\n"));

@@ -1,4 +1,4 @@
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { api } from "../../server/_generated/api";
 
 /** Told when a thread's catch-up starts and ends, for the window's version line. */
@@ -19,7 +19,7 @@ export function catchUpNow(threadId: string) {
   for (const catchUp of watchers) catchUp(threadId);
 }
 
-export function watchVersions(client: TokamakClient, events?: CatchUpEvents): () => void {
+export function watchVersions(client: TokamaqClient, events?: CatchUpEvents): () => void {
   const heads = new Map<string, number>();
   const running = new Set<string>();
   /** Asked again while running: one more pass when the running one ends. */
@@ -67,15 +67,15 @@ export function watchVersions(client: TokamakClient, events?: CatchUpEvents): ()
   return () => { closed = true; watchers.delete(catchUp); unlisten(); };
 }
 
-const watching = Symbol.for("tokamak.code-sync.watchVersions");
+const watching = Symbol.for("tokamaq.code-sync.watchVersions");
 const windowScope = globalThis as typeof globalThis & {
-  [watching]?: { client: TokamakClient; stop: () => void };
+  [watching]?: { client: TokamaqClient; stop: () => void };
 };
 // A reloaded window part replaces the subscription from its previous build.
 windowScope[watching]?.stop();
 delete windowScope[watching];
 
-export function listenForVersions(client: TokamakClient, events?: CatchUpEvents) {
+export function listenForVersions(client: TokamaqClient, events?: CatchUpEvents) {
   if (windowScope[watching]?.client === client) return;
   windowScope[watching]?.stop();
   windowScope[watching] = { client, stop: watchVersions(client, events) };

@@ -2,9 +2,9 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type Id, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
-import { Menu } from "@tokamak/ui";
+import { TokamaqClient, type ClientTransport, type Id, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
+import { Menu } from "@tokamaq/ui";
 import { isHeld } from "../../chat/src/client/lib/hold";
 import type { ComposerProps } from "plugin:chat/client";
 import { PickerProfileChip, PickerProfileColumn, PickerProfileStatus } from "../src/client/ui/thread-profile";
@@ -23,7 +23,7 @@ function mount(profiles: (typeof profile)[]) {
   const subscriptions = new Set<(event: { value: JsonValue }) => void>();
   let saved: JsonValue;
   let refreshes = 0;
-  const connection = new TokamakClient({
+  const connection = new TokamaqClient({
     subscribe(name: string, _args: JsonValue, listener: (event: { value: JsonValue }) => void) {
       const isList = name === "ai-profiles/profiles:list";
       const isSelection = name === "ai-profiles/thread-profiles:selection";

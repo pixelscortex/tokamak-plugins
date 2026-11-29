@@ -1,33 +1,33 @@
-# tokamak-plugins
+# tokamaq-plugins
 
-The plugins for [Tokamak](https://github.com/pixelscortex/tokamak). The app
+The plugins for [Tokamaq](https://github.com/pixelscortex/tokamaq). The app
 ships with no plugins: it loads whatever builds are in its **plugins folder**.
 This repository builds and installs `chat`, `ai`, `code`, `claude`, `codex`,
 `basic-auth`, `agent-proxy` and `ai-profiles`, plus the `hello` example.
 
 ## Set up
 
-You need [proto](https://moonrepo.dev/proto) (or Bun 1.4.4) and a Tokamak
+You need [proto](https://moonrepo.dev/proto) (or Bun 1.4.4) and a Tokamaq
 checkout with its dependencies installed. Nothing is published yet, so the
 plugins build against that checkout.
 
 ```sh
-# Next to this repository, as ../tokamak (or anywhere, then set TOKAMAK_DIR)
-git clone https://github.com/pixelscortex/tokamak ../tokamak
-(cd ../tokamak && proto run bun -- install --frozen-lockfile)
+# Next to this repository, as ../tokamaq (or anywhere, then set TOKAMAQ_DIR)
+git clone https://github.com/pixelscortex/tokamaq ../tokamaq
+(cd ../tokamaq && proto run bun -- install --frozen-lockfile)
 
-./setup.sh                          # links ../tokamak
-TOKAMAK_DIR=/path/to/tokamak ./setup.sh
+./setup.sh                          # links ../tokamaq
+TOKAMAQ_DIR=/path/to/tokamaq ./setup.sh
 ```
 
-`setup.sh` links `@tokamak/sdk`, `@tokamak/build`, `@tokamak/ui` and
-`@tokamak/runtime`, plus the plugins' build and test dependencies, into `node_modules`.
-Packages a plugin uses that Tokamak does not install (today `marked`) are
+`setup.sh` links `@tokamaq/sdk`, `@tokamaq/build`, `@tokamaq/ui` and
+`@tokamaq/runtime`, plus the plugins' build and test dependencies, into `node_modules`.
+Packages a plugin uses that Tokamaq does not install (today `marked`) are
 declared in `deps/package.json`; setup installs them there from `deps/bun.lock`
 and links them too. Run it again after moving the checkout; it only replaces
 its own links.
 
-This repository is the only home of the plugins: Tokamak no longer has a
+This repository is the only home of the plugins: Tokamaq no longer has a
 `plugins/` folder.
 
 ## Install
@@ -43,18 +43,18 @@ For each plugin it builds `plugins/<id>`, then places the build at
 reloaded before the plugins that depend on them. If any build fails, nothing
 is copied and the installed builds keep working.
 
-If Tokamak is running, the script asks it to reload each plugin, so the change
+If Tokamaq is running, the script asks it to reload each plugin, so the change
 shows without a restart. Otherwise the plugins load at the next start. The
 script never starts or quits the app. It prints the plugins folder, the result
-of each reload and the Tokamak commit it built against: an app older than that
+of each reload and the Tokamaq commit it built against: an app older than that
 commit may fail to load the build.
 
-The plugins folder is `~/Library/Application Support/com.pixelscortex.Tokamak/plugins`
-(`com.pixelscortex.Tokamak.dev` with `--dev`). Override it with
-`TOKAMAK_PLUGIN_DIR`, and the app's data folder (where a running app keeps its
-control credential) with `TOKAMAK_SERVER_DIR`.
+The plugins folder is `~/Library/Application Support/com.pixelscortex.Tokamaq/plugins`
+(`com.pixelscortex.Tokamaq.dev` with `--dev`). Override it with
+`TOKAMAQ_PLUGIN_DIR`, and the app's data folder (where a running app keeps its
+control credential) with `TOKAMAQ_SERVER_DIR`.
 
-This script is a stopgap until Tokamak has its own installer. The app knows
+This script is a stopgap until Tokamaq has its own installer. The app knows
 nothing about it; the plugins folder is the only thing they share.
 
 ## Check
@@ -64,7 +64,7 @@ Use a temporary install folder for local checks:
 
 ```sh
 d=$(mktemp -d)
-TOKAMAK_SERVER_DIR="$d/data" TOKAMAK_PLUGIN_DIR="$d/plugins" ./install.sh
+TOKAMAQ_SERVER_DIR="$d/data" TOKAMAQ_PLUGIN_DIR="$d/plugins" ./install.sh
 proto run bun -- run check
 proto run bun -- run test
 ```
@@ -79,10 +79,10 @@ proto run bun -- run test:server             # server-backed suites and replay p
 proto run bun -- run test:suite chat-threads # one suite by name
 ```
 
-`bun run test` still runs just the plugin unit tests. Set `TOKAMAK_DIR` for
-both setup and tests if the checkout is somewhere other than `../tokamak`.
+`bun run test` still runs just the plugin unit tests. Set `TOKAMAQ_DIR` for
+both setup and tests if the checkout is somewhere other than `../tokamaq`.
 The runner prints the checkout commit and builds missing debug binaries there.
-Set `TOKAMAK_SERVER_BIN`, `TOKAMAK_RUNNER_BIN`, or `TOKAMAK_PLUGIN_HOST_BIN`
+Set `TOKAMAQ_SERVER_BIN`, `TOKAMAQ_RUNNER_BIN`, or `TOKAMAQ_PLUGIN_HOST_BIN`
 to use a different build.
 
 Suites run one at a time and use fake agents. Each gets a fresh folder under
@@ -102,23 +102,23 @@ runner removes it on success and prints its path on failure.
 - `measure-linux-memory` (opt-in, Linux only): samples Runner plugin host memory from `/proc`.
 
 The Runner and cloud Vitest suites build the cloud server and plugin host on
-demand. Set `TOKAMAK_CLOUD_SERVER_BIN` and `TOKAMAK_CLOUD_PLUGIN_HOST_BIN` to
+demand. Set `TOKAMAQ_CLOUD_SERVER_BIN` and `TOKAMAQ_CLOUD_PLUGIN_HOST_BIN` to
 use prebuilt cloud binaries. Run the measurements by name; they do not run in
 `test:all` or `test:server`.
 
 The browser suite builds these plugins and serves a production build of the
-Tokamak app. It uses Node.js for Playwright. Install Chromium and WebKit once
-from the linked Tokamak checkout, then run the suite from this repository:
+Tokamaq app. It uses Node.js for Playwright. Install Chromium and WebKit once
+from the linked Tokamaq checkout, then run the suite from this repository:
 
 ```sh
-(cd "${TOKAMAK_DIR:-../tokamak}" && proto run bun -- x playwright install --no-shell chromium webkit)
+(cd "${TOKAMAQ_DIR:-../tokamaq}" && proto run bun -- x playwright install --no-shell chromium webkit)
 proto run bun -- run test:e2e
 proto run bun -- run test:suite browser -- chat.spec.ts --project=chromium
 ```
 
 On Linux add `--with-deps` to the Playwright install command. The default runs
 both Chromium and WebKit with one worker. Ports 1420, 1421, 43123 and 43124 must
-be free; set `TOKAMAK_E2E_PORT` to override 1420. Set `TOKAMAK_SCREENS` to an
+be free; set `TOKAMAQ_E2E_PORT` to override 1420. Set `TOKAMAQ_SCREENS` to an
 output directory to enable the screenshot specs. Failure traces and the HTML
 report are under `.ci-results/playwright*`.
 
@@ -128,7 +128,7 @@ report are under `.ci-results/playwright*`.
   `DESIGN.md`. `hello` is the smallest working example: one server function
   and one page that shows its result.
 - `setup.sh`, `install.sh`: the two commands above. The work is in `scripts/`.
-- `deps/`: packages the plugins import that Tokamak does not install, with
+- `deps/`: packages the plugins import that Tokamaq does not install, with
   their own lockfile. `setup.sh` installs and links them.
-- `tests/`: the server, runner and browser suites, run against a Tokamak
+- `tests/`: the server, runner and browser suites, run against a Tokamaq
   checkout by `scripts/suites.ts`.

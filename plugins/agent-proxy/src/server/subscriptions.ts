@@ -1,4 +1,4 @@
-import { fail, pluginOnly, v } from "@tokamak/sdk";
+import { fail, pluginOnly, v } from "@tokamaq/sdk";
 import { internal } from "./_generated/internal";
 import {
   action,

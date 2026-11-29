@@ -1,15 +1,15 @@
 import { Match, Switch, createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
-import { state as windowState, useClient, useQuery, type OriginalElement } from "@tokamak/sdk/client";
-import { Button } from "@tokamak/ui";
+import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
+import { state as windowState, useClient, useQuery, type OriginalElement } from "@tokamaq/sdk/client";
+import { Button } from "@tokamaq/ui";
 import { ai } from "../lib/ai";
 import { api } from "../../server/_generated/api";
 import { catchUpNow } from "../lib/catch-up";
 import { localOf, readLocal } from "../lib/sync";
 
 /** The props of ai's agent row for a member who cannot run the agent here. */
-type RowProps = { readonly client: TokamakClient; readonly threadId: string };
+type RowProps = { readonly client: TokamaqClient; readonly threadId: string };
 
 type Getting = { readonly kind: "idle" } | { readonly kind: "getting" } | { readonly kind: "failed"; readonly message: string };
 /** Per thread, so the row's remount (a new turn, a reconnect) keeps the shown progress or failure. */
@@ -104,7 +104,7 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
         <Original>Sharing code needs a Git remote</Original>
       </Match>
       <Match when={shown() === "noMachine"}>
-        <Original>A copy of the code needs the Tokamak desktop app</Original>
+        <Original>A copy of the code needs the Tokamaq desktop app</Original>
       </Match>
       <Match when={shown() === "idle"}>
         <Original>Get your own copy of the code to run the agent here</Original>

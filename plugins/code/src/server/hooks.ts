@@ -1,4 +1,4 @@
-import { action, fail, isFailure, provide, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { action, fail, isFailure, provide, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import * as ai from "plugin:ai/contracts";
 import { threadDeletedLocal, type DeletedThread } from "plugin:chat/contracts";
 import { api as chat } from "plugin:chat/server";

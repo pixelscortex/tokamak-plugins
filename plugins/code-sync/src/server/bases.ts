@@ -1,4 +1,4 @@
-import { fail, LOCAL_USER, v } from "@tokamak/sdk";
+import { fail, LOCAL_USER, v } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { findBase, mutation, query } from "./_functions";
 import { baseState } from "./schema";

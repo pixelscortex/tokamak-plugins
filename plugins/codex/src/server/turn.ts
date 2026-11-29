@@ -1,4 +1,4 @@
-import type { CallerActionContext } from "@tokamak/sdk";
+import type { CallerActionContext } from "@tokamaq/sdk";
 import type { Run, TurnResult } from "plugin:ai/contracts";
 import { approvals } from "./approvals";
 import { turnHelpers } from "./helpers";
@@ -139,7 +139,7 @@ async function waitForTurn(
       typeof params.threadId === "string" && helpers.has(params.threadId) ? params.threadId : undefined;
     if (id !== undefined) {
       if ((ownTurn || helper) && !finished) permission.request(id, method, params);
-      else app.reject(id, "No matching Tokamak turn");
+      else app.reject(id, "No matching Tokamaq turn");
       return;
     }
     if (finished) return;

@@ -4,7 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rmdir, symlink, unlink, writeFil
 import { join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { promisify } from "node:util";
-import { createApi, TokamakClient, WebSocketTransport, type FunctionReference } from "@tokamak/sdk";
+import { createApi, TokamaqClient, WebSocketTransport, type FunctionReference } from "@tokamaq/sdk";
 import { expect, test } from "vitest";
 import { addressesVariable, companyAddresses } from "../src/server/addresses";
 import { startFakeCompanies } from "./fake-companies";
@@ -53,8 +53,8 @@ async function installProbe(installation: string, addresses: unknown) {
   await writeFile(
     join(source, "src/server/probe.ts"),
     `
-import { action, internalAction } from "@tokamak/sdk";
-import type {} from "@tokamak/sdk/web";
+import { action, internalAction } from "@tokamaq/sdk";
+import type {} from "@tokamaq/sdk/web";
 import { companyAddresses } from "./addresses";
 import { internal } from "./_generated/internal";
 export const provider = internalAction({
@@ -68,7 +68,7 @@ export const probe = action({ handler: (ctx) => ctx.runAction(internal.probe.pro
 `,
   );
   await writeFile(join(source, "src/server/api.ts"), 'export { probe } from "./probe";\n');
-  await execute(process.env.TOKAMAK_TEST_BUN!, [join(root, "node_modules/@tokamak/build/src/build.ts"), source], {
+  await execute(process.env.TOKAMAQ_TEST_BUN!, [join(root, "node_modules/@tokamaq/build/src/build.ts"), source], {
     cwd: root,
     timeout: 35_000,
   });
@@ -83,21 +83,21 @@ test(
   "a real test server reads the installation override and fetches the fake from an action",
   { timeout: 65_000 },
   async (context) => {
-    const binary = process.env.TOKAMAK_TEST_SERVER_BIN;
-    const host = process.env.TOKAMAK_TEST_PLUGIN_HOST;
+    const binary = process.env.TOKAMAQ_TEST_SERVER_BIN;
+    const host = process.env.TOKAMAQ_TEST_PLUGIN_HOST;
     if (!binary || !host || !existsSync(binary) || !existsSync(host)) {
       const reason =
-        "Native fixture binaries unavailable; build server and tokamak-plugin-host to run this test";
+        "Native fixture binaries unavailable; build server and tokamaq-plugin-host to run this test";
       console.log(`Skipping: ${reason}`);
       context.skip(reason);
       return;
     }
-    const installation = await mkdtemp(join(process.env.TOKAMAK_TEST_TEMP!, "agent-proxy-install-"));
+    const installation = await mkdtemp(join(process.env.TOKAMAQ_TEST_TEMP!, "agent-proxy-install-"));
     const fake = await startFakeCompanies();
     try {
       fake.addAccount("anthropic", "probe");
       await installProbe(installation, fake.addresses);
-      const env: NodeJS.ProcessEnv = { ...process.env, TOKAMAK_PLUGIN_HOST: host };
+      const env: NodeJS.ProcessEnv = { ...process.env, TOKAMAQ_PLUGIN_HOST: host };
       delete env[addressesVariable];
       const child = spawn(
         binary,
@@ -133,7 +133,7 @@ test(
               once: true,
             });
           });
-          const client = new TokamakClient(new WebSocketTransport(socket));
+          const client = new TokamaqClient(new WebSocketTransport(socket));
           const api = createApi<{
             probe: { probe: FunctionReference<"action", Record<string, never>, number> };
           }>("agent-proxy", ["probe:probe"]);

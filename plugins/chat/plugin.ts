@@ -1,4 +1,4 @@
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin({
   id: "chat",
   version: "0.3.0",

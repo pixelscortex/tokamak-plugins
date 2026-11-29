@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import type { CallerActionContext } from "@tokamak/sdk";
+import type { CallerActionContext } from "@tokamaq/sdk";
 import { homedir } from "node:os";
 import { join } from "node:path";
 

@@ -9,11 +9,11 @@ forwards `CODEX_HOME` when set; the CLI otherwise uses its normal home and
 credential store.
 
 With AI Profiles installed, a profile's enabled ChatGPT subscriptions supply
-the models and account. The launch hook selects `model_provider="tokamak_profile"`
-and defines `model_providers.tokamak_profile` with the set's OpenAI address as
-`base_url`, `env_key="CODEX_TOKAMAK_TURN_KEY"`, `wire_api="responses"`,
+the models and account. The launch hook selects `model_provider="tokamaq_profile"`
+and defines `model_providers.tokamaq_profile` with the set's OpenAI address as
+`base_url`, `env_key="CODEX_TOKAMAQ_TURN_KEY"`, `wire_api="responses"`,
 `requires_openai_auth=false` and `supports_websockets=false`. It excludes the
-turn key from the shell environment policy. Tokamak passes the key in that
+turn key from the shell environment policy. Tokamaq passes the key in that
 environment variable, keeps the isolated per-thread `CODEX_HOME` for resume,
 and forces file credential storage. No personal Codex login is needed.
 
@@ -42,8 +42,8 @@ private data; run just the scan with
 To verify with an installed, signed-in Codex, run locally:
 
 ```sh
-CARGO_BUILD_JOBS=2 cargo build --locked -p server -p tokamak-plugin-host
-env -u CI proto run bun -- plugins/codex/tests/e2e.mjs target/debug/tokamak-runner --real
+CARGO_BUILD_JOBS=2 cargo build --locked -p server -p tokamaq-plugin-host
+env -u CI proto run bun -- plugins/codex/tests/e2e.mjs target/debug/tokamaq-runner --real
 ```
 
 The second command makes paid turns against the local Codex login. The work

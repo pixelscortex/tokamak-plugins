@@ -4,14 +4,14 @@ import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const workspace = fileURLToPath(new URL("../../", import.meta.url));
-export const tokamakDir = resolve(workspace, process.env.TOKAMAK_DIR || "../tokamak");
-export const testTemp = process.env.TOKAMAK_TEST_TEMP || realpathSync(tmpdir());
+export const tokamaqDir = resolve(workspace, process.env.TOKAMAQ_DIR || "../tokamaq");
+export const testTemp = process.env.TOKAMAQ_TEST_TEMP || realpathSync(tmpdir());
 export const testModules = join(workspace, "node_modules");
-export const testBuilder = join(testModules, "@tokamak/build/src/build.ts");
-export const testServerConfig = join(testModules, "@tokamak/sdk/tsconfig.plugin-server.json");
-export const testWindowConfig = join(testModules, "@tokamak/sdk/tsconfig.plugin-window.json");
+export const testBuilder = join(testModules, "@tokamaq/build/src/build.ts");
+export const testServerConfig = join(testModules, "@tokamaq/sdk/tsconfig.plugin-server.json");
+export const testWindowConfig = join(testModules, "@tokamaq/sdk/tsconfig.plugin-window.json");
 
 export function isRunner(binary) {
-  return (process.env.TOKAMAK_TEST_RUNNER_BIN && binary === process.env.TOKAMAK_TEST_RUNNER_BIN) ||
-    basename(binary).startsWith("tokamak-runner");
+  return (process.env.TOKAMAQ_TEST_RUNNER_BIN && binary === process.env.TOKAMAQ_TEST_RUNNER_BIN) ||
+    basename(binary).startsWith("tokamaq-runner");
 }

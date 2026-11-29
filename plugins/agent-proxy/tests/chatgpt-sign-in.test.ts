@@ -1,4 +1,4 @@
-import { createApi, type FunctionReference, type TokamakClient } from "@tokamak/sdk";
+import { createApi, type FunctionReference, type TokamaqClient } from "@tokamaq/sdk";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startFakeCompanies } from "./fake-companies";
 import { builds, type Workspace, startWorkspace } from "./workspace";
@@ -64,7 +64,7 @@ const available = builds();
 // Without a server build the suites below register nothing, and Vitest fails a file with no tests.
 if (!available.length) test.skip("needs the Runner or Server build", () => {});
 if (!available.length)
-  console.log("Skipping: build the server and tokamak-plugin-host to run the sign-in tests");
+  console.log("Skipping: build the server and tokamaq-plugin-host to run the sign-in tests");
 
 describe.skipIf(!available.length).each(available)("$name, ChatGPT", (build) => {
   let fake: Fake;
@@ -82,7 +82,7 @@ describe.skipIf(!available.length).each(available)("$name, ChatGPT", (build) => 
   });
 
   async function call<A, R>(
-    client: TokamakClient,
+    client: TokamaqClient,
     kind: "query" | "mutation" | "action",
     ref: Ref<typeof kind, A, R>,
     args: A,
@@ -91,8 +91,8 @@ describe.skipIf(!available.length).each(available)("$name, ChatGPT", (build) => 
     seen.push(result);
     return result;
   }
-  const list = (client: TokamakClient) => call(client, "query", api.subscriptions.list, {});
-  async function start(client: TokamakClient, company: Company = "openai", repair?: string) {
+  const list = (client: TokamaqClient) => call(client, "query", api.subscriptions.list, {});
+  async function start(client: TokamaqClient, company: Company = "openai", repair?: string) {
     const started = await call(client, "action", api.subscriptions.startSignIn, {
       company,
       method: "subscription",
@@ -108,9 +108,9 @@ describe.skipIf(!available.length).each(available)("$name, ChatGPT", (build) => 
     expect(page.status).toBe(302);
     return page.headers.get("location")!;
   }
-  const finish = (client: TokamakClient, id: string, pasted: string) =>
+  const finish = (client: TokamaqClient, id: string, pasted: string) =>
     call(client, "action", api.subscriptions.finishSignIn, { id, pasted });
-  async function add(client: TokamakClient, account: string) {
+  async function add(client: TokamaqClient, account: string) {
     const { id, link } = await start(client);
     const added = await finish(client, id, await signInOnPage(link, account));
     if ("failed" in added) throw new Error(added.data.message);

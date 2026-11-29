@@ -1,6 +1,6 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Icon, Menu, icons } from "@tokamak/ui";
+import { Icon, Menu, icons } from "@tokamaq/ui";
 import type { Subscription } from "../lib/api";
 import type { Builder, Profile } from "../lib/builder";
 import { countOf, titleOf } from "../lib/format";

@@ -1,7 +1,7 @@
 import { Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { TokamakClient } from "@tokamak/sdk";
-import { auth, useClient, useQuery, useShortcuts } from "@tokamak/sdk/client";
+import type { TokamaqClient } from "@tokamaq/sdk";
+import { auth, useClient, useQuery, useShortcuts } from "@tokamaq/sdk/client";
 import { holdSend, type ComposerProps } from "plugin:chat/client";
 import { errorText } from "../../shared/turn-shared";
 import {
@@ -80,7 +80,7 @@ export function AgentRow(props: ComposerProps): JSX.Element {
  * A member without a folder here sees who started the thread; their Send posts text.
  */
 function OpenThreadRow(props: {
-  client: TokamakClient;
+  client: TokamaqClient;
   threadId: string;
   senderId: () => string;
 }): JSX.Element {
@@ -132,7 +132,7 @@ function OpenThreadRow(props: {
 }
 
 function Row(props: {
-  client: TokamakClient;
+  client: TokamaqClient;
   threadId: string | undefined;
   resolved: (catalog?: readonly AgentEntry[]) => Resolved | undefined;
   turnLine: () => string | undefined;

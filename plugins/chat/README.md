@@ -26,7 +26,7 @@ folder ready to use and makes an own folder the first time it is asked for;
 only the thread's creator can store it (`threads:setFolder`). For other members
 it returns the path supplied through `memberFolders` without making the folder,
 or null if none is supplied. A Send with no folder stays plain chat. Without
-the client's data folder (`TOKAMAK_APP_DATA_DIR`), an own folder is temporary
+the client's data folder (`TOKAMAQ_APP_DATA_DIR`), an own folder is temporary
 and is not stored.
 
 ## Server functions and caller actions
@@ -79,7 +79,7 @@ exported for clients starting a staged message.
 
 ```tsx
 import { onCleanup } from "solid-js";
-import { after, append, prepend, layer } from "@tokamak/sdk/client";
+import { after, append, prepend, layer } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 export const Row = after(chat.find("box"), AgentRow);

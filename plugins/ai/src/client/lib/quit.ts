@@ -1,5 +1,5 @@
-import { isFailure } from "@tokamak/sdk";
-import { onQuit } from "@tokamak/sdk/client";
+import { isFailure } from "@tokamaq/sdk";
+import { onQuit } from "@tokamaq/sdk/client";
 import { api, connectedClient } from "./agents";
 import { windowAction } from "./window-actions";
 

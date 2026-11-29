@@ -1,4 +1,4 @@
 {
-  "extends": "@tokamak/sdk/tsconfig.server.json",
+  "extends": "@tokamaq/sdk/tsconfig.server.json",
   "include": ["**/*.ts"]
 }

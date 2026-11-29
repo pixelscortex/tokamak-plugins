@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { isFailure, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { join } from "node:path";
 import { PACK_FIELD, packName, packPath } from "../pack";
 import { api } from "../server/_generated/api";
@@ -64,7 +64,7 @@ export function transport(ctx: CallerActionContext): Transport {
         throw new Error("The downloaded code bundle did not match its checksum.");
       if (file.field !== PACK_FIELD || file.path !== packPath(version))
         throw new Error("The shared code bundle does not belong to this turn.");
-      // Pause before invoking the SDK; Tokamak's storage tests interrupt an active transfer.
+      // Pause before invoking the SDK; Tokamaq's storage tests interrupt an active transfer.
       await afterStart?.();
       check(signal);
       await ctx.storage.downloadTo(file.id, path);

@@ -38,7 +38,7 @@ export function approvals(app: AppServer, run: Pick<Run, "access" | "ask">) {
     request(id: RpcId, method: string, params: Params) {
       const kind = approvalKinds.get(method);
       if (!kind) {
-        app.reject(id, "This Codex request is not supported by Tokamak");
+        app.reject(id, "This Codex request is not supported by Tokamaq");
         return;
       }
       active.add(id);

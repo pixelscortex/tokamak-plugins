@@ -2,8 +2,8 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn, Subscription } from "../src/client/lib/api";
 import { Profiles } from "../src/client/pages/profiles";
 import { returnPath, returnPort } from "../src/client/lib/companies";
@@ -56,7 +56,7 @@ const calls: [string, JsonValue][] = [];
 const listeners = new Set<() => void>();
 
 /** A desktop window: its Runner lists both agents’ marks through the caller action. */
-function client(): TokamakClient {
+function client(): TokamaqClient {
   const call = async (name: string, args: JsonValue) => {
     calls.push([name, args]);
     return answers[name] ?? null;
@@ -83,7 +83,7 @@ function client(): TokamakClient {
     { id: "claude", icon: mark("M1 1h22v22H1z") },
     { id: "codex", icon: mark("M2 2h20v20H2z") },
   ];
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 function update(next: typeof listed) {

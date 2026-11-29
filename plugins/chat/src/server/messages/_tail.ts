@@ -1,4 +1,4 @@
-import type { DatabaseReader, Id } from "@tokamak/sdk";
+import type { DatabaseReader, Id } from "@tokamaq/sdk";
 import type { Model } from "../_functions";
 
 export async function* recentMessages(

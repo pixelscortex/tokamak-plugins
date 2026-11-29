@@ -1,4 +1,4 @@
-import { createHook, isFailure, type Id } from "@tokamak/sdk";
+import { createHook, isFailure, type Id } from "@tokamaq/sdk";
 import { api as proxy } from "plugin:agent-proxy/server";
 import { api as ai } from "plugin:ai/server";
 import { api } from "./_generated/api";
@@ -11,7 +11,7 @@ const companyOf = { claude: "anthropic", codex: "openai" } as const;
 const profileAgent = (id: string | undefined): id is keyof typeof companyOf =>
   id === "claude" || id === "codex";
 
-const CODEX_TURN_KEY = "CODEX_TOKAMAK_TURN_KEY";
+const CODEX_TURN_KEY = "CODEX_TOKAMAQ_TURN_KEY";
 
 const PICK_PROFILE = "Pick a profile to send.";
 const NOT_AVAILABLE = "Pick an available agent or another profile.";

@@ -1,4 +1,4 @@
-import { v, type DatabaseWriter, type ArgsOf } from "@tokamak/sdk";
+import { v, type DatabaseWriter, type ArgsOf } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { requireFolder } from "./folder-access";
 import { mutation, query, type Model } from "./_functions";

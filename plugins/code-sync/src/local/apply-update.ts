@@ -1,9 +1,9 @@
 /// <reference types="node" />
-import type { CallerActionContext } from "@tokamak/sdk";
+import type { CallerActionContext } from "@tokamaq/sdk";
 import { lstat, mkdir, open, readdir, rename, rmdir, unlink } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { git, isAncestor } from "./git";
-import { isFailure } from "@tokamak/sdk";
+import { isFailure } from "@tokamaq/sdk";
 import { api } from "../server/_generated/api";
 import { dropUpdate, key, recordPosition, recordUpdate, type PlannedPath, type Update, type UpdatePlan } from "./journal";
 import { decide, same, type Merge, type Reason, type Side } from "./merge-rule";
@@ -382,7 +382,7 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
   const { root, threadId, from, to } = update;
   const run = checkedGit(ctx, root, signal);
   // A death during checkout leaves a scratch file, never half a file in the folder.
-  const [gitPath] = await run(["rev-parse", "--git-path", "tokamak-update-" + key(threadId, String(update.startedAt))]);
+  const [gitPath] = await run(["rev-parse", "--git-path", "tokamaq-update-" + key(threadId, String(update.startedAt))]);
   if (!gitPath) throw new Error("Git did not return an update scratch path.");
   const staging = resolve(root, gitPath);
   await discardStaging(staging);

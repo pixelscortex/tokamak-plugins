@@ -1,8 +1,8 @@
 import { Show, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { Id } from "@tokamak/sdk";
-import { state, useClient, useQuery } from "@tokamak/sdk/client";
-import { Button, Textarea } from "@tokamak/ui";
+import type { Id } from "@tokamaq/sdk";
+import { state, useClient, useQuery } from "@tokamaq/sdk/client";
+import { Button, Textarea } from "@tokamaq/ui";
 import { messageText, type MessageProps } from "plugin:chat/client";
 import { errorText } from "../../shared/turn-shared";
 import { api } from "../lib/agents";

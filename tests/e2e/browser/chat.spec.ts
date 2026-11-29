@@ -92,7 +92,7 @@ test("a thread is renamed by double-clicking its title and deleted from its menu
 
 test("a chosen folder is stored with the thread and offered again", async ({ page }) => {
   await openChat(page);
-  const folder = `/tmp/tokamak-e2e-${crypto.randomUUID().slice(0, 8)}/invoices-app`;
+  const folder = `/tmp/tokamaq-e2e-${crypto.randomUUID().slice(0, 8)}/invoices-app`;
   await page.getByRole("button", { name: "Choose a folder…" }).click();
   const path = page.getByRole("textbox", { name: "Folder path" });
   await path.fill("relative/path");

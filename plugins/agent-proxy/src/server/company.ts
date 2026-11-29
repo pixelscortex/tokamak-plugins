@@ -1,4 +1,4 @@
-import type {} from "@tokamak/sdk/web";
+import type {} from "@tokamaq/sdk/web";
 import type { Addresses } from "./addresses";
 
 /**

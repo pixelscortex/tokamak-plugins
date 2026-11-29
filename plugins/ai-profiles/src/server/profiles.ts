@@ -9,7 +9,7 @@ import {
   type MutationContext,
   type QueryContext,
   v,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import { api as proxy, type SubscriptionView } from "plugin:agent-proxy/server";
 import schema from "./schema";
 
@@ -228,7 +228,7 @@ export const move = mutation({
   },
 });
 
-/** Takes a subscription out of one profile; it stays in Tokamak and in other profiles. */
+/** Takes a subscription out of one profile; it stays in Tokamaq and in other profiles. */
 export const remove = mutation({
   args: { profile: v.string(), subscription: v.string() },
   handler: async (ctx, args) => {
@@ -249,7 +249,7 @@ export const remove = mutation({
 /**
  * Deletes a subscription from every one of the caller's profiles, the only
  * place entries are deleted. The flow that removes a subscription from
- * Tokamak (TKM-265) calls it in the same transaction as the removal. It
+ * Tokamaq (TKM-265) calls it in the same transaction as the removal. It
  * throws when it cannot finish and never returns a failure, so a caller
  * cannot go on with a removal whose profile entries stayed behind. Returns how
  * many profiles held it.

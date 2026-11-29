@@ -1,4 +1,4 @@
-import { createFunctions, type DatabaseReader, type Id, type ModelFromSchema, type MutationContext } from "@tokamak/sdk";
+import { createFunctions, type DatabaseReader, type Id, type ModelFromSchema, type MutationContext } from "@tokamaq/sdk";
 import { api as ai } from "plugin:ai/server";
 import schema from "./schema";
 

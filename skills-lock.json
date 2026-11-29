@@ -1,19 +1,21 @@
 {
   "version": 2,
   "skills": {
-    "develop-tokamak-plugin": {
-      "source": "pixelscortex/tokamak",
-      "commit": "db84d9471b964680fa03c5dab269378275ea5c27",
+    "develop-tokamaq-plugin": {
+      "source": "pixelscortex/tokamaq",
+      "ref": "c1e04c47a3a8e939868a5e4e82d4525e79b358d1",
+      "commit": "c1e04c47a3a8e939868a5e4e82d4525e79b358d1",
       "sourceType": "github",
-      "skillPath": "skills/develop-tokamak-plugin/SKILL.md",
-      "computedHash": "5adcd55c0ac61d258b766830228886045a693bf0d982b317e20732ebffa99a83"
+      "skillPath": "skills/develop-tokamaq-plugin/SKILL.md",
+      "computedHash": "58121a5894936fdfb12a4cc6c7178cf4f7b4346769d966fa2a69926f0f1bc5e9"
     },
-    "tokamak-design": {
-      "source": "pixelscortex/tokamak",
-      "commit": "db84d9471b964680fa03c5dab269378275ea5c27",
+    "tokamaq-design": {
+      "source": "pixelscortex/tokamaq",
+      "ref": "c1e04c47a3a8e939868a5e4e82d4525e79b358d1",
+      "commit": "c1e04c47a3a8e939868a5e4e82d4525e79b358d1",
       "sourceType": "github",
-      "skillPath": "skills/tokamak-design/SKILL.md",
-      "computedHash": "6d5b56abfafd240e9bbff8cb2bbf4b037ba31bc9a0752e9c39e98d7645b0e912"
+      "skillPath": "skills/tokamaq-design/SKILL.md",
+      "computedHash": "655ca5767722f738930a76ee81ff64fb4b51f09e87d74edb321e1f7a14465337"
     }
   }
 }

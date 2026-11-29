@@ -7,7 +7,7 @@ import {
   checkedTool,
   checkedUsage,
   openLocalChannel,
-} from "@tokamak/sdk/agent-turn";
+} from "@tokamaq/sdk/agent-turn";
 import type {
   AgentTurnAsk,
   AgentTurnReport,
@@ -16,7 +16,7 @@ import type {
   TurnAddress,
   TurnAnswer,
   TurnResult,
-} from "@tokamak/sdk/agent-turn";
+} from "@tokamaq/sdk/agent-turn";
 import type { Agent, Run } from "../contracts";
 import type { turnControl } from "./controls";
 

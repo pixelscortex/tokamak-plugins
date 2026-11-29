@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { createApi, isFailure, type FunctionReference, type Id, type TokamakClient } from "@tokamak/sdk";
+import { createApi, isFailure, type FunctionReference, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startFakeCompanies } from "../../agent-proxy/tests/fake-companies";
 import { builds, startWorkspace, type Workspace } from "../../agent-proxy/tests/workspace";
@@ -53,7 +53,7 @@ const chat = createApi<{
 
 const available = builds();
 if (!available.length)
-  console.log("Skipping: build the server and tokamak-plugin-host to run the profile tests");
+  console.log("Skipping: build the server and tokamaq-plugin-host to run the profile tests");
 // Without a server build the suites below register nothing, and Vitest fails a file with no tests.
 if (!available.length) test.skip("needs the Runner or Server build", () => {});
 
@@ -67,11 +67,11 @@ const plain = (kind: string) => ({
 describe.skipIf(!available.length).each(available)("$name", (build) => {
   let fake: Awaited<ReturnType<typeof startFakeCompanies>>;
   let workspace: Workspace;
-  let owner: TokamakClient;
+  let owner: TokamaqClient;
   /** Three of the owner's subscriptions, oldest first. */
   let subs: string[];
 
-  async function subscribe(client: TokamakClient, account: string) {
+  async function subscribe(client: TokamaqClient, account: string) {
     fake.addAccount("anthropic", account);
     const started = await client.action(api.subscriptions.startSignIn, {
       company: "anthropic",
@@ -87,11 +87,11 @@ describe.skipIf(!available.length).each(available)("$name", (build) => {
     if (isFailure(added)) throw new Error(added.data.message);
     return added.id;
   }
-  const list = (client: TokamakClient) => client.query(api.profiles.list, {});
-  let alex: TokamakClient | undefined;
+  const list = (client: TokamaqClient) => client.query(api.profiles.list, {});
+  let alex: TokamaqClient | undefined;
   /** Another member of the same server, made once. */
   const member = async () => (alex ??= await workspace.member("alex"));
-  async function create(client: TokamakClient, name: string, code: string) {
+  async function create(client: TokamaqClient, name: string, code: string) {
     const made = await client.mutation(api.profiles.create, { name, code });
     if (isFailure(made)) throw new Error(made.data.message);
     return made;
@@ -224,7 +224,7 @@ describe.skipIf(!available.length).each(available)("$name", (build) => {
       0,
     );
     expect(await holding()).toEqual(before);
-    // The owner's, in the other spelling of the id, removes it from Tokamak and from all of them.
+    // The owner's, in the other spelling of the id, removes it from Tokamaq and from all of them.
     expect(await owner.mutation(manage.manage.remove, { id: otherForm(gone) })).toBeNull();
     expect(await holding()).toEqual([]);
     expect(

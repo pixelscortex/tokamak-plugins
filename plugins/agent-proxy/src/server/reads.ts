@@ -1,4 +1,4 @@
-import type { Id, MutationContext } from "@tokamak/sdk";
+import type { Id, MutationContext } from "@tokamaq/sdk";
 import type { Model } from "./_functions";
 
 /**

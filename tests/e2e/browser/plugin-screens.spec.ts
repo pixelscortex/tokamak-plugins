@@ -7,7 +7,7 @@ import { agentChip, pickAgentOption } from "./agent-picker";
 import { asDesktop } from "./desktop";
 import { out, screen, shot } from "./screen-capture";
 
-test.skip(!out, "set TOKAMAK_SCREENS to a folder to take the screenshots");
+test.skip(!out, "set TOKAMAQ_SCREENS to a folder to take the screenshots");
 
 const composer = (page: Page) => page.getByRole("textbox", { name: "Message" });
 const conversation = (page: Page) => page.getByRole("log", { name: "Conversation" });
@@ -213,26 +213,26 @@ test("profiles screens", async ({ browser }) => {
   test.setTimeout(180_000);
   const fake = await startFakeCompanies();
   fake.addAccount("anthropic", "personal");
-  const shared = process.env.TOKAMAK_PLUGIN_DIR!;
+  const shared = process.env.TOKAMAQ_PLUGIN_DIR!;
   const folder = await mkdtemp(join(dirname(shared), "profiles-"));
   const plugins = join(folder, "plugins");
   for (const id of ["chat", "ai", "code", "basic-auth"]) {
     await cp(join(shared, id), join(plugins, id), { recursive: true });
   }
-  await cp(process.env.TOKAMAK_E2E_EXTRA_PLUGINS!, plugins, { recursive: true });
+  await cp(process.env.TOKAMAQ_E2E_EXTRA_PLUGINS!, plugins, { recursive: true });
   // The server reads the addresses from the installation's .env.local, beside its plugins.
   await writeFile(
     join(folder, ".env.local"),
-    `TOKAMAK_AGENT_PROXY_ADDRESSES='${JSON.stringify(fake.addresses)}'\n`,
+    `TOKAMAQ_AGENT_PROXY_ADDRESSES='${JSON.stringify(fake.addresses)}'\n`,
   );
   const context = await browser.newContext(screen);
   let desktop: Awaited<ReturnType<typeof asDesktop>>;
   try {
-    process.env.TOKAMAK_PLUGIN_DIR = plugins;
+    process.env.TOKAMAQ_PLUGIN_DIR = plugins;
     try {
       desktop = await asDesktop(context);
     } finally {
-      process.env.TOKAMAK_PLUGIN_DIR = shared;
+      process.env.TOKAMAQ_PLUGIN_DIR = shared;
     }
     // The catalog needs installed CLIs but no personal logins.
     await writeFile(
@@ -245,7 +245,7 @@ if [ "$1" = --version ]; then echo '2.1.330 (Claude Code)'; else echo '{"loggedI
     await writeFile(
       join(desktop.bin, "codex"),
       `#!/bin/sh
-exec ${JSON.stringify(process.env.TOKAMAK_E2E_BUN)} ${JSON.stringify(join(process.cwd(), "tests/fake-agent/profile-codex.mjs"))} "$@"
+exec ${JSON.stringify(process.env.TOKAMAQ_E2E_BUN)} ${JSON.stringify(join(process.cwd(), "tests/fake-agent/profile-codex.mjs"))} "$@"
 `,
       { mode: 0o700 },
     );

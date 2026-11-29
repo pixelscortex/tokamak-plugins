@@ -1,7 +1,7 @@
 import { Show, createEffect, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient, useQuery } from "@tokamak/sdk/client";
-import { Button } from "@tokamak/ui";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
+import { Button } from "@tokamaq/ui";
 import { holdSend, type ComposerProps } from "plugin:chat/client";
 import { api, notice } from "../lib/agents";
 import { errorText } from "../../shared/turn-shared";

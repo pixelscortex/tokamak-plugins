@@ -10,7 +10,7 @@ gets no snapshots, even if the agent runs `git init` during that turn.
   repository. A new Code process can complete the pair. An unavailable
   provider or snapshot that cannot be saved leaves the usual warning.
 - Each turn with Git gets commits at
-  `refs/tokamak/threads/<thread key>/turns/<turn key>/before` and `…/after`.
+  `refs/tokamaq/threads/<thread key>/turns/<turn key>/before` and `…/after`.
   The keys are the parts of the thread and turn IDs after the colon.
 - Code copies the Git index to reuse cached file metadata, then resets the copy
   to HEAD. It reads HEAD into an empty index if the copy can't be reused (such

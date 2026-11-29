@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { appendFile, chmod, cp, mkdir, readFile, readlink, readdir, rename, rmdir, stat, symlink, truncate, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { authCaller, createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { authCaller, createApi, isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { PACK_MAX_BYTES, packPath, packPrefix } from "../../plugins/code-sync/src/pack.ts";
 import { watchVersions } from "../../plugins/code-sync/src/client/lib/catch-up.ts";
 import { agentHarness, build, copySource, workspace } from "../fake-agent/harness.mjs";
@@ -26,7 +26,7 @@ const blob = (id) => join(files, id + ".blob");
 const blobs = async () => (await readdir(files)).filter((name) => name.endsWith(".blob")).sort();
 const packs = (client, threadId) => client.query(audit.list, { prefix: packPrefix(threadId) });
 const maxBytes = 1_000_000;
-const env = { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxBytes) };
+const env = { TOKAMAQ_SYNC_MAX_FILE_BYTES: String(maxBytes) };
 
 try {
   await installCodePlugins();
@@ -75,7 +75,7 @@ async function installCodePlugins() {
   for (const id of ["code", "code-sync"]) await copySource(source(id), copy(id), join(workspace, "node_modules"));
   // Only the test build can read raw rows or exercise the transport directly.
   await writeFile(join(copy("code-sync"), "src/server/audit.ts"), `
-    import { action, v } from "@tokamak/sdk";
+    import { action, v } from "@tokamaq/sdk";
     import { mutation, query } from "./_functions";
     import { PACK_FIELD } from "../pack";
     import { publishPack as publishUploaded } from "../local/publish";
@@ -230,7 +230,7 @@ async function nothingExtraWritten(path, project) {
   assert.equal(git(path, "status", "--porcelain", "--ignored"), "", "fresh copy has no changed or ignored files");
   assert.deepEqual((await readdir(path)).sort(), [".git", "project.txt"], "no marker files are added to the worktree");
   const refs = git(path, "for-each-ref", "--format=%(refname)").trim().split("\n");
-  assert.ok(refs.every((ref) => /^refs\/(heads|remotes|tokamak)\//.test(ref)), `only clone and Tokamak refs are allowed: ${refs}`);
+  assert.ok(refs.every((ref) => /^refs\/(heads|remotes|tokamaq)\//.test(ref)), `only clone and Tokamaq refs are allowed: ${refs}`);
   assert.equal(git(path, "rev-parse", "HEAD").trim(), project.sha, "HEAD points to the base");
   assert.equal(git(path, "branch", "--show-current"), "", "the copy is detached");
   pass("the clone writes only project files and Git data");
@@ -357,11 +357,11 @@ async function journal(member) {
 }
 
 function versionRef(threadId) {
-  return `refs/tokamak/threads/${threadId.split(":").at(-1)}/versions`;
+  return `refs/tokamaq/threads/${threadId.split(":").at(-1)}/versions`;
 }
 
 function snapshotRef(threadId, turnId, phase) {
-  return `refs/tokamak/threads/${threadId.split(":").at(-1)}/turns/${turnId.split(":").at(-1)}/${phase}`;
+  return `refs/tokamaq/threads/${threadId.split(":").at(-1)}/turns/${turnId.split(":").at(-1)}/${phase}`;
 }
 
 function pendingPath(dir, threadId, turnId) {
@@ -766,7 +766,7 @@ async function deleteVersions(owner, member) {
 
 async function largePack(member, address) {
   const sender = await h.connect(address, { token: await h.ownerDevice(address, "Large pack sender"), local: true,
-    env: { ...env, TOKAMAK_SYNC_MAX_FILE_BYTES: "50000000" } });
+    env: { ...env, TOKAMAQ_SYNC_MAX_FILE_BYTES: "50000000" } });
   const project = await fixture("large-pack");
   const { args, folder } = await versionCopy(sender, member, project);
   const hashes = new Map();
@@ -886,7 +886,7 @@ async function interruptedCatchUp(owner, address, phase) {
   const runnerName = "catch-up-crash-" + phase;
   const { key: token } = await h.signInMember(address, phase === "download" ? "CrashDownload" : "CrashUpdate");
   const client = await h.connect(address, { token, local: true, runnerName,
-    env: { ...env, TOKAMAK_CODE_SYNC_TEST_PAUSE: phase } });
+    env: { ...env, TOKAMAQ_CODE_SYNC_TEST_PAUSE: phase } });
   const project = await fixture(runnerName);
   if (phase === "update") {
     await writeFile(join(project.folder, "a-merge.txt"), mergeText("top", "last"));
@@ -1038,7 +1038,7 @@ async function shareFiles(owner, member, address) {
   pass("catch-up 8: overlapping edits are saved locally while incoming bytes and unrelated staged work survive");
 
   const largeOwner = await h.connect(address, { token: h.ownerToken, local: true,
-    env: { ...env, TOKAMAK_SYNC_MAX_FILE_BYTES: "6000000" } });
+    env: { ...env, TOKAMAQ_SYNC_MAX_FILE_BYTES: "6000000" } });
   const types = await fixture("catch-up-file-types");
   for (const path of ["old-name", "deleted", "file-to-dir", "executable"])
     await writeFile(join(types.folder, path), "base " + path);

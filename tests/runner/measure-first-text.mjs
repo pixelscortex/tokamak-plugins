@@ -7,7 +7,7 @@ import { homedir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { connect, watchQuery } from "../fake-agent/harness.mjs";
 import { startRunner } from "../fake-agent/start-runner.ts";
-import { createApi } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { createApi } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { prepareReplayAgents } from "./support/agents.mjs";
 import { cleanScratch } from "./support/scratch.mjs";
 
@@ -17,7 +17,7 @@ const real = mode === "--real";
 assert.ok(!real || !process.env.CI, "Real Codex tests are local only");
 const binary = resolve(path);
 const count = real ? 5 : 20;
-const trace = process.env.TOKAMAK_FIRST_TEXT_TRACE === "1";
+const trace = process.env.TOKAMAQ_FIRST_TEXT_TRACE === "1";
 let mark = () => {};
 function observedLaunch(launch) {
   if (!trace) return launch;
@@ -98,7 +98,7 @@ function summarize(samples) {
 try {
   const { plugins, env } = await prepareReplayAgents(scratch, {
     code: true,
-    artifacts: process.env.TOKAMAK_AGENT_FIXTURES ?? join(dirname(binary), "fixtures"),
+    artifacts: process.env.TOKAMAQ_AGENT_FIXTURES ?? join(dirname(binary), "fixtures"),
   });
   const cold = [];
   const warm = [];
@@ -113,7 +113,7 @@ try {
     git("init", "-q");
     await Bun.write(join(folder, "README.md"), "A sample project.\n");
     git("add", "README.md");
-    git("-c", "user.name=Tokamak", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Fixture");
+    git("-c", "user.name=Tokamaq", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "Fixture");
     const runner = await startRunner({
       binary,
       plugins,
@@ -136,7 +136,7 @@ try {
       });
       cold.push(await sample(client, folder));
       warm.push(await sample(client, folder));
-      assert.equal(git("for-each-ref", "--format=%(refname)", "refs/tokamak").split("\n").length, 4);
+      assert.equal(git("for-each-ref", "--format=%(refname)", "refs/tokamaq").split("\n").length, 4);
       console.error(`Sample ${i + 1}/${count} completed`);
     } finally {
       for (const close of cleanup.reverse()) await close();
@@ -151,5 +151,5 @@ try {
     ),
   );
 } finally {
-  if (!process.env.TOKAMAK_TEST_TEMP) await cleanScratch(scratch);
+  if (!process.env.TOKAMAQ_TEST_TEMP) await cleanScratch(scratch);
 }

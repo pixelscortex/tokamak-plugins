@@ -1,5 +1,5 @@
 {
-  "extends": "@tokamak/sdk/tsconfig.server.json",
+  "extends": "@tokamaq/sdk/tsconfig.server.json",
   "compilerOptions": { "types": [], "skipLibCheck": true },
   "include": ["**/*.ts"]
 }

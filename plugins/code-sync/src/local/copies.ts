@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { fail, isFailure, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { fail, isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { randomUUID } from "node:crypto";
 import { mkdir, realpath, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -34,7 +34,7 @@ async function remoteKey(root: string, url: string) {
 }
 
 function defaultPath(threadId: string, remote: string) {
-  const data = process.env.TOKAMAK_APP_DATA_DIR;
+  const data = process.env.TOKAMAQ_APP_DATA_DIR;
   if (!data || !isAbsolute(data)) return null;
   const key = threadId.slice(threadId.lastIndexOf(":") + 1).replace(/[^A-Za-z0-9_-]/g, "_");
   const segment = stripRemote(remote).split(/[/:]/).at(-1) ?? "";

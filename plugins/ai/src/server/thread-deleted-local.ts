@@ -1,5 +1,5 @@
-import { action, provide, v } from "@tokamak/sdk";
-import { removeAgentLaunchHomes } from "@tokamak/sdk/agent-launch";
+import { action, provide, v } from "@tokamaq/sdk";
+import { removeAgentLaunchHomes } from "@tokamaq/sdk/agent-launch";
 import { threadDeletedLocal } from "plugin:chat/contracts";
 
 export const cleanupLocalThread = provide(threadDeletedLocal, {

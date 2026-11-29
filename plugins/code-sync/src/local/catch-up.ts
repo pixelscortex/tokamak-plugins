@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { isFailure, type CallerActionContext, type Id } from "@tokamak/sdk";
+import { isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { mkdir, readdir, unlink } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { api as ai } from "plugin:ai/server";

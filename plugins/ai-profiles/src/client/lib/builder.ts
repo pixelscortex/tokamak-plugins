@@ -1,6 +1,6 @@
 import { createEffect, createSignal, onCleanup } from "solid-js";
-import { isFailure, type TokamakClient } from "@tokamak/sdk";
-import { useQuery } from "@tokamak/sdk/client";
+import { isFailure, type TokamaqClient } from "@tokamaq/sdk";
+import { useQuery } from "@tokamaq/sdk/client";
 import type { ProfileView } from "../../server/profiles";
 import { api, type Subscription } from "./api";
 import { createDrag, type Carry, type Over } from "./drag";
@@ -20,7 +20,7 @@ export const UNSAVED = "That change did not save. Try again.";
  * The server keeps the profiles; every change here is a call, and the boxes
  * redraw from the live list when it lands.
  */
-export function createBuilder(client: TokamakClient, subscriptions: () => readonly Subscription[]) {
+export function createBuilder(client: TokamaqClient, subscriptions: () => readonly Subscription[]) {
   const listed = useQuery(client, api.profiles.list, () => ({}));
   const profiles = (): readonly Profile[] => listed.data() ?? [];
   const profileOf = (id: string | undefined) => profiles().find((profile) => profile.id === id);

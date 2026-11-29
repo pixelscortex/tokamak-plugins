@@ -13,17 +13,17 @@ export async function startHostedFixture({
   ownerKey: string;
   extraPlugins?: readonly string[];
 }) {
-  const directory = await mkdtemp(join(process.env.TOKAMAK_TEST_TEMP!, "serve-hosted-"));
+  const directory = await mkdtemp(join(process.env.TOKAMAQ_TEST_TEMP!, "serve-hosted-"));
   try {
     await mkdir(`${directory}/plugins`);
     for (const id of ["fixture", "fixture-sign-in", ...extraPlugins]) {
-      await cp(`${process.env.TOKAMAK_PLUGIN_DIR}/${id}`, `${directory}/plugins/${id}`, { recursive: true });
+      await cp(`${process.env.TOKAMAQ_PLUGIN_DIR}/${id}`, `${directory}/plugins/${id}`, { recursive: true });
     }
     const child = spawn(
-      process.env.TOKAMAK_TEST_SERVER_BIN!,
+      process.env.TOKAMAQ_TEST_SERVER_BIN!,
       [
         "--web",
-        process.env.TOKAMAK_E2E_WEB_ROOT!,
+        process.env.TOKAMAQ_E2E_WEB_ROOT!,
         "--data",
         `${directory}/store`,
         "--listen",
@@ -35,7 +35,7 @@ export async function startHostedFixture({
         stdio: ["pipe", "pipe", "inherit"],
         env: {
           ...process.env,
-          TOKAMAK_ACCESS_TOKEN: ownerKey,
+          TOKAMAQ_ACCESS_TOKEN: ownerKey,
         },
       },
     );
@@ -50,7 +50,7 @@ export async function startHostedFixture({
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const ready = new Promise<string>((done, fail) => {
       lines.on("line", (line) => {
-        const match = /^Tokamak listening on ws:\/\/(127\.0\.0\.1:\d+)\/ws/.exec(line);
+        const match = /^Tokamaq listening on ws:\/\/(127\.0\.0\.1:\d+)\/ws/.exec(line);
         if (match) done(`http://${match[1]}`);
       });
       void exited.then(() => fail(new Error("Shared server exited before readiness")), fail);

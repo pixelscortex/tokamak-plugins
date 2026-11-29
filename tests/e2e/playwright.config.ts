@@ -1,9 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 import { join } from "node:path";
-import { tokamakDir, workspace } from "../support/paths.mjs";
+import { tokamaqDir, workspace } from "../support/paths.mjs";
 import { browserPorts } from "./ports";
 
-const bun = process.env.TOKAMAK_E2E_BUN;
+const bun = process.env.TOKAMAQ_E2E_BUN;
 if (!bun) throw new Error("Run Playwright through bun run test:e2e");
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 const url = (port: number) => `http://127.0.0.1:${port}`;
@@ -12,7 +12,7 @@ const results = join(workspace, ".ci-results");
 
 function server(file: string) {
   return {
-    cwd: tokamakDir,
+    cwd: tokamaqDir,
     command: `${quote(bun!)} ${quote(join(workspace, "tests/e2e", file))}`,
     timeout: 30_000,
     gracefulShutdown: { signal: "SIGTERM", timeout: 30_000 } as const,
@@ -22,7 +22,7 @@ function server(file: string) {
 
 function preview(port: number) {
   return {
-    cwd: tokamakDir,
+    cwd: tokamaqDir,
     command: `${quote(bun!)} run --cwd app vite preview --host 127.0.0.1 --port ${port} --strictPort`,
     url: url(port),
     reuseExistingServer: false,

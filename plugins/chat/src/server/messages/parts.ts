@@ -1,4 +1,4 @@
-import { v } from "@tokamak/sdk";
+import { v } from "@tokamaq/sdk";
 
 export const textPart = v.object({ type: v.literal("text"), text: v.string() });
 

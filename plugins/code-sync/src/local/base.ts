@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import type { CallerActionContext, Id } from "@tokamak/sdk";
+import type { CallerActionContext, Id } from "@tokamaq/sdk";
 import { resolve } from "node:path";
 import { api } from "../server/_generated/api";
 import type { BaseState } from "../server/schema";

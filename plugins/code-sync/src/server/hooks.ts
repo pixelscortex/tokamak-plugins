@@ -1,4 +1,4 @@
-import { action, fail, provide } from "@tokamak/sdk";
+import { action, fail, provide } from "@tokamaq/sdk";
 import { turnHooks, type TurnInfo } from "plugin:ai/contracts";
 import { folderHooks } from "plugin:code/contracts";
 import { api as chat } from "plugin:chat/server";

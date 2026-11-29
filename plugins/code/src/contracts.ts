@@ -1,4 +1,4 @@
-import { contract, type Failure, type JsonValue } from "@tokamak/sdk";
+import { contract, type Failure, type JsonValue } from "@tokamaq/sdk";
 import type * as ai from "plugin:ai/contracts";
 
 /** Runs on the turn's device before Code takes the before snapshot. A failure stops the turn. */

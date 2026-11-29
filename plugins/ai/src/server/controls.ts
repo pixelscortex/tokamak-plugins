@@ -1,5 +1,5 @@
-import { fail } from "@tokamak/sdk";
-import { TURN_ENDED } from "@tokamak/sdk/agent-turn";
+import { fail } from "@tokamaq/sdk";
+import { TURN_ENDED } from "@tokamaq/sdk/agent-turn";
 import type { Run } from "../contracts";
 import { errorText } from "../shared/turn-shared";
 

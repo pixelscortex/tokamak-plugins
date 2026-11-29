@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, stat, truncate, unlink, writeFile } from "node:fs/p
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { createApi, type FunctionReference } from "../../../node_modules/@tokamak/sdk/src/index";
+import { createApi, type FunctionReference } from "../../../node_modules/@tokamaq/sdk/src/index";
 import type { TurnView } from "../../../plugins/ai/src/server/_functions";
 import { connect } from "../../fake-agent/harness.mjs";
 import { startHostedFixture } from "../hosted-fixture";
@@ -17,7 +17,7 @@ test("a turn names the large file it skipped and deleting the thread removes its
   const context = await browser.newContext();
   try {
     const maxNewFileBytes = 1_000_000;
-    const { home } = await asDesktop(context, { env: { TOKAMAK_SYNC_MAX_FILE_BYTES: String(maxNewFileBytes) } });
+    const { home } = await asDesktop(context, { env: { TOKAMAQ_SYNC_MAX_FILE_BYTES: String(maxNewFileBytes) } });
     const folder = join(home, "code-project");
     await mkdir(folder);
     const git = (...args: string[]) =>
@@ -41,7 +41,7 @@ test("a turn names the large file it skipped and deleting the thread removes its
     await expect(reply.getByText("I edited agent.txt.")).toBeVisible();
     await expect(reply.getByRole("list", { name: "Skipped files" }).getByText("large.dat")).toBeVisible();
     const snapshots = () =>
-      git("for-each-ref", "--format=%(refname)", "refs/tokamak/threads").trim().split("\n").filter(Boolean);
+      git("for-each-ref", "--format=%(refname)", "refs/tokamaq/threads").trim().split("\n").filter(Boolean);
     expect(snapshots()).toHaveLength(2);
 
     await page.getByRole("button", { name: "Thread actions" }).click();
@@ -128,7 +128,7 @@ test("Stop and quit during the after snapshot keeps the finished reply and its c
     await desk.requestQuit();
     await page.getByRole("button", { name: "Stop and quit" }).click();
     await expect.poll(() => desk.quitAnswers).toEqual(["hold", "confirm"]);
-    const refs = git("for-each-ref", "--format=%(refname)", "refs/tokamak/threads");
+    const refs = git("for-each-ref", "--format=%(refname)", "refs/tokamaq/threads");
     expect(refs).toMatch(/\/before$/);
     expect(refs.split("\n")).toHaveLength(1);
 
@@ -162,7 +162,7 @@ test("reopening Chat removes local snapshots of a thread deleted elsewhere", asy
     git("init", "--quiet");
     await writeFile(join(folder, "go"), "");
     const snapshots = () =>
-      git("for-each-ref", "--format=%(refname)", "refs/tokamak/threads").split("\n").filter(Boolean);
+      git("for-each-ref", "--format=%(refname)", "refs/tokamaq/threads").split("\n").filter(Boolean);
     const page = await desktopThread(context, folder, "edit");
     await send(page, "Save a snapshot");
     await expect.poll(snapshots).toHaveLength(2);
@@ -235,7 +235,7 @@ test("a turn's change card opens the review panel and the branch chip follows th
 
     const card = replies(page).first().getByRole("button", { name: "Review turn 1" });
     await expect(card).toBeVisible();
-    const [turnRef] = git("for-each-ref", "--format=%(refname)", "refs/tokamak/threads").split("\n");
+    const [turnRef] = git("for-each-ref", "--format=%(refname)", "refs/tokamaq/threads").split("\n");
     const turn = turnRef!.replace(/\/(before|after)$/, "");
     // What `git diff` says between the two snapshots: README.md +1 −1, agent.txt +1.
     expect(git("diff", "--numstat", `${turn}/before`, `${turn}/after`)).toBe(
@@ -281,7 +281,7 @@ test("a turn's change card opens the review panel and the branch chip follows th
     const plain = await browser.newPage();
     try {
       await plain.addInitScript(
-        (token) => localStorage.setItem("tokamak.access-token", token),
+        (token) => localStorage.setItem("tokamaq.access-token", token),
         shared.ownerKey,
       );
       await plain.goto(new URL("/p/chat", shared.url).href);
@@ -303,7 +303,7 @@ test("a turn's change card opens the review panel and the branch chip follows th
 test("a folder without Git stays plain chat until Git appears, then tracking starts", async ({ browser }) => {
   const context = await browser.newContext();
   // Outside the checkout, which would otherwise be the folder's repository.
-  const folder = await mkdtemp(join(tmpdir(), "tokamak-plain-folder-"));
+  const folder = await mkdtemp(join(tmpdir(), "tokamaq-plain-folder-"));
   try {
     const { home } = await asDesktop(context);
     await writeFile(join(folder, "go"), "");
@@ -357,7 +357,7 @@ test("a thread in Git from the start never says Started tracking, even after a f
     git("add", ".");
     git("-c", "user.name=Sam", "-c", "user.email=sam@example.invalid", "commit", "--quiet", "-m", "Start");
     // A file where the snapshot refs go: the first before snapshot fails and the agent never runs.
-    const blocker = join(folder, ".git/refs/tokamak");
+    const blocker = join(folder, ".git/refs/tokamaq");
     await writeFile(blocker, "");
 
     const page = await desktopThread(context, folder, "edit");

@@ -1,7 +1,7 @@
 import { For, Show, type Accessor } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient } from "@tokamak/sdk/client";
-import { Icon, icons } from "@tokamak/ui";
+import { useClient } from "@tokamaq/sdk/client";
+import { Icon, icons } from "@tokamaq/ui";
 import type { MessageProps } from "plugin:chat/client";
 import type { Task } from "../../contracts";
 import { fileIcon, pendingIcon, tasksIcon } from "../lib/icons";

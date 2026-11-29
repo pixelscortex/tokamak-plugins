@@ -1,4 +1,4 @@
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 
 // A second test agent, to switch agents inside a thread. Unlike `fake-agent`
 // it offers levels and speeds (no modes), so those pickers of the agent row show.

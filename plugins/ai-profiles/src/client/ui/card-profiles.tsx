@@ -1,6 +1,6 @@
 import { For, Show, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Icon, Menu, Tooltip, icons } from "@tokamak/ui";
+import { Icon, Menu, Tooltip, icons } from "@tokamaq/ui";
 import type { Subscription } from "../lib/api";
 import type { Builder } from "../lib/builder";
 import { shownCodes } from "../lib/format";

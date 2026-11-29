@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { action, TIMED_OUT, within, v, type AuthContext, type Id } from "@tokamak/sdk";
+import { action, TIMED_OUT, within, v, type AuthContext, type Id } from "@tokamaq/sdk";
 import { FORCE_STOP_MS } from "../shared/turn-timing";
 import type { turnControl } from "./controls";
 import { api } from "./_generated/api";

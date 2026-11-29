@@ -1,2 +1,2 @@
-# Bun is pinned to the version the Tokamak checkout builds with.
+# Bun is pinned to the version the Tokamaq checkout builds with.
 bun = "1.4.4"

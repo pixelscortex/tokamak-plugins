@@ -62,7 +62,7 @@ publishes and imports no agent plugin: agents (`claude`, `codex`, the test
 ## The agent contract
 
 ```ts
-import { action, provide } from "@tokamak/sdk";
+import { action, provide } from "@tokamaq/sdk";
 import * as ai from "plugin:ai/contracts";
 
 const info = action({

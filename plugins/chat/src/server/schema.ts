@@ -1,4 +1,4 @@
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 import { textPart, toolPart, planPart, permissionPart } from "./messages/parts";
 import { folder } from "./folders/folder";

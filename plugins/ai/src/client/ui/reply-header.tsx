@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient } from "@tokamak/sdk/client";
+import { useClient } from "@tokamaq/sdk/client";
 import type { MessageProps } from "plugin:chat/client";
 import { modelLabel } from "../lib/agents";
 import { useTurn } from "../lib/replies";

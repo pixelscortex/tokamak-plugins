@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join } from "node:path";
-import type { CallerActionContext, Id } from "@tokamak/sdk";
+import type { CallerActionContext, Id } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import {
   deleteSnapshots,
@@ -29,7 +29,7 @@ function key(...parts: string[]): string {
 
 /** Where this device records its repositories; `undefined` when the client gave no data folder. */
 function directory(ctx: CallerActionContext): string | undefined {
-  const base = process.env.TOKAMAK_APP_DATA_DIR;
+  const base = process.env.TOKAMAQ_APP_DATA_DIR;
   if (!base || !isAbsolute(base)) return undefined;
   // Two servers can use the same repository. Only inspect refs recorded by this device key.
   return join(base, "code", "snapshots", key(ctx.auth.user.id, ctx.auth.device.id));

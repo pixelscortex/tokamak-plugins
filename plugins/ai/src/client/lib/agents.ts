@@ -1,5 +1,5 @@
-import { isFailure, type Id, type MachineFailure, type TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import { isFailure, type Id, type MachineFailure, type TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import type { Info } from "../../contracts";
 import { setupReason } from "../../shared/turn-shared";
 import { api } from "../../server/_generated/api";
@@ -28,7 +28,7 @@ export const connectMachine = "Connect a machine to run this.";
 let unlistenActions: (() => void) | undefined;
 let asking: Promise<void> | undefined;
 let queued: Promise<void> | undefined;
-let connected: TokamakClient | undefined;
+let connected: TokamaqClient | undefined;
 
 function clearMachineNotice(): void {
   machineNotice.set(undefined);
@@ -36,7 +36,7 @@ function clearMachineNotice(): void {
 }
 
 /** This window's connection, as the row or the heading last saw it; turns run through it. */
-export function connectedClient(): TokamakClient | undefined {
+export function connectedClient(): TokamaqClient | undefined {
   return connected;
 }
 
@@ -47,7 +47,7 @@ export function connectedClient(): TokamakClient | undefined {
  * may have started before the change, so a call meanwhile asks once more after
  * it (several such calls share that one).
  */
-export function refreshAgents(client: TokamakClient): Promise<void> {
+export function refreshAgents(client: TokamaqClient): Promise<void> {
   if (connected !== client) {
     const changed = connected !== undefined;
     connected = client;
@@ -87,10 +87,10 @@ interface WindowCatalog {
   draft?: readonly AgentEntry[];
   open?: { threadId: string; entries: readonly AgentEntry[] };
 }
-const catalogs = new WeakMap<TokamakClient, WindowCatalog>();
+const catalogs = new WeakMap<TokamaqClient, WindowCatalog>();
 
 export function rememberCatalog(
-  client: TokamakClient,
+  client: TokamaqClient,
   threadId: string | undefined,
   entries: readonly AgentEntry[] | undefined,
 ) {
@@ -103,7 +103,7 @@ export function rememberCatalog(
   );
 }
 
-export function cachedCatalog(client: TokamakClient, threadId: string | undefined) {
+export function cachedCatalog(client: TokamaqClient, threadId: string | undefined) {
   const current = catalogs.get(client);
   return threadId === undefined
     ? current?.draft
@@ -113,7 +113,7 @@ export function cachedCatalog(client: TokamakClient, threadId: string | undefine
 }
 
 /** Choices for one composer. Keep this answer separate from discovery and marks. */
-export async function agentCatalog(client: TokamakClient, threadId: string | undefined) {
+export async function agentCatalog(client: TokamaqClient, threadId: string | undefined) {
   const list = await windowAction(
     client,
     api.agents.list,

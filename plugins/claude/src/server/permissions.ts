@@ -1,4 +1,4 @@
-import { askForTurn, type TurnAnswer } from "@tokamak/sdk/agent-turn";
+import { askForTurn, type TurnAnswer } from "@tokamaq/sdk/agent-turn";
 import type { Run } from "plugin:ai/contracts";
 import { describeTool } from "./events";
 import type { Frame, Json, ToolRequest } from "./wire";

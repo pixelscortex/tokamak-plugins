@@ -1,4 +1,4 @@
-import { type ArgsOf, type MutationContext, type QueryContext } from "@tokamak/sdk";
+import { type ArgsOf, type MutationContext, type QueryContext } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { type Model } from "./_functions";
 

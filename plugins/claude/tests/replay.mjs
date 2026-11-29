@@ -15,7 +15,7 @@ const status = await readFile(
 const keychainSignedOut = await Bun.file(join(process.env.HOME, "claude-replay-signed-out")).exists();
 const failedStart = join(process.env.HOME, "claude-replay-start-failed");
 function checkLaunchEnvironment() {
-  assert.equal(process.env.TOKAMAK_LAUNCH_TEST, LAUNCH_VALUE);
+  assert.equal(process.env.TOKAMAQ_LAUNCH_TEST, LAUNCH_VALUE);
   assert.match(basename(process.env.CLAUDE_CONFIG_DIR), /^[a-f0-9]{64}$/);
   assert.equal(status, "", "the isolated CLI did not see the personal credentials file");
   for (const name of CLAUDE_PERSONAL_ENV) {
@@ -26,9 +26,9 @@ function checkLaunchEnvironment() {
 
 if (args[0] === "--version") {
   assert.deepEqual(args, ["--version"]);
-  if (process.env.TOKAMAK_LAUNCH_TEST) checkLaunchEnvironment();
+  if (process.env.TOKAMAQ_LAUNCH_TEST) checkLaunchEnvironment();
   console.log(
-    status === "old" || process.env.TOKAMAK_REPLAY_OLD
+    status === "old" || process.env.TOKAMAQ_REPLAY_OLD
       ? "Claude Code v2.1.329 (test build)"
       : "2.1.330 (Claude Code)",
   );

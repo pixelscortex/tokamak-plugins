@@ -1,5 +1,5 @@
-import { httpAction, type HttpActionContext, type Id } from "@tokamak/sdk";
-import type {} from "@tokamak/sdk/web";
+import { httpAction, type HttpActionContext, type Id } from "@tokamaq/sdk";
+import type {} from "@tokamaq/sdk/web";
 import { internal } from "./_generated/internal";
 import { companyAddresses, type Company } from "./addresses";
 import { OAUTH_BETA } from "./claude";

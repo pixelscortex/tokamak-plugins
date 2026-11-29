@@ -1,4 +1,4 @@
-import { TIMED_OUT, within, type CallerActionContext, type RunningProcess } from "@tokamak/sdk";
+import { TIMED_OUT, within, type CallerActionContext, type RunningProcess } from "@tokamaq/sdk";
 
 const CLOSE_GRACE_MS = 2_000;
 
@@ -51,7 +51,7 @@ export class AppServer {
     await this.call(
       "initialize",
       {
-        clientInfo: { name: "tokamak", title: "Tokamak", version: "0.1.0" },
+        clientInfo: { name: "tokamaq", title: "Tokamaq", version: "0.1.0" },
         capabilities: { experimentalApi: true },
       },
       timeout,
@@ -119,7 +119,7 @@ export class AppServer {
         if (typeof method === "string") {
           const event = { method, params: isRecord(params) ? params : {}, id: requestId };
           if (this.#onEvent) this.#onEvent(event);
-          else if (requestId !== undefined) this.reject(requestId, "Tokamak is not running a turn");
+          else if (requestId !== undefined) this.reject(requestId, "Tokamaq is not running a turn");
         } else if (requestId !== undefined) {
           const pending = this.#pending.get(requestId);
           if (isRecord(frame.error)) {

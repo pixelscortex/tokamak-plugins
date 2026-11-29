@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { action, fail, v } from "@tokamak/sdk";
+import { action, fail, v } from "@tokamaq/sdk";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { api as chat } from "plugin:chat/server";

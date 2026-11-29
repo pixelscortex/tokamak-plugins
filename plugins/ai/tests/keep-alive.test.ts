@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import type { Id, CallerActionContext } from "@tokamak/sdk";
+import type { Id, CallerActionContext } from "@tokamaq/sdk";
 import { keepAlive } from "../src/server/keep-alive";
 import { BEAT_MS, SILENCE_MS } from "../src/shared/turn-timing";
 

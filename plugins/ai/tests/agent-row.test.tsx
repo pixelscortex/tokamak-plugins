@@ -2,9 +2,9 @@ import { screen, waitFor } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, fail, type ClientTransport, type Id, type JsonValue } from "@tokamak/sdk";
-import { ShortcutContext } from "@tokamak/sdk/client";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, fail, type ClientTransport, type Id, type JsonValue } from "@tokamaq/sdk";
+import { ShortcutContext } from "@tokamaq/sdk/client";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { ComposerProps } from "plugin:chat/client";
 import { submitDraft } from "../../chat/src/client/lib/sent";
 import { isHeld } from "../../chat/src/client/lib/hold";
@@ -44,7 +44,7 @@ const threadId = "chat/threads:fixture" as Id<"threads">;
 const turnId = "ai/turns:fixture" as Id<"turns">;
 let saved: JsonValue[] = [];
 
-function client(): TokamakClient {
+function client(): TokamaqClient {
   const transport = {
     mutation: async (name: string, args: JsonValue) => {
       mutations.push(name);
@@ -75,7 +75,7 @@ function client(): TokamakClient {
       ) as unknown as JsonValue;
     },
   } as unknown as ClientTransport;
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 /** The closed picker by its "Agent: <name> · <model> · <effort>" text (jsdom drops the space browsers keep). */

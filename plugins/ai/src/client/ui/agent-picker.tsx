@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { auth } from "@tokamak/sdk/client";
-import { Icon, Menu } from "@tokamak/ui";
+import { auth } from "@tokamaq/sdk/client";
+import { Icon, Menu } from "@tokamaq/ui";
 import { modelLabel, type AgentEntry } from "../lib/agents";
 import { ACCESS_LABEL, label, type Access, type Change, type Resolved } from "../lib/choices";
 import { computerIcon, expandIcon } from "../lib/icons";

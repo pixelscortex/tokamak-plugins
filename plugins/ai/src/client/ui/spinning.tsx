@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { StatusIcon } from "@tokamak/ui";
+import { StatusIcon } from "@tokamaq/ui";
 
 /** The running spinner in the ink of what it marks, so the live step or task reads as the live one. */
 export function Spinning(props: { size?: 12 | 16 }): JSX.Element {

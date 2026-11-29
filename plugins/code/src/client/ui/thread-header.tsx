@@ -1,7 +1,7 @@
 import { Show, createEffect } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Region, useClient } from "@tokamak/sdk/client";
-import { Button, Chip } from "@tokamak/ui";
+import { Region, useClient } from "@tokamaq/sdk/client";
+import { Button, Chip } from "@tokamaq/ui";
 import type { HeaderProps } from "plugin:chat/client";
 import { branchOf, followBranch, openReview, review } from "../lib/changes";
 import { rememberClient } from "../lib/runner";

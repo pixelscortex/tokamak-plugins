@@ -1,11 +1,11 @@
-import { fail, isFailure, type MachineFailure, type TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import { fail, isFailure, type MachineFailure, type TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import { createSignal, untrack } from "solid-js";
 
 /** The change-card predicate runs before a card can mount and use the client context. */
-export const windowClient = state<TokamakClient | undefined>(undefined);
+export const windowClient = state<TokamaqClient | undefined>(undefined);
 
-export function rememberClient(client: TokamakClient): void {
+export function rememberClient(client: TokamaqClient): void {
   if (untrack(windowClient) !== client) queueMicrotask(() => windowClient.set(client));
 }
 
@@ -25,9 +25,9 @@ function runnerGate() {
   return gate;
 }
 
-const runners = new WeakMap<TokamakClient, ReturnType<typeof runnerGate>>();
+const runners = new WeakMap<TokamaqClient, ReturnType<typeof runnerGate>>();
 
-function gateFor(client: TokamakClient) {
+function gateFor(client: TokamaqClient) {
   let gate = runners.get(client);
   if (!gate) {
     gate = runnerGate();
@@ -36,14 +36,14 @@ function gateFor(client: TokamakClient) {
   return gate;
 }
 
-export function runnerMissing(client: TokamakClient): boolean {
+export function runnerMissing(client: TokamaqClient): boolean {
   return gateFor(client).missing();
 }
 
 const noMachine = fail("noMachine", null);
 
 /** Only one action probes an unknown Runner. The queued actions share its availability result. */
-export async function onRunner<T>(client: TokamakClient, ask: () => Promise<T>): Promise<T | MachineFailure> {
+export async function onRunner<T>(client: TokamaqClient, ask: () => Promise<T>): Promise<T | MachineFailure> {
   const gate = gateFor(client);
   while (gate.probe) await gate.probe;
   const availability = gate.availability;
@@ -69,7 +69,7 @@ export async function onRunner<T>(client: TokamakClient, ask: () => Promise<T>):
 }
 
 /** A visible window gets one new probe after a missing Runner, even if several features wake. */
-export function watchRunnerFocus(client: TokamakClient, refresh?: () => void): () => void {
+export function watchRunnerFocus(client: TokamaqClient, refresh?: () => void): () => void {
   const wake = () => {
     if (document.hidden) return;
     const gate = gateFor(client);

@@ -1,4 +1,4 @@
-import { action, fail, mutation, query, v } from "@tokamak/sdk";
+import { action, fail, mutation, query, v } from "@tokamaq/sdk";
 import { api as proxy } from "plugin:agent-proxy/server";
 
 /**

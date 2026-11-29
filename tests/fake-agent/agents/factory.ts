@@ -6,7 +6,7 @@
 // `src/server/factory.ts`, and the harness copies it in before building.
 // It reaches files only through `ctx.proc` (a helper module may not import
 // `node:` modules: the build places it in the server part too).
-import { action, type CallerActionContext } from "@tokamak/sdk";
+import { action, type CallerActionContext } from "@tokamaq/sdk";
 import * as ai from "plugin:ai/contracts";
 
 export interface FakeAgent {

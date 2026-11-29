@@ -1,4 +1,4 @@
-import { action, fail, v, type Id } from "@tokamak/sdk";
+import { action, fail, v, type Id } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { catchUp as catchUpLocal, NOT_CAUGHT_UP } from "../local/catch-up";
 import { readPosition } from "../local/journal";

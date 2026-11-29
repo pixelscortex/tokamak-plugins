@@ -1,4 +1,4 @@
 {
-  "extends": "@tokamak/sdk/tsconfig.window.json",
+  "extends": "@tokamaq/sdk/tsconfig.window.json",
   "include": ["**/*.ts", "**/*.tsx"]
 }

@@ -1,4 +1,4 @@
-import { pluginOnly, v } from "@tokamak/sdk";
+import { pluginOnly, v } from "@tokamaq/sdk";
 import { mutation, nonempty, thread } from "../_functions";
 
 /**

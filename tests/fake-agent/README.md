@@ -32,7 +32,7 @@ A test agent for end-to-end turns, so CI never starts a real (paid) agent.
   was given: the session it carries on (or "Fresh session" and the thread's
   earlier messages) and the settings.
 - `harness.mjs` builds chat, ai and the fake agent with the real build, starts
-  the real `tokamak-server`, connects windows (with or without a local part)
+  the real `tokamaq-server`, connects windows (with or without a local part)
   and gives `watch`, `gate`/`closeGate`, `folder`, `signInMember`, `ownerDevice`
   (a second device of the owner) and `quit` (close one window and its local
   part, as quitting the app does). Its helpers (`within`, `build`, `copySource`,
@@ -55,7 +55,7 @@ run `proto run bun -- tests/fake-agent/replay-privacy.mjs`. Both agent suites us
 this scanner. Run without arguments (as CI's lint step does), it also checks
 every tracked or new text file (tests, fixtures, docs) for the local login,
 the home folder and the private words; lockfiles and three existing app names
-are skipped. Set `TOKAMAK_PRIVATE_WORDS` in your local environment to a
+are skipped. Set `TOKAMAQ_PRIVATE_WORDS` in your local environment to a
 comma-separated list of additional names or words to reject; never write
 those words in the repository.
 

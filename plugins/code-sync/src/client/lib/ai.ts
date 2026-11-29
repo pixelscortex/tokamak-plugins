@@ -1,4 +1,4 @@
-import { createApi, type FunctionReference } from "@tokamak/sdk";
+import { createApi, type FunctionReference } from "@tokamaq/sdk";
 
 /** The fields of ai's turn rows that code-sync's window reads. */
 export interface TurnRow {

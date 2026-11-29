@@ -7,19 +7,19 @@ import { createInterface } from "node:readline";
 import assert from "node:assert/strict";
 import { connect } from "../fake-agent/harness.mjs";
 import { startRunner } from "../fake-agent/start-runner.ts";
-import { createApi } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { createApi } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { prepareReplayAgents } from "./support/agents.mjs";
 import { cleanScratch } from "./support/scratch.mjs";
 
 // See the Runner README for the release build and measurement procedure.
 assert.equal(process.platform, "linux", "This benchmark uses Linux smaps_rollup");
-const binary = resolve(process.argv[2] ?? "target/release/tokamak-runner");
+const binary = resolve(process.argv[2] ?? "target/release/tokamaq-runner");
 const scratch = await mkdtemp(join(testTemp, "tkm246-memory-"));
 try {
   await syntheticHosts();
   await productionHosts();
 } finally {
-  if (!process.env.TOKAMAK_TEST_TEMP) await cleanScratch(scratch);
+  if (!process.env.TOKAMAQ_TEST_TEMP) await cleanScratch(scratch);
 }
 
 async function sample(pid) {
@@ -91,7 +91,7 @@ async function syntheticHosts() {
   const lines = createInterface({ input: runner.stdout });
   const address = new Promise((resolve, reject) => {
     lines.on("line", (line) => {
-      const ws = /^Tokamak listening on (\S+)/.exec(line);
+      const ws = /^Tokamaq listening on (\S+)/.exec(line);
       if (ws) resolve(ws[1]);
     });
     lines.once("close", () => reject(new Error("Runner exited")));
@@ -121,7 +121,7 @@ async function syntheticHosts() {
           }),
         ),
       ]);
-      const socket = new WebSocket(url, ["tokamak", "tokamak.bearer." + token]);
+      const socket = new WebSocket(url, ["tokamaq", "tokamaq.bearer." + token]);
       sockets.push(socket);
       const send = (frame) => socket.send(JSON.stringify(frame));
       await new Promise((resolve, reject) => {

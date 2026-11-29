@@ -1,8 +1,8 @@
 import { For, Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure } from "@tokamak/sdk";
-import { useClient } from "@tokamak/sdk/client";
-import { Button, Dialog, Icon, Row, Textarea } from "@tokamak/ui";
+import { isFailure } from "@tokamaq/sdk";
+import { useClient } from "@tokamaq/sdk/client";
+import { Button, Dialog, Icon, Row, Textarea } from "@tokamaq/ui";
 import { api, type Folder } from "../lib/api";
 import { folderName, isFullPath } from "../lib/folders";
 import { chatIcon, glyphs } from "../lib/icons";

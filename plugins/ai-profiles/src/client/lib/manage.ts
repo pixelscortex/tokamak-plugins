@@ -1,4 +1,4 @@
-import { state } from "@tokamak/sdk/client";
+import { state } from "@tokamaq/sdk/client";
 
 /**
  * Managing one subscription (TKM-265): which one's details are open, and which

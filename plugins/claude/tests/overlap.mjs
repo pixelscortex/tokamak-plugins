@@ -18,7 +18,7 @@ export function overlappingHello(h, run, prompt) {
     const folder = await h.folder(`claude-hello-${name}`);
     const other = run(`hello-${name}`, prompt, {
       async during(turn) {
-        assert.equal((await turn.firstText()).parts[0].text, "Hello Tokamak");
+        assert.equal((await turn.firstText()).parts[0].text, "Hello Tokamaq");
         ready.resolve();
         await release.promise;
         await h.gate(folder, "go");
@@ -35,7 +35,7 @@ export function overlappingHello(h, run, prompt) {
       release.resolve();
     }
     const completed = await other;
-    assert.equal(completed.text, "Hello Tokamak.");
+    assert.equal(completed.text, "Hello Tokamaq.");
     assert.equal(completed.row.sessionId, "ed0f9193-a023-4ab1-a74c-a8bba2877dc3");
     assert.deepEqual(completed.reply.usage, {
       inputTokens: 27422,
@@ -59,7 +59,7 @@ export async function resistantTurns({ h, client, hello, overlap, wire }) {
       const turns = h.watch(client, ai.turns.list, { threadId });
       const messages = h.watch(client, chat.messages.list, { threadId });
       const controller = new AbortController();
-      const held = action === "cancel" ? wire.hold("Hello Tokamak") : undefined;
+      const held = action === "cancel" ? wire.hold("Hello Tokamaq") : undefined;
       try {
         const running = client.action(
           ai.run.turn,
@@ -69,7 +69,7 @@ export async function resistantTurns({ h, client, hello, overlap, wire }) {
         void running.catch(() => {});
         const [row] = await turns.until("resistant turn started", (rows) => rows.length === 1);
         await messages.until("resistant turn's first write", (rows) =>
-          rows.some((msg) => msg._id === row.replyId && msg.parts[0]?.text === "Hello Tokamak"),
+          rows.some((msg) => msg._id === row.replyId && msg.parts[0]?.text === "Hello Tokamaq"),
         );
         await held?.pending();
         await h.waitFor(folder, "process-tree.json");
@@ -103,7 +103,7 @@ export async function resistantTurns({ h, client, hello, overlap, wire }) {
         const state = action === "force" ? "stopped" : "running";
         assert.equal(stored.state, state);
         assert.equal(message.status, action === "force" ? "cancelled" : "streaming");
-        assert.equal(message.parts[0].text, "Hello Tokamak");
+        assert.equal(message.parts[0].text, "Hello Tokamaq");
       } finally {
         held?.release();
         controller.abort();

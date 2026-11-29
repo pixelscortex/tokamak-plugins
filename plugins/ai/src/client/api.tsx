@@ -2,7 +2,7 @@
  * ai's window entry: it extends chat through the elements chat publishes and
  * imports no agent plugin. Agents reach `ai` only through `plugin:ai/contracts`.
  */
-import { after, append, before, prepend, layer, useClient } from "@tokamak/sdk/client";
+import { after, append, before, prepend, layer, useClient } from "@tokamaq/sdk/client";
 import { Show } from "solid-js";
 import * as chat from "plugin:chat/client";
 import { AgentRow } from "./ui/agent-row";

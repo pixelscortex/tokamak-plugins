@@ -1,4 +1,4 @@
-import { isFailure, type CallerActionContext } from "@tokamak/sdk";
+import { isFailure, type CallerActionContext } from "@tokamaq/sdk";
 import { turnHooks, type TurnHooks, type TurnInfo } from "../contracts";
 import { errorText } from "../shared/turn-shared";
 

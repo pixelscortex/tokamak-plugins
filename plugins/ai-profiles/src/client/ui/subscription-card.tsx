@@ -1,6 +1,6 @@
 import { For, Show, Switch as Choose, Match } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Icon, Switch, icons } from "@tokamak/ui";
+import { Button, Icon, Switch, icons } from "@tokamaq/ui";
 import { productOf, type SignIn, type Subscription } from "../lib/api";
 import { countOf, lastUse, nameOf, titleOf, workspaceLine } from "../lib/format";
 import { glyphs } from "../lib/icons";

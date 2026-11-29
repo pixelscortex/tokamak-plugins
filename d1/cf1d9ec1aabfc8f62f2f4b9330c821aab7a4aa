@@ -1,0 +1,27 @@
+plugins/code-sync/DESIGN.md
+  s_3083685b1c6957::t_1160b7d1fd8456 17-18,21,115,136-142,144-146
+plugins/code-sync/src/client/api.tsx
+  s_3083685b1c6957::t_ba68588f87d7a2 56-57
+plugins/code-sync/src/client/ui/get-the-code.tsx
+  s_3083685b1c6957::t_3c241e29f6e7f6 21-27,35,104
+plugins/code-sync/src/client/ui/notices.tsx
+  s_3083685b1c6957::t_245a27faecd436 20,60
+tests/e2e/browser/code-sync.spec.ts
+  s_3083685b1c6957::t_3acfd83cf3e96c 339,368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1cf1d9ec1aabfc8f62f2f4b9330c821aab7a4aa",
+  "prompts": {},
+  "sessions": {
+    "s_3083685b1c6957": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8727ea1f-37e5-4eb4-92ae-31478a5517bc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

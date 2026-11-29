@@ -30,10 +30,14 @@ export async function pickAgentOption(page: Page, group: string, option: string)
   const item = menu
     .getByRole("group", { name: group, exact: true })
     .getByRole("menuitemradio", { name: option, exact: true });
-  await item.scrollIntoViewIfNeeded();
-  await expect(item).toBeInViewport();
-  await item.click();
-  await expect(item).toHaveAttribute("aria-checked", "true");
+  // A refresh that lands after the entrance can still replace the row under the
+  // pointer; the locator finds the new row on the next try.
+  await expect(async () => {
+    await item.scrollIntoViewIfNeeded({ timeout: 2_000 });
+    await expect(item).toBeInViewport({ timeout: 2_000 });
+    await item.click({ timeout: 2_000 });
+    await expect(item).toHaveAttribute("aria-checked", "true", { timeout: 2_000 });
+  }).toPass();
   await closePicker(page);
 }
 

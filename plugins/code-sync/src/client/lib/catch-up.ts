@@ -1,22 +1,52 @@
 import { isFailure, type Id, type TokamakClient } from "@tokamak/sdk";
 import { api } from "../../server/_generated/api";
 
-export function watchVersions(client: TokamakClient): () => void {
+/** Told when a thread's catch-up starts and ends, for the window's version line. */
+export interface CatchUpEvents {
+  started(threadId: string, number: number): void;
+  /** `version` is where the folder is now; undefined when the catch-up failed or was skipped. */
+  ended(threadId: string, version: number | undefined): void;
+}
+
+/** Each live watcher's way to run a catch-up now, for `catchUpNow`. */
+const watchers = new Set<(threadId: string) => void>();
+
+/**
+ * Catches the thread up now, without waiting for a newer version: a copy
+ * that was just made starts at the base, while the thread may have versions.
+ */
+export function catchUpNow(threadId: string) {
+  for (const catchUp of watchers) catchUp(threadId);
+}
+
+export function watchVersions(client: TokamakClient, events?: CatchUpEvents): () => void {
   const heads = new Map<string, number>();
   const running = new Set<string>();
+  /** Asked again while running: one more pass when the running one ends. */
+  const again = new Set<string>();
   let closed = false;
 
   function catchUp(threadId: string) {
     const number = heads.get(threadId);
-    if (closed || number === undefined || running.has(threadId)) return;
+    if (closed || number === undefined) return;
+    if (running.has(threadId)) {
+      again.add(threadId);
+      return;
+    }
     running.add(threadId);
+    events?.started(threadId, number);
+    let reached: number | undefined;
     void Promise.resolve()
       .then(() => client.action(api.versions.catchUp, { threadId: threadId as Id<"threads"> }))
-      .then((result) => { if (isFailure(result)) throw new Error(result.kind); })
+      .then((result) => {
+        if (isFailure(result)) throw new Error(result.kind);
+        if (typeof result.skipped !== "string") reached = result.version;
+      })
       .catch((cause) => { if (!closed) console.warn("Couldn't catch up to the newest code version.", cause); })
       .finally(() => {
         running.delete(threadId);
-        if (heads.get(threadId) !== number) catchUp(threadId);
+        if (!closed) events?.ended(threadId, reached);
+        if (again.delete(threadId) || heads.get(threadId) !== number) catchUp(threadId);
       });
   }
 
@@ -33,7 +63,8 @@ export function watchVersions(client: TokamakClient): () => void {
       catchUp(threadId);
     }
   });
-  return () => { closed = true; unlisten(); };
+  watchers.add(catchUp);
+  return () => { closed = true; watchers.delete(catchUp); unlisten(); };
 }
 
 const watching = Symbol.for("tokamak.code-sync.watchVersions");
@@ -44,8 +75,8 @@ const windowScope = globalThis as typeof globalThis & {
 windowScope[watching]?.stop();
 delete windowScope[watching];
 
-export function listenForVersions(client: TokamakClient) {
+export function listenForVersions(client: TokamakClient, events?: CatchUpEvents) {
   if (windowScope[watching]?.client === client) return;
   windowScope[watching]?.stop();
-  windowScope[watching] = { client, stop: watchVersions(client) };
+  windowScope[watching] = { client, stop: watchVersions(client, events) };
 }

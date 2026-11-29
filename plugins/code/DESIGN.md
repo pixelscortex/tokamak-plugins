@@ -57,6 +57,11 @@ and number a reply's turn ("Turn 2").
   is also `h-12 ps-4 pe-2`, so the two lines sit level.
 - Diff colours (`added`, `removed`, `diff-added`, `diff-removed`) and
   `text-code`: tokens in `packages/ui/src/theme.css`; light theme values too.
+- The skipped-files list in `SnapshotNotice` (its unnamed `div`): [Code
+  sync](../code-sync/DESIGN.md) hides it with `hide(code.find("div", { in:
+  "SnapshotNotice" }))` when the turn's version lists skipped files, and
+  shows its own list on every side instead. Naming or moving the div breaks
+  that search at build time.
 - The panel's default width (600) and minimum (320) belong to the shell
   (`app/src/shell/frame.tsx`); below 1280 px wide an open panel hides the sidebar.
 

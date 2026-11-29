@@ -66,7 +66,7 @@ run(process.execPath, ["app/scripts/integration-fixture.ts", "--with-fixture-sig
 await buildAgentPlugins(scratch, (id: string) => join(plugins, id, "dist"));
 for (const [directory, ids] of [
   [plugins, ["code", "basic-auth"]],
-  [env.TOKAMAK_E2E_EXTRA_PLUGINS, ["agent-proxy", "ai-profiles", "claude", "codex"]],
+  [env.TOKAMAK_E2E_EXTRA_PLUGINS, ["agent-proxy", "ai-profiles", "claude", "codex", "code-sync"]],
 ] as const) {
   for (const id of ids) {
     const source = join(workspace, "plugins", id);

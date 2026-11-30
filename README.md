@@ -8,8 +8,8 @@ This repository builds and installs `chat`, `ai`, `code`, `claude`, `codex`,
 ## Set up
 
 You need [proto](https://moonrepo.dev/proto) (or Bun 1.4.4) and a Tokamaq
-checkout with its dependencies installed. Nothing is published yet, so the
-plugins build against that checkout.
+checkout with its dependencies installed. The plugins build against that
+checkout.
 
 ```sh
 # Next to this repository, as ../tokamaq (or anywhere, then set TOKAMAQ_DIR)
@@ -56,6 +56,19 @@ control credential) with `TOKAMAQ_SERVER_DIR`.
 
 This script is a stopgap until Tokamaq has its own installer. The app knows
 nothing about it; the plugins folder is the only thing they share.
+
+## Releases
+
+Each [GitHub release](https://github.com/pixelscortex/tokamaq-plugins/releases)
+contains one built archive per plugin and a `plugins.json` index with checksums
+and the Tokamaq commit used for the build.
+
+To publish, open **Actions → Release plugins → Run workflow**. Enter a new tag
+(such as `v0.1.0-dev.1`) and choose the Tokamaq ref to build against (defaults to
+`main`).
+
+Once the app installer is available, install a release from Settings → Plugins →
+Install from GitHub.
 
 ## Check
 

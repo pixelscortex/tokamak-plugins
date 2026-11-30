@@ -21,15 +21,14 @@
  * Deleting walks the tree with unlink and rmdir; nothing here calls rm.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
-import { cp, lstat, mkdir, readdir, rename, rmdir, unlink } from "node:fs/promises";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { cp, mkdir, rename } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-const repo = resolve(import.meta.dir, "..");
-const pluginsSource = join(repo, "plugins");
-
-type Plugin = { id: string; folder: string; depends: string[] };
+import {
+  allPlugins, buildPlugins, deleteTree, dependencyOrder, pluginsSource, repo, tokamaqCheckout, type Plugin,
+} from "./plugin-build.ts";
 
 function fail(message: string): never {
   console.error(`install: ${message}`);
@@ -69,13 +68,6 @@ const data = dataFolder();
 // The plugins folder: TOKAMAQ_PLUGIN_DIR, else `plugins` in the data folder.
 const pluginsFolder = resolve(process.env.TOKAMAQ_PLUGIN_DIR || join(data, "plugins"));
 
-/** The checkout the build runs against, found through setup.sh's link. */
-function tokamaqCheckout(): string {
-  const sdk = join(repo, "node_modules/@tokamaq/sdk");
-  if (!existsSync(sdk)) fail("Tokamaq's packages are not linked. Run ./setup.sh first.");
-  return resolve(realpathSync(sdk), "../..");
-}
-
 function tokamaqCommit(checkout: string): string {
   const git = (...args: string[]) =>
     spawnSync("git", ["-C", checkout, ...args], { encoding: "utf8" });
@@ -83,80 +75,6 @@ function tokamaqCommit(checkout: string): string {
   if (head.status !== 0) return "unknown (not a git checkout)";
   const dirty = git("status", "--porcelain", "--untracked-files=no").stdout.trim() !== "";
   return `${head.stdout.trim()}${dirty ? " (with uncommitted changes)" : ""}`;
-}
-
-// ---- Which plugins, in which order -----------------------------------------
-
-/** Reads each plugin's descriptor for its id and required plugins. */
-async function readPlugin(folder: string): Promise<Plugin> {
-  const descriptor = (await import(join(folder, "plugin.ts"))).default as {
-    id: string;
-    depends?: string[] | Record<string, string>;
-  };
-  const depends = descriptor.depends ?? [];
-  return {
-    id: descriptor.id,
-    folder,
-    depends: Array.isArray(depends) ? depends : Object.keys(depends),
-  };
-}
-
-async function allPlugins(): Promise<Map<string, Plugin>> {
-  const plugins = new Map<string, Plugin>();
-  for (const entry of readdirSync(pluginsSource, { withFileTypes: true })) {
-    const folder = join(pluginsSource, entry.name);
-    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
-    if (!existsSync(join(folder, "plugin.ts"))) continue;
-    const plugin = await readPlugin(folder);
-    if (plugin.id !== entry.name) {
-      fail(`plugins/${entry.name} declares id "${plugin.id}"; the folder must be named by its id`);
-    }
-    plugins.set(plugin.id, plugin);
-  }
-  return plugins;
-}
-
-/**
- * Orders the chosen plugins so each comes after the plugins it depends on.
- * Owners outside the chosen set are not installed, only ordered around.
- */
-function dependencyOrder(chosen: string[], plugins: Map<string, Plugin>): Plugin[] {
-  const order: Plugin[] = [];
-  const state = new Map<string, "visiting" | "done">();
-  const visit = (id: string, path: string[]) => {
-    if (state.get(id) === "done") return;
-    if (state.get(id) === "visiting") fail(`dependency cycle: ${[...path, id].join(" -> ")}`);
-    const plugin = plugins.get(id);
-    if (!plugin) return; // An owner that is not in this repository (for example `auth`).
-    state.set(id, "visiting");
-    for (const owner of plugin.depends) visit(owner, [...path, id]);
-    state.set(id, "done");
-    if (chosen.includes(id)) order.push(plugin);
-  };
-  for (const id of chosen) visit(id, []);
-  return order;
-}
-
-// ---- Deleting without rm ----------------------------------------------------
-
-/** Deletes a folder tree with unlink for files and links, rmdir for folders. */
-async function deleteTree(path: string): Promise<void> {
-  const stat = await lstat(path).catch(() => null);
-  if (!stat) return;
-  if (!stat.isDirectory()) return unlink(path);
-  for (const name of await readdir(path)) await deleteTree(join(path, name));
-  await rmdir(path);
-}
-
-// ---- Build ------------------------------------------------------------------
-
-function build(plugin: Plugin): boolean {
-  const result = spawnSync(
-    process.execPath,
-    [join(repo, "node_modules/@tokamaq/build/src/build.ts"), plugin.folder],
-    { cwd: repo, stdio: "inherit" },
-  );
-  return result.status === 0 && existsSync(join(plugin.folder, "dist/manifest.json"));
 }
 
 // ---- Place ------------------------------------------------------------------
@@ -322,14 +240,10 @@ if (realFolder === realRepo || realFolder.startsWith(`${realRepo}/`) || realRepo
   fail(`the plugins folder ${pluginsFolder} overlaps this repository; point TOKAMAQ_PLUGIN_DIR elsewhere`);
 }
 
-for (const plugin of chosen) {
-  console.log(`\nBuilding ${plugin.id}`);
-  // Start from an empty dist: the builder rewrites changed files but never
-  // removes old ones, and the whole folder is what gets installed.
-  await deleteTree(join(plugin.folder, "dist"));
-  if (!build(plugin)) {
-    fail(`${plugin.id} failed to build. Nothing was installed; the installed builds are unchanged.`);
-  }
+try {
+  await buildPlugins(chosen);
+} catch (error) {
+  fail(`${error instanceof Error ? error.message : error} Nothing was installed; the installed builds are unchanged.`);
 }
 
 const staged: Staged[] = [];

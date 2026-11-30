@@ -1,12 +1,12 @@
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { windowTestConfig as tokamakWindowTestConfig } from "@tokamak/build/window-test-config";
+import { windowTestConfig as tokamaqWindowTestConfig } from "@tokamaq/build/window-test-config";
 
-export function windowTestConfig(...args: Parameters<typeof tokamakWindowTestConfig>) {
+export function windowTestConfig(...args: Parameters<typeof tokamaqWindowTestConfig>) {
   const repo = resolve(args[0], "../..");
-  const config = tokamakWindowTestConfig(...args);
+  const config = tokamaqWindowTestConfig(...args);
   // Vite checks real paths when serving linked packages to the test runner.
-  const sdk = realpathSync(resolve(repo, "node_modules/@tokamak/sdk"));
+  const sdk = realpathSync(resolve(repo, "node_modules/@tokamaq/sdk"));
   return {
     ...config,
     server: { fs: { allow: [repo, resolve(sdk, "../..")] } },

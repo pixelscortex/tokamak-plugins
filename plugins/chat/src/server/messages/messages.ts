@@ -1,5 +1,5 @@
-import { isServerCall, pluginOnly, v, type AuthContext, type DatabaseWriter, type Id } from "@tokamak/sdk";
-import { omittedHistoryNote } from "@tokamak/sdk/agent-turn";
+import { isServerCall, pluginOnly, v, type AuthContext, type DatabaseWriter, type Id } from "@tokamaq/sdk";
+import { omittedHistoryNote } from "@tokamaq/sdk/agent-turn";
 import { DEFAULT_TITLE, mutation, nonempty, query, thread, type Model } from "../_functions";
 import { jsonBytes } from "./parts";
 import { recentMessages } from "./_tail";
@@ -77,6 +77,19 @@ export const stage = pluginOnly(
   mutation({
     args: messageInput,
     handler: (ctx, args) => postRow(ctx, args, "queued"),
+  }),
+);
+
+export const restage = pluginOnly(
+  mutation({
+    args: { messageId: v.id("messages"), text: v.string() },
+    handler: async ({ db, auth }, { messageId, text }) => {
+      const message = await db.get(messageId);
+      if (message?.status !== "queued" || message.author?.id !== auth.user.id)
+        throw new Error("Only the author can edit a queued message");
+      await db.patch(messageId, { parts: [{ type: "text", text: nonempty(text) }] });
+      return null;
+    },
   }),
 );
 

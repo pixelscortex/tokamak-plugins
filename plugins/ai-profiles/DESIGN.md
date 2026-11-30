@@ -170,15 +170,16 @@ ink-3 (the number of threads that have picked that profile).
   "Cooling down · resets 14:00", which need the proxy, TKM-263). The details
   logo is 24 (drawn 28).
 - The remove confirmation: a `Dialog` titled "Remove Claude Team, Acme?", what
-  is deleted, the profiles that lose it (or "No profile uses it."), "Cancel"
-  and a destructive "Remove". Removing takes the subscription out of every
+  is deleted ("Its accounts and their logins are deleted from Tokamaq."), the
+  profiles that lose it (or "No profile uses it."), "Cancel" and a destructive
+  "Remove". Removing takes the subscription out of every
   profile in the same transaction.
 - The sign-in step is one step for both companies (the same words; only the
   title and the field's example address differ, from `lib/companies.ts`).
   An account's own "Sign in" signs in that one account; signing in as another
   is refused and the dialog keeps waiting. Its words, in the layout drawn (the
   help line over "Open sign-in page" and "Copy link", then the field):
-  - the desktop app listening: "Sign in in your browser. Tokamak finishes by
+  - the desktop app listening: "Sign in in your browser. Tokamaq finishes by
     itself when you are done.", and over the field "Signing in on another
     device, or it did not finish? The browser ends on a page that may not
     load. Copy its whole address and paste it here.";
@@ -351,7 +352,7 @@ Switch's transparent 2 px border is left out (Paper measures from inside it).
   confirmation. Further per-account model and effort matching is deferred.
 - Update both the desktop app and its Runner before installing AI Profiles.
   Older callers cannot run the launch and ended hooks, even for people who
-  have no profiles. The thread asks the person to update Tokamak on that computer.
+  have no profiles. The thread asks the person to update Tokamaq on that computer.
 - A profile turn needs an attached or connected Runner. The standalone desktop
   window fallback can read the picker catalog but cannot call the plugin-only
   key functions. It asks to connect a machine instead of using the personal login.
@@ -374,7 +375,7 @@ Switch's transparent 2 px border is left out (Paper measures from inside it).
 - **The sign-in step differs from the drawing**, for both companies. The
   drawing puts the paste field under "Signed in on another device?" and
   expects Claude's page to show `code#state`. As built the field shows at once,
-  with its own line; in the desktop app the step says Tokamak finishes by
+  with its own line; in the desktop app the step says Tokamaq finishes by
   itself and keeps the field for another device or a return that did not
   come. A pasted `code#state` or bare code is
   still accepted for Claude; ChatGPT has no code page.

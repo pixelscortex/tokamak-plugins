@@ -1,4 +1,4 @@
-import { append } from "@tokamak/sdk/client";
+import { append } from "@tokamaq/sdk/client";
 import * as chat from "plugin:chat/client";
 
 /**

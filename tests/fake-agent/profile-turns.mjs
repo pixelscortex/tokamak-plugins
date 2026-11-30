@@ -2,7 +2,7 @@ import { testModules } from "../support/paths.mjs";
 import assert from "node:assert/strict";
 import { cp, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import { createApi, isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { createApi, isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { blockingProxy } from "../../plugins/agent-proxy/tests/cli-sandbox.ts";
 import { startFakeCompanies } from "../../plugins/agent-proxy/tests/fake-companies/index.ts";
 import { api } from "../../plugins/ai-profiles/src/server/_generated/api.ts";
@@ -55,7 +55,7 @@ export const setCount = query({
     `
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
-import { action, provide } from "@tokamak/sdk";
+import { action, provide } from "@tokamaq/sdk";
 import { agent, type Info, type Run } from "plugin:ai/contracts";
 const info = action({
   on: "caller",
@@ -88,7 +88,7 @@ export default provide(agent, { id: "claude", name: "Recording Claude", info, st
   await cp(join(codexSource, "dist"), join(h.plugins, "codex"), { recursive: true });
   // The normal suite uses a deterministic app-server. The optional proof runs
   // the installed binary in the same test, with a fresh home and no off-host network.
-  const offlineCodex = process.env.TOKAMAK_TEST_OFFLINE_CODEX;
+  const offlineCodex = process.env.TOKAMAQ_TEST_OFFLINE_CODEX;
   const installedCodex = offlineCodex === "1" ? Bun.which("codex") : offlineCodex;
   assert.ok(offlineCodex !== "1" || installedCodex, "Offline Codex CLI was not found on PATH");
   assert.ok(!installedCodex || isAbsolute(installedCodex));
@@ -124,7 +124,7 @@ ${codex}
   const fake = await startFakeCompanies({ delayMs: 1 });
   try {
     const address = await h.serve("profile-turns", {
-      env: { TOKAMAK_AGENT_PROXY_ADDRESSES: JSON.stringify(fake.addresses) },
+      env: { TOKAMAQ_AGENT_PROXY_ADDRESSES: JSON.stringify(fake.addresses) },
     });
     const client = await h.connect(address);
     const { chat, ai } = h.api;
@@ -260,7 +260,7 @@ ${codex}
           kind: "codex-command",
           // Emit the result only; never write or report the key itself.
           command:
-            "if /usr/bin/env | /usr/bin/cut -d= -f1 | /usr/bin/grep -qx CODEX_TOKAMAK_TURN_KEY; " +
+            "if /usr/bin/env | /usr/bin/cut -d= -f1 | /usr/bin/grep -qx CODEX_TOKAMAQ_TURN_KEY; " +
             "then printf present; else printf absent; fi > turn-key-visibility.txt",
         },
       ]);
@@ -373,7 +373,7 @@ ${codex}
     const shared = await h.serve("profile-members", {
       shared: true,
       windowRouted: true,
-      env: { TOKAMAK_AGENT_PROXY_ADDRESSES: JSON.stringify(fake.addresses) },
+      env: { TOKAMAQ_AGENT_PROXY_ADDRESSES: JSON.stringify(fake.addresses) },
     });
     const owner = await h.connect(shared, { token: h.ownerToken });
     const member = await h.connect(shared, {

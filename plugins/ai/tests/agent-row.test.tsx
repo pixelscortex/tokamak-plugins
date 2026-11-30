@@ -2,9 +2,9 @@ import { screen, waitFor } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, fail, type ClientTransport, type Id, type JsonValue } from "@tokamak/sdk";
-import { ShortcutContext } from "@tokamak/sdk/client";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, fail, type ClientTransport, type Id, type JsonValue } from "@tokamaq/sdk";
+import { ShortcutContext } from "@tokamaq/sdk/client";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { ComposerProps } from "plugin:chat/client";
 import { submitDraft } from "../../chat/src/client/lib/sent";
 import { isHeld } from "../../chat/src/client/lib/hold";
@@ -31,19 +31,23 @@ let stored: JsonValue = null;
 let scoped: typeof installed | undefined;
 let requestedScope: JsonValue;
 let creator: JsonValue = { id: "local", name: "Sam" };
+let canRun = true;
 let asked = 0;
 let hasMachine = true;
 let active: JsonValue = null;
 let queued: JsonValue = [];
 let shortcut: (() => void) | undefined;
+let runningHere: Promise<JsonValue> | undefined;
 const actions: string[] = [];
+const mutations: string[] = [];
 const threadId = "chat/threads:fixture" as Id<"threads">;
 const turnId = "ai/turns:fixture" as Id<"turns">;
 let saved: JsonValue[] = [];
 
-function client(): TokamakClient {
+function client(): TokamaqClient {
   const transport = {
     mutation: async (name: string, args: JsonValue) => {
+      mutations.push(name);
       if (name === "ai/turns:enqueue") return null;
       if (name !== "ai/choices:set") throw new Error(`Unexpected mutation ${name}`);
       saved.push(args);
@@ -54,14 +58,15 @@ function client(): TokamakClient {
       return () => {};
     },
     query: async (name: string) => (name === "ai/turns:pending" ? active : answer(name)),
-    action: async (name: string, args: { threadId?: string; draft?: boolean }) => {
+    action: async (name: string, args: { threadId?: string; draft?: boolean; messageId?: string }) => {
       actions.push(name);
       if (name === "chat/folders:resolve") return "/fixture";
       if (!hasMachine) return fail("noMachine", null);
       if (name === "ai/working:list") return [];
       if (name === "ai/run:stop") return null;
       if (name === "ai/run:steer") return { error: null };
-      if (name === "ai/run:turn") return { turnId, state: "done" };
+      if (name === "ai/run:turn")
+        return (args.messageId === sent.messageId && runningHere) || { turnId, state: "done" };
       if (name !== "ai/agents:list") throw new Error(`Unexpected action ${name}`);
       asked += 1;
       if (args.threadId || args.draft) requestedScope = args.threadId ?? "draft";
@@ -70,7 +75,7 @@ function client(): TokamakClient {
       ) as unknown as JsonValue;
     },
   } as unknown as ClientTransport;
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 /** The closed picker by its "Agent: <name> · <model> · <effort>" text (jsdom drops the space browsers keep). */
@@ -80,6 +85,7 @@ const chip = (value = ".+") => new RegExp(`^Agent: ?${value}$`);
 function answer(name: string): JsonValue {
   if (name === "ai/choices:get") return stored;
   if (name === "ai/choices:creator") return creator;
+  if (name === "ai/turns:canRun") return canRun;
   if (name === "ai/turns:ready") return queued;
   if (name === "ai/turns:questions") return [];
   if (name === "ai/turns:active") return active;
@@ -136,11 +142,14 @@ afterEach(() => {
   scoped = undefined;
   requestedScope = null;
   creator = { id: "local", name: "Sam" };
+  canRun = true;
   asked = 0;
   hasMachine = true;
   active = null;
   queued = [];
   actions.length = 0;
+  mutations.length = 0;
+  runningHere = undefined;
   saved = [];
 });
 
@@ -175,16 +184,29 @@ test("a thread whose agent plugin was removed keeps that agent, says it isn't in
   expect(isHeld(composer("t2"))).toBe(false);
 });
 
-test("in someone else's thread the row names the creator and hides the agent pickers", async () => {
+test("without a folder the row names the creator and hides the agent picker", async () => {
   installed = [{ id: "solo", name: "Solo", info: ready }];
   stored = { agent: { id: "gone", name: "Gone" }, model: "opus", access: "ask" };
   creator = { id: "morgan", name: "Morgan" };
+  canRun = false;
   mount("t1");
   const status = await screen.findByRole("status");
   expect(status.textContent).toBe("Only Morgan can run the agent here");
   expect(screen.queryByRole("button")).toBeNull();
   // The creator's missing agent does not hold another member's text.
   expect(isHeld(composer("t1"))).toBe(false);
+});
+
+test("a member with a folder queues Enter while another member's turn runs", async () => {
+  installed = [{ id: "solo", name: "Solo", info: ready }];
+  creator = { id: "morgan", name: "Morgan" };
+  active = { _id: turnId, threadId, state: "running", sender: { id: "morgan", name: "Morgan", device: "away" } };
+  mount(threadId);
+  expect((await screen.findByRole("status")).textContent).toBe("Messages wait for Morgan's turn");
+  expect(shortcut).toBeUndefined();
+  await expect(submitDraft({ threadId, text: "Follow up", intent: "steer" })).resolves.toBe(true);
+  expect(actions).not.toContain("ai/run:steer");
+  expect(mutations).toContain("ai/turns:enqueue");
 });
 
 const sent = {
@@ -216,7 +238,7 @@ test("no machine is shown only when a Send tries to start a turn", async () => {
 
 test("a transient noMachine leaves Stop and steer usable and retries a ready queue", async () => {
   installed = [{ id: "solo", name: "Solo", info: ready }];
-  active = { _id: turnId, threadId, state: "running", sender: { id: "local", device: "here" } };
+  active = { _id: turnId, threadId, messageId: sent.messageId, state: "running", sender: { id: "local", device: "here" } };
   queued = [
     {
       _id: "ai/turns:queued",
@@ -225,29 +247,36 @@ test("a transient noMachine leaves Stop and steer usable and retries a ready que
       agent: { id: "solo", name: "Solo" },
     },
   ];
-  hasMachine = false;
   const connection = client();
-  hasMachine = true;
   await refreshAgents(connection);
+  let finish!: (result: JsonValue) => void;
+  runningHere = new Promise<JsonValue>((resolve) => (finish = resolve));
+  const sending = startTurn(connection, { ...sent, folder: "/fixture" });
+  await waitFor(() => expect(actions).toContain("ai/run:turn"));
   hasMachine = false;
   mount(threadId, connection);
-  await waitFor(() => {
-    expect(actions).toContain("ai/run:turn");
+  try {
+    await waitFor(() => {
+      expect(actions.filter((name) => name === "ai/run:turn")).toHaveLength(2);
+      expect(shortcut).toBeDefined();
+    });
+    // Discovery also lost the Runner; it must not disable shortcuts or consume the draft as chat.
+    await refreshAgents(connection);
     expect(shortcut).toBeDefined();
-  });
-  // Discovery also lost the Runner; it must not disable shortcuts or consume the draft as chat.
-  await refreshAgents(connection);
-  expect(shortcut).toBeDefined();
-  await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).rejects.toThrow(
-    "Connect a machine to run this.",
-  );
+    await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).rejects.toThrow(
+      "Connect a machine to run this.",
+    );
 
-  hasMachine = true;
-  await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).resolves.toBe(true);
-  await waitFor(() => expect(actions.filter((name) => name === "ai/run:turn")).toHaveLength(2));
-  await waitFor(() => expect(screen.getByRole("status").textContent).toBe("esc to stop"));
-  shortcut?.();
-  await waitFor(() => expect(actions).toContain("ai/run:stop"));
+    hasMachine = true;
+    await expect(submitDraft({ threadId, text: "Steer", intent: "steer" })).resolves.toBe(true);
+    await waitFor(() => expect(actions.filter((name) => name === "ai/run:turn")).toHaveLength(3));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("esc to stop"));
+    shortcut?.();
+    await waitFor(() => expect(actions).toContain("ai/run:stop"));
+  } finally {
+    finish({ turnId, state: "stopped" });
+    await sending;
+  }
 });
 
 // Two agents as the picker lists them: Solo offers levels, speeds and modes; Other only a model.

@@ -10,7 +10,7 @@ gets no snapshots, even if the agent runs `git init` during that turn.
   repository. A new Code process can complete the pair. An unavailable
   provider or snapshot that cannot be saved leaves the usual warning.
 - Each turn with Git gets commits at
-  `refs/tokamak/threads/<thread key>/turns/<turn key>/before` and `…/after`.
+  `refs/tokamaq/threads/<thread key>/turns/<turn key>/before` and `…/after`.
   The keys are the parts of the thread and turn IDs after the colon.
 - Code copies the Git index to reuse cached file metadata, then resets the copy
   to HEAD. It reads HEAD into an empty index if the copy can't be reused (such
@@ -19,7 +19,7 @@ gets no snapshots, even if the agent runs `git init` during that turn.
   folder contributes only tracked files (`git add -u`). Outside the selected
   folder, the tree keeps the versions from HEAD. Submodules appear as Git links;
   the enclosing snapshot doesn't include their working files.
-- Git's ignore rules apply to untracked files. New files over 50 MB are skipped
+- Git's ignore rules apply to untracked files. New files over 100 MB are skipped
   and named under the reply. Those names are read from the local snapshot commits.
 - A failed before hook prevents the agent from starting. A failed after hook
   leaves the reply and turn outcome in place. The client shows a warning.

@@ -1,5 +1,5 @@
-import type { TokamakClient } from "@tokamak/sdk";
-import { state } from "@tokamak/sdk/client";
+import type { TokamaqClient } from "@tokamaq/sdk";
+import { state } from "@tokamaq/sdk/client";
 import type { Access, Info } from "../../contracts";
 import type { Choices } from "../../server/schema";
 import { offered, type Offered, type Picked } from "../../shared/offered";
@@ -103,7 +103,7 @@ export function toStored(resolved: Resolved): Choices {
  * that agent's last picks on this device, with the model picked beside it.
  */
 export async function pick(
-  client: TokamakClient,
+  client: TokamaqClient,
   threadId: string | undefined,
   current: Resolved,
   change: Change,
@@ -136,7 +136,7 @@ export async function pick(
  * else what the thread stores, else this device's last picks.
  */
 export async function threadChoices(
-  client: TokamakClient,
+  client: TokamaqClient,
   threadId: string,
   first: boolean,
 ): Promise<Resolved | undefined> {

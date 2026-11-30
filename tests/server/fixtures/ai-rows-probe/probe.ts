@@ -1,4 +1,4 @@
-import { v } from "@tokamak/sdk";
+import { v } from "@tokamaq/sdk";
 import { query } from "./_functions";
 
 // Test only: ai-turns-driver.mjs copies this into a scratch build of ai as

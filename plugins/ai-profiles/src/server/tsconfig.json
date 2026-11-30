@@ -1,11 +1,11 @@
 {
-  "extends": "@tokamak/sdk/tsconfig.server.json",
+  "extends": "@tokamaq/sdk/tsconfig.server.json",
   "compilerOptions": {
     "types": ["node"],
     "skipLibCheck": true,
     "paths": {
-      "plugin:*/server": ["../../.tokamak/types/*/server.d.ts"],
-      "plugin:*/tables": ["../../.tokamak/types/*/tables.d.ts"]
+      "plugin:*/server": ["../../.tokamaq/types/*/server.d.ts"],
+      "plugin:*/tables": ["../../.tokamaq/types/*/tables.d.ts"]
     }
   },
   "include": ["**/*.ts"]

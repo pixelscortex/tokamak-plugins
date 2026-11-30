@@ -1,4 +1,4 @@
-import { v } from "@tokamak/sdk";
+import { v } from "@tokamaq/sdk";
 import { activeTurnOf, lastEndedTurnOf, query } from "./_functions";
 
 /** Enough for any list a window draws; one query serves the whole list. */

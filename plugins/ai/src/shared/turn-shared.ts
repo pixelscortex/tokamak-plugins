@@ -3,7 +3,7 @@ export const ACTIVE = ["running", "waiting"] as const;
 /** States of a turn that ran and has ended. */
 export const ENDED = ["done", "failed", "stopped", "interrupted"] as const;
 
-import type { AuthContext } from "@tokamak/sdk";
+import type { AuthContext } from "@tokamaq/sdk";
 import type { Info } from "../contracts";
 
 export function setupReason(agent: string, info: Info, withCommand = true): string | undefined {
@@ -37,5 +37,5 @@ export function errorText(cause: unknown) {
 /** An older caller can reject a point hook before the turn action starts. */
 export function hookRunnerUpdate(cause: unknown): string | undefined {
   if (typeof cause === "object" && cause && "kind" in cause && cause.kind === "hookRunnerUnavailable")
-    return "Update Tokamak on this computer to send turns. A plugin that hooks this turn needs a newer version.";
+    return "Update Tokamaq on this computer to send turns. A plugin that hooks this turn needs a newer version.";
 }

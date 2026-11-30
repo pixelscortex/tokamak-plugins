@@ -37,7 +37,7 @@ All actions are in `plugins/code/src/client/api.tsx`.
 | `chat.find("ThreadMenu")`              | before                                          | Layout control: "Thread only" / "Review panel" on a tray, pressed half lifted | `ui/thread-header.tsx` (`ReviewToggle`)                            | `Code · review panel` ("Review panel" pressed); `AI · reply` artboards ("Thread only") |
 | `chat.find("Header")`                  | attach                                          | Mounts the review panel into the shell's `Region.Panel`                       | `ui/thread-header.tsx` (`ReviewPanelMount`), `ui/review-panel.tsx` | `Code · review panel`, `Shell · frame`                                                 |
 | `chat.find("footer")`                  | append, last reply of a turn that changed files | Change card: file icon, "1 file" / "3 files", +7 −11, "open in review ›"      | `ui/change-card.tsx`                                               | `Code · review panel`, `AI · reply finished`                                           |
-| `chat.find("footer")`                  | append, finished agent replies                  | Notices: skipped files over 50 MB, the hook warning                           | `api.tsx` (`SnapshotNotice`)                                       | not drawn yet                                                                          |
+| `chat.find("footer")`                  | append, finished agent replies                  | Notices: skipped files over 100 MB, the hook warning                           | `api.tsx` (`SnapshotNotice`)                                       | not drawn yet                                                                          |
 | `chat.find("Composer")`                | attach                                          | Nothing drawn: prunes snapshot refs of deleted threads once per connection    | `api.tsx` (`SnapshotCleanup`)                                      | none                                                                                   |
 
 Code depends on chat and optionally on ai; it reads ai's `turns:list` to find
@@ -57,6 +57,11 @@ and number a reply's turn ("Turn 2").
   is also `h-12 ps-4 pe-2`, so the two lines sit level.
 - Diff colours (`added`, `removed`, `diff-added`, `diff-removed`) and
   `text-code`: tokens in `packages/ui/src/theme.css`; light theme values too.
+- The skipped-files list in `SnapshotNotice` (its unnamed `div`): [Code
+  sync](../code-sync/DESIGN.md) hides it with `hide(code.find("div", { in:
+  "SnapshotNotice" }))` when the turn's version lists skipped files, and
+  shows its own list on every side instead. Naming or moving the div breaks
+  that search at build time.
 - The panel's default width (600) and minimum (320) belong to the shell
   (`app/src/shell/frame.tsx`); below 1280 px wide an open panel hides the sidebar.
 

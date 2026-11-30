@@ -7,7 +7,7 @@ import { editBundle } from "../support/routing.mjs";
 import { agentTurns } from "./agent-turn.mjs";
 import { build, workspace } from "./harness.mjs";
 
-export const LAUNCH_VALUE = "tokamak-replay-launch-value";
+export const LAUNCH_VALUE = "tokamaq-replay-launch-value";
 
 export const CLAUDE_PERSONAL_ENV = [
   "ANTHROPIC_API_KEY",
@@ -37,7 +37,7 @@ export async function installLaunchHook(h, id = "launch-first") {
     `
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hook } from "@tokamak/sdk";
+import { hook } from "@tokamaq/sdk";
 import { api } from "plugin:ai/server";
 
 export const launch = hook(api.turn.points.launch, {
@@ -74,7 +74,7 @@ export async function installAgentFixture(h, id, source) {
   await writeFile(
     join(folder, "plugin.ts"),
     `
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 export default definePlugin({ id: "${id}", version: "1.0.0", depends: ["ai"] });
 `,
   );
@@ -97,7 +97,7 @@ async function installRecordingAgent(h) {
     `
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { action, provide } from "@tokamak/sdk";
+import { action, provide } from "@tokamaq/sdk";
 import { agent, type Info, type Run } from "plugin:ai/contracts";
 
 const info = action({

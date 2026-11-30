@@ -1,4 +1,4 @@
-import { defineSchema, defineTable, v, type Infer } from "@tokamak/sdk";
+import { defineSchema, defineTable, v, type Infer } from "@tokamaq/sdk";
 
 /** A person or an agent as rows show them. */
 export const who = v.object({ id: v.string(), name: v.string() });
@@ -150,6 +150,7 @@ export default defineSchema({
     questionToken: v.optional(v.string()),
     /** The server time of the first Stop request, which sets the Force stop deadline. */
     stoppingAt: v.optional(v.number()),
+    stoppedBy: v.optional(who),
     /** Follow-up text in send order, displayed inside this turn's reply. */
     steers: v.optional(v.array(v.string())),
     /**

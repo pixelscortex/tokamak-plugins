@@ -19,10 +19,10 @@ export async function fakeAgents() {
     .map((e) => e.name);
 }
 
-/** The pinned Bun: this process under Bun, else what the runner passed in TOKAMAK_E2E_BUN. */
+/** The pinned Bun: this process under Bun, else what the runner passed in TOKAMAQ_E2E_BUN. */
 export function bunPath() {
-  const bun = process.versions.bun ? process.execPath : process.env.TOKAMAK_E2E_BUN;
-  if (!bun) throw new Error("Run under Bun or set TOKAMAK_E2E_BUN");
+  const bun = process.versions.bun ? process.execPath : process.env.TOKAMAQ_E2E_BUN;
+  if (!bun) throw new Error("Run under Bun or set TOKAMAQ_E2E_BUN");
   return bun;
 }
 
@@ -51,9 +51,9 @@ export async function installFakeAgent(bin, commands) {
  */
 export function localLauncher(binary, installed, env, observe) {
   const host = resolve(
-    process.env.TOKAMAK_TEST_PLUGIN_HOST ??
-      process.env.TOKAMAK_PLUGIN_HOST ??
-      join(dirname(binary), "tokamak-plugin-host"),
+    process.env.TOKAMAQ_TEST_PLUGIN_HOST ??
+      process.env.TOKAMAQ_PLUGIN_HOST ??
+      join(dirname(binary), "tokamaq-plugin-host"),
   );
 
   async function verified(artifact) {

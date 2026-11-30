@@ -1,8 +1,8 @@
 import { errorText } from "../../shared/turn-shared";
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { useClient, useShortcuts } from "@tokamak/sdk/client";
-import { Icon, Kbd, Tooltip } from "@tokamak/ui";
+import { useClient, useShortcuts } from "@tokamaq/sdk/client";
+import { Icon, Kbd, Tooltip } from "@tokamaq/ui";
 import type { ComposerProps } from "plugin:chat/client";
 import type { Answer } from "../../contracts";
 import { lockIcon } from "../lib/icons";

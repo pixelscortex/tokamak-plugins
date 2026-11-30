@@ -47,8 +47,8 @@ export async function claudeSnapshots(h, hello) {
       await h.gate(folder, "go");
     },
   });
-  assert.equal(completed.text, "Hello Tokamak.");
-  const ref = `refs/tokamak/threads/${completed.threadId.split(":")[1]}/turns/${completed.row._id.split(":")[1]}`;
+  assert.equal(completed.text, "Hello Tokamaq.");
+  const ref = `refs/tokamaq/threads/${completed.threadId.split(":")[1]}/turns/${completed.row._id.split(":")[1]}`;
   assert.equal(git("show", `${ref}/before:work.txt`), "before");
   assert.equal(git("show", `${ref}/after:work.txt`), "after");
   assert.equal(git("rev-parse", `${ref}/after^`), git("rev-parse", `${ref}/before`));

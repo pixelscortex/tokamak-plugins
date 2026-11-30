@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { isFailure } from "../../node_modules/@tokamak/sdk/src/index.ts";
+import { isFailure } from "../../node_modules/@tokamaq/sdk/src/index.ts";
 import { agentHarness, installFakeAgent } from "../fake-agent/harness.mjs";
 
 const h = await agentHarness({ binary: process.argv[2], name: "ai-threads" });
@@ -215,7 +215,7 @@ async function longThreads() {
     [
       "Fresh session",
       "model context, level low, speed standard, mode -, access full",
-      "note Tokamak: 1 earlier message of this thread is left out.",
+      "note Tokamaq: 1 earlier message of this thread is left out.",
       "user Sam: First",
       "Message: After the big one",
     ].join("\n"),
@@ -241,7 +241,7 @@ async function longThreads() {
     [
       "Fresh session",
       "model context, level low, speed standard, mode -, access full",
-      "note Tokamak: 2 earlier messages of this thread are left out.",
+      "note Tokamaq: 2 earlier messages of this thread are left out.",
       `user Sam: ${"b".repeat(20)}… (500000 characters)`,
       "Message: Last",
     ].join("\n"),
@@ -291,7 +291,7 @@ async function choicesBelongToTheThread() {
   const changed = { agent: OTHER, model: "context", effort: "high", speed: "fast", access: "full" };
   await assert.rejects(
     member.mutation(ai.choices.set, { threadId, ...changed }),
-    /Only the person who started/,
+    /Only a member with this thread's folder on this device can run an agent/,
   );
   await laptop.mutation(ai.choices.set, { threadId, ...changed });
   assert.deepEqual(await member.query(ai.choices.get, { threadId }), changed);
@@ -318,11 +318,11 @@ async function choicesBelongToTheThread() {
   const asked = await member.mutation(chat.messages.post, { threadId, text: "Noor asks" });
   await assert.rejects(
     contextTurn(member, { threadId, messageId: asked, folder, agent: FAKE, access: "full" }),
-    /Only the person who started this thread can run an agent/,
+    /Only a member with this thread's folder on this device can run an agent/,
   );
   await assert.rejects(
     member.mutation(ai.turns.enqueue, { threadId, text: "Queue work", ...changed }),
-    /Only the person who started this thread can run an agent/,
+    /Only a member with this thread's folder on this device can run an agent/,
   );
   assert.deepEqual(await member.query(ai.choices.get, { threadId }), changed);
 

@@ -1,6 +1,6 @@
 # Interrupted before turn/start returns; turn/started supplies the turn ID.
 {"read":"init","expect":{"method":"initialize"}}
-{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamak/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
+{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamaq/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
 {"read":"ready","expect":{"method":"initialized"}}
 {"read":"thread","expect":{"method":"thread/resume","params":{"sandbox":"danger-full-access","approvalPolicy":"never","threadId":"codex-session","excludeTurns":true}}}
 {"out":{"id":{"$":"thread.id"},"result":{"thread":{"id":"codex-session","turns":[]},"model":"gpt-6.1-sol","reasoningEffort":"medium"}}}

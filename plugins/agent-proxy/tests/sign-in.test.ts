@@ -1,4 +1,4 @@
-import { createApi, type FunctionReference, type TokamakClient } from "@tokamak/sdk";
+import { createApi, type FunctionReference, type TokamaqClient } from "@tokamaq/sdk";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startFakeCompanies } from "./fake-companies";
 import { builds, type Workspace, startWorkspace } from "./workspace";
@@ -7,7 +7,7 @@ import { builds, type Workspace, startWorkspace } from "./workspace";
 // functions `ai-profiles` gives its window, on a real server, against the
 // fake Claude sign-in. Each test checks what a person or another plugin can
 // see; the tables stay out of it. Runs once per server build that is built
-// (CARGO_BUILD_JOBS=2 cargo build -p server -p tokamak-plugin-host, and the
+// (CARGO_BUILD_JOBS=2 cargo build -p server -p tokamaq-plugin-host, and the
 // same with --no-default-features --target-dir target/cloud).
 
 type Subscription = {
@@ -65,7 +65,7 @@ const available = builds();
 // Without a server build the suites below register nothing, and Vitest fails a file with no tests.
 if (!available.length) test.skip("needs the Runner or Server build", () => {});
 if (!available.length)
-  console.log("Skipping: build the server and tokamak-plugin-host to run the sign-in tests");
+  console.log("Skipping: build the server and tokamaq-plugin-host to run the sign-in tests");
 
 describe.skipIf(!available.length).each(available)("$name", (build) => {
   let fake: Awaited<ReturnType<typeof startFakeCompanies>>;
@@ -84,7 +84,7 @@ describe.skipIf(!available.length).each(available)("$name", (build) => {
 
   const claude = { company: "anthropic", method: "subscription" } as const;
   async function call<A, R>(
-    client: TokamakClient,
+    client: TokamaqClient,
     kind: "query" | "mutation" | "action",
     ref: Ref<typeof kind, A, R>,
     args: A,
@@ -93,8 +93,8 @@ describe.skipIf(!available.length).each(available)("$name", (build) => {
     seen.push(result);
     return result;
   }
-  const list = (client: TokamakClient) => call(client, "query", api.subscriptions.list, {});
-  async function start(client: TokamakClient, repair?: string) {
+  const list = (client: TokamaqClient) => call(client, "query", api.subscriptions.list, {});
+  async function start(client: TokamaqClient, repair?: string) {
     const started = await call(client, "action", api.subscriptions.startSignIn, {
       ...claude,
       ...(repair && { repair }),
@@ -109,7 +109,7 @@ describe.skipIf(!available.length).each(available)("$name", (build) => {
     expect(page.status).toBe(302);
     return page.headers.get("location")!;
   }
-  const finish = (client: TokamakClient, id: string, pasted: string) =>
+  const finish = (client: TokamaqClient, id: string, pasted: string) =>
     call(client, "action", api.subscriptions.finishSignIn, { id, pasted });
 
   test("the link asks Claude for a subscription login with PKCE and state", async () => {

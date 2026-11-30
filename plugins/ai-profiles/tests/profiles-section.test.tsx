@@ -2,8 +2,8 @@ import { screen, waitFor, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { SignIn, Subscription } from "../src/client/lib/api";
 import { UNSAVED, type Profile } from "../src/client/lib/builder";
 import { Profiles } from "../src/client/pages/profiles";
@@ -87,7 +87,7 @@ function serve(name: string, args: Record<string, unknown>): JsonValue {
   return profiles.find((item) => item.id === args.profile) as unknown as JsonValue;
 }
 
-function client(): TokamakClient {
+function client(): TokamaqClient {
   const call = async (name: string, args: JsonValue) => {
     if (hold && name.endsWith(":create")) await hold;
     if (broken.has(name)) {
@@ -112,7 +112,7 @@ function client(): TokamakClient {
       return () => set.delete(send);
     },
   };
-  return new TokamakClient(transport);
+  return new TokamaqClient(transport);
 }
 
 let dispose: (() => void) | undefined;

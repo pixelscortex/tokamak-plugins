@@ -2,9 +2,9 @@
 /// <reference path="./svg.d.ts" />
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { agentInfoCache } from "@tokamak/sdk/agent-turn";
-import { withAgentLaunch } from "@tokamak/sdk/agent-launch";
-import { action, provide } from "@tokamak/sdk";
+import { agentInfoCache } from "@tokamaq/sdk/agent-turn";
+import { withAgentLaunch } from "@tokamaq/sdk/agent-launch";
+import { action, provide } from "@tokamaq/sdk";
 import * as ai from "plugin:ai/contracts";
 import { codexInfo } from "./info";
 import { codexTurn } from "./turn";
@@ -44,8 +44,8 @@ const start = action({
         if (provider) {
           const keyEnv = JSON.stringify(provider.keyEnv);
           config.push(
-            'model_provider="tokamak_profile"',
-            `model_providers.tokamak_profile={ name="Tokamak Profile", base_url=${JSON.stringify(provider.baseUrl)}, env_key=${keyEnv}, wire_api="responses", requires_openai_auth=false, supports_websockets=false }`,
+            'model_provider="tokamaq_profile"',
+            `model_providers.tokamaq_profile={ name="Tokamaq Profile", base_url=${JSON.stringify(provider.baseUrl)}, env_key=${keyEnv}, wire_api="responses", requires_openai_auth=false, supports_websockets=false }`,
             `shell_environment_policy.exclude=[${keyEnv}]`,
           );
         }

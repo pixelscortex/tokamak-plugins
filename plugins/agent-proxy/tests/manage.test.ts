@@ -1,4 +1,4 @@
-import { createApi, type FunctionReference, type TokamakClient } from "@tokamak/sdk";
+import { createApi, type FunctionReference, type TokamaqClient } from "@tokamaq/sdk";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startFakeCompanies } from "./fake-companies";
 import { builds, type Workspace, startWorkspace } from "./workspace";
@@ -71,12 +71,12 @@ const available = builds();
 // Without a server build the suites below register nothing, and Vitest fails a file with no tests.
 if (!available.length) test.skip("needs the Runner or Server build", () => {});
 if (!available.length)
-  console.log("Skipping: build the server and tokamak-plugin-host to run the subscription tests");
+  console.log("Skipping: build the server and tokamaq-plugin-host to run the subscription tests");
 
 describe.skipIf(!available.length).each(available)("$name", (build) => {
   let fake: Awaited<ReturnType<typeof startFakeCompanies>>;
   let workspace: Workspace;
-  let client: TokamakClient;
+  let client: TokamaqClient;
   /** Every answer the window got, to look for logins in afterwards. */
   const seen: unknown[] = [];
 

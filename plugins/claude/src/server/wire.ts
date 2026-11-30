@@ -1,5 +1,5 @@
-import type { CallerActionContext, RunningProcess } from "@tokamak/sdk";
-import { agentCommand } from "@tokamak/sdk/agent-turn";
+import type { CallerActionContext, RunningProcess } from "@tokamaq/sdk";
+import { agentCommand } from "@tokamaq/sdk/agent-turn";
 
 export const minimumVersion = "2.1.330";
 export const speeds = { standard: "Standard", fast: "Fast" } as const;

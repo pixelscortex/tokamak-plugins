@@ -1,4 +1,4 @@
-import type { Id } from "@tokamak/sdk";
+import type { Id } from "@tokamaq/sdk";
 
 /** What a Send stored, as other plugins (e.g. `ai` beginning a turn) see it. */
 export interface Sent {

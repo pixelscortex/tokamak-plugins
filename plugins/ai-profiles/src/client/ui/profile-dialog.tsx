@@ -1,6 +1,6 @@
 import { Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { Button, Dialog, Input, icons } from "@tokamak/ui";
+import { Button, Dialog, Input, icons } from "@tokamaq/ui";
 import type { Profile } from "../lib/builder";
 
 type Failed = { failed: true; kind: string; data: { message: string; field?: string } };

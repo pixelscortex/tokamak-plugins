@@ -1,9 +1,9 @@
-import { Show, createEffect, createSignal, onCleanup } from "solid-js";
+import { Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { TokamakClient } from "@tokamak/sdk";
-import { auth, useClient, useQuery, useShortcuts } from "@tokamak/sdk/client";
+import type { TokamaqClient } from "@tokamaq/sdk";
+import { auth, useClient, useQuery, useShortcuts } from "@tokamaq/sdk/client";
 import { holdSend, type ComposerProps } from "plugin:chat/client";
-import { errorText, isSendersDevice } from "../../shared/turn-shared";
+import { errorText } from "../../shared/turn-shared";
 import {
   agentCatalog,
   agents,
@@ -26,7 +26,7 @@ import {
 } from "../lib/choices";
 import { watchQuestions } from "../lib/questions";
 import { listenForQueue } from "../lib/turn";
-import { activeFor, localActiveTurn, onTurnDraft, stopTurn } from "../lib/turn-controls";
+import { activeFor, isLocalTurn, onTurnDraft, stopTurn, threadActiveTurn } from "../lib/turn-controls";
 import { AgentPicker } from "./agent-picker";
 
 /**
@@ -47,86 +47,82 @@ export function AgentRow(props: ComposerProps): JSX.Element {
   void refreshAgents(client);
   watchQuestions(client);
   listenForQueue(client);
+  // Warm up identity before the picker opens and reads its device name.
   const me = auth.me();
   const shortcuts = useShortcuts();
   const active = useQuery(client, api.turns.active, () => ({ threadId: props.threadId ?? "" }));
-  const running = () => activeFor(props.threadId);
+  createEffect(active.data, (turn) => {
+    threadActiveTurn.set(turn ?? null);
+    return () => {
+      if (untrack(threadActiveTurn) === turn) threadActiveTurn.set(null);
+    };
+  });
   createEffect(
     () => {
-      const turn = active.data();
-      return turn && isSendersDevice(turn, { user: me, device: me.device }) ? turn : null;
+      const turn = activeFor(props.threadId);
+      return turn?.stoppingAt === undefined && isLocalTurn(turn) ? turn?._id : undefined;
     },
-    (turn) => {
-      localActiveTurn.set(turn);
-      return () => {
-        if (localActiveTurn() === turn) localActiveTurn.set(null);
-      };
-    },
-  );
-  createEffect(
-    () => (running()?.stoppingAt === undefined ? running()?._id : undefined),
     (turnId) =>
-      turnId ? shortcuts.registerShortcut("escape", () => void stopTurn(client, turnId)) : undefined,
+      turnId ? shortcuts.registerShortcut("escape", () => void stopTurn(client, turnId, true)) : undefined,
   );
-  // The right-hand line while this window's turn runs here.
-  const turnLine = () => {
-    const turn = running();
-    return turn ? (turn.stoppingAt === undefined ? "esc to stop" : "Stopping…") : undefined;
-  };
   return (
     <Show
       when={props.threadId}
-      fallback={<Row client={client} threadId={undefined} resolved={newThreadChoices} turnLine={turnLine} />}
+      fallback={<Row client={client} threadId={undefined} resolved={newThreadChoices} turnLine={() => undefined} />}
     >
-      {(threadId) => <OpenThreadRow client={client} threadId={threadId()} turnLine={turnLine} />}
+      {(threadId) => <OpenThreadRow client={client} threadId={threadId()} senderId={() => me.id} />}
     </Show>
   );
 }
 
 /**
  * An open thread's row: its stored choices, live; this device's last picks until it has any.
- * Someone who did not start the thread sees only who runs its agent; their Send posts text.
+ * A member without a folder here sees who started the thread; their Send posts text.
  */
 function OpenThreadRow(props: {
-  client: TokamakClient;
+  client: TokamaqClient;
   threadId: string;
-  turnLine: () => string | undefined;
+  senderId: () => string;
 }): JSX.Element {
-  const me = auth.me();
+  const turnLine = () => {
+    const turn = activeFor(props.threadId);
+    if (!turn) return;
+    if (turn.stoppingAt !== undefined) return "Stopping…";
+    if (isLocalTurn(turn)) return "esc to stop";
+    if (canRun.data() && turn.sender.id !== props.senderId()) return `Messages wait for ${turn.sender.name}'s turn`;
+  };
   const stored = useQuery(props.client, api.choices.get, () => ({ threadId: props.threadId }));
   const creator = useQuery(props.client, api.choices.creator, () => ({ threadId: props.threadId }));
+  const canRun = useQuery(props.client, api.turns.canRun, () => ({ threadId: props.threadId }));
   onCleanup(
     onTurnDraft(
       props.client,
       () => props.threadId,
-      () => creator.data()?.id,
+      () => canRun.data() === true,
+      props.senderId,
     ),
   );
-  const othersThread = () => {
-    const started = creator.data();
-    return started && started.id !== me.id ? started : undefined;
-  };
   const resolved = (catalog?: readonly AgentEntry[]) => {
     const choices = stored.data();
     return choices ? storedChoices(choices, catalog) : deviceChoices(undefined, catalog);
   };
   return (
-    <Show when={!stored.loading() && !creator.loading()}>
+    <Show when={!stored.loading() && !creator.loading() && !canRun.loading()}>
       <Show
-        when={othersThread()}
+        when={!canRun.data() && creator.data()}
         fallback={
           <Row
             client={props.client}
             threadId={props.threadId}
             resolved={resolved}
-            turnLine={props.turnLine}
+            turnLine={turnLine}
           />
         }
       >
         {(started) => (
           <div role="group" aria-label="Agent" class="flex h-8 shrink-0 items-center px-3">
             <span role="status" class="text-label text-ink-3">
-              {creatorOnlyLine(started().name)}
+              {turnLine() ?? creatorOnlyLine(started().name)}
             </span>
           </div>
         )}
@@ -136,7 +132,7 @@ function OpenThreadRow(props: {
 }
 
 function Row(props: {
-  client: TokamakClient;
+  client: TokamaqClient;
   threadId: string | undefined;
   resolved: (catalog?: readonly AgentEntry[]) => Resolved | undefined;
   turnLine: () => string | undefined;

@@ -2,9 +2,9 @@
 /// <reference path="./svg.d.ts" />
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import { agentInfoCache } from "@tokamak/sdk/agent-turn";
-import { withAgentLaunch } from "@tokamak/sdk/agent-launch";
-import { action, provide, type CallerActionContext } from "@tokamak/sdk";
+import { agentInfoCache } from "@tokamaq/sdk/agent-turn";
+import { withAgentLaunch } from "@tokamaq/sdk/agent-launch";
+import { action, provide, type CallerActionContext } from "@tokamaq/sdk";
 import * as ai from "plugin:ai/contracts";
 import { killAfter, minimumVersion, open, parse, signedIn, speeds, streamArgs, usableVersion } from "./wire";
 import { turn } from "./turn";

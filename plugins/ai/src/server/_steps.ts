@@ -1,4 +1,4 @@
-import type { DatabaseReader, DatabaseWriter, Id, Infer } from "@tokamak/sdk";
+import type { DatabaseReader, DatabaseWriter, Id, Infer } from "@tokamaq/sdk";
 import type { Model, Turn } from "./_functions";
 import { append, line, TEXT_BYTES } from "./limits";
 import type { stepReport } from "./schema";

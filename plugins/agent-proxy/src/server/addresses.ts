@@ -1,7 +1,7 @@
-import type { ActionContext } from "@tokamak/sdk";
-import type {} from "@tokamak/sdk/web";
+import type { ActionContext } from "@tokamaq/sdk";
+import type {} from "@tokamaq/sdk/web";
 
-export const addressesVariable = "TOKAMAK_AGENT_PROXY_ADDRESSES";
+export const addressesVariable = "TOKAMAQ_AGENT_PROXY_ADDRESSES";
 
 const production = {
   anthropic: {

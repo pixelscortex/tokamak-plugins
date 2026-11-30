@@ -1,6 +1,6 @@
 import { For, Show, createEffect, createSignal } from "solid-js";
 import { Portal, type JSX } from "@solidjs/web";
-import { Button, icons } from "@tokamak/ui";
+import { Button, icons } from "@tokamaq/ui";
 import type { Subscription } from "../lib/api";
 import type { Builder, Profile } from "../lib/builder";
 import { titleOf } from "../lib/format";

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "tokamak-plugins-deps",
+      "name": "tokamaq-plugins-deps",
       "dependencies": {
         "marked": "18.2.0",
       },

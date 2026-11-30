@@ -1,4 +1,4 @@
-import { defineSchema, defineTable, v } from "@tokamak/sdk";
+import { defineSchema, defineTable, v } from "@tokamaq/sdk";
 
 /** The companies a subscription can be with; `companies.ts` holds each one's sign-in. */
 export const company = v.union(v.literal("anthropic"), v.literal("openai"));

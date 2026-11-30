@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { runnerLauncher } from "../../node_modules/@tokamak/runtime/js/runner";
+import { runnerLauncher } from "../../node_modules/@tokamaq/runtime/js/runner";
 
 export async function startRunner({
   binary,
@@ -49,9 +49,9 @@ export async function startRunner({
       new Promise<string>((resolve, reject) => {
         deadline = setTimeout(() => reject(new Error("Runner readiness timed out")), 30_000);
         lines.on("line", (line) => {
-          const match = /^Tokamak listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)$/.exec(line);
+          const match = /^Tokamaq listening on (ws:\/\/127\.0\.0\.1:\d+\/ws)$/.exec(line);
           if (match) resolve(match[1]);
-          else if (line.startsWith("Tokamak store busy: ")) reject(new Error(line));
+          else if (line.startsWith("Tokamaq store busy: ")) reject(new Error(line));
         });
         child.stdin.write(token + "\n");
       }),
@@ -60,7 +60,7 @@ export async function startRunner({
       }),
     ]);
     const endpoint = { ws, http: new URL(ws).origin.replace(/^ws:/, "http:"), token };
-    return { endpoint, launch: runnerLauncher(async () => endpoint, onClosedFrame), exited, stop };
+    return { endpoint, launch: runnerLauncher(async () => endpoint, onClosedFrame), exited, stop, kill: () => { child.kill("SIGKILL"); return exited; } };
   } catch (error) {
     await stop().catch(() => {});
     throw error;

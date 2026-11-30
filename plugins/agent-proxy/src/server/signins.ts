@@ -1,5 +1,5 @@
-import { fail, isFailure, pluginOnly, v, type Id } from "@tokamak/sdk";
-import type {} from "@tokamak/sdk/web";
+import { fail, isFailure, pluginOnly, v, type Id } from "@tokamaq/sdk";
+import type {} from "@tokamaq/sdk/web";
 import { internal } from "./_generated/internal";
 import {
   action,

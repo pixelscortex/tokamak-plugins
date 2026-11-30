@@ -2,9 +2,9 @@ import { screen, within } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
 import { render } from "@solidjs/web";
 import { afterEach, expect, test } from "vitest";
-import { TokamakClient, type ClientTransport, type JsonValue } from "@tokamak/sdk";
-import { RegionOutlet, RegionProvider } from "@tokamak/sdk/client";
-import { ClientContext } from "@tokamak/sdk/solid";
+import { TokamaqClient, type ClientTransport, type JsonValue } from "@tokamaq/sdk";
+import { RegionOutlet, RegionProvider } from "@tokamaq/sdk/client";
+import { ClientContext } from "@tokamaq/sdk/solid";
 import type { Subscription } from "../src/client/lib/api";
 import { openSubscription } from "../src/client/lib/manage";
 import { Profiles } from "../src/client/pages/profiles";
@@ -79,7 +79,7 @@ function mount() {
   document.body.append(root);
   const dispose = render(
     () => (
-      <ClientContext value={new TokamakClient(transport)}>
+      <ClientContext value={new TokamaqClient(transport)}>
         <RegionProvider>
           <header aria-label="Page header">
             <RegionOutlet name="header" />

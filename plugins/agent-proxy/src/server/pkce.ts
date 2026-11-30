@@ -1,4 +1,4 @@
-import type {} from "@tokamak/sdk/web";
+import type {} from "@tokamaq/sdk/web";
 
 /**
  * PKCE for the sign-in link (RFC 7636, S256). Server actions have

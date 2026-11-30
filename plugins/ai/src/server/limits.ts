@@ -1,1 +1,1 @@
-export * from "@tokamak/sdk/agent-turn";
+export * from "@tokamaq/sdk/agent-turn";

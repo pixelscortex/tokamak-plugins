@@ -6,8 +6,8 @@ import {
   type Doc,
   type Id,
   type MutationContext,
-} from "@tokamak/sdk";
-import type {} from "@tokamak/sdk/web";
+} from "@tokamaq/sdk";
+import type {} from "@tokamaq/sdk/web";
 import { internal } from "./_generated/internal";
 import {
   action,

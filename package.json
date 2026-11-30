@@ -1,5 +1,5 @@
 {
-  "name": "tokamak-plugins",
+  "name": "tokamaq-plugins",
   "private": true,
   "type": "module",
   "workspaces": [

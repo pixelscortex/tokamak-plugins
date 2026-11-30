@@ -8,7 +8,7 @@ import {
   type MutationContext,
   type QueryContext,
   v,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import type { SubscriptionView } from "plugin:agent-proxy/server";
 import { api as chat } from "plugin:chat/server";
 import { tables } from "plugin:chat/tables";

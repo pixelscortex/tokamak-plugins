@@ -4,7 +4,7 @@ import {
   type DatabaseReader,
   type ModelFromSchema,
   type Id,
-} from "@tokamak/sdk";
+} from "@tokamaq/sdk";
 import schema from "./schema";
 
 export const { query, mutation } = createFunctions(schema);

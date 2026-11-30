@@ -1,4 +1,4 @@
-import { provide, v } from "@tokamak/sdk";
+import { provide, v } from "@tokamaq/sdk";
 import { threadDeletedServer } from "plugin:chat/contracts";
 import { internalMutation } from "./_functions";
 

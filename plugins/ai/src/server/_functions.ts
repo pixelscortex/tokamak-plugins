@@ -1,4 +1,4 @@
-import { createFunctions, type DatabaseReader, type Doc, type ModelFromSchema } from "@tokamak/sdk";
+import { createFunctions, type DatabaseReader, type Doc, type ModelFromSchema } from "@tokamaq/sdk";
 import { ACTIVE, ENDED } from "../shared/turn-shared";
 import schema from "./schema";
 

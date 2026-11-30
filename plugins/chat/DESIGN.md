@@ -8,6 +8,11 @@ Folder checking and resolution, and deletion with machine cleanup, use caller
 actions. Without a Runner, Chat stores the chosen path as typed and deletes
 threads through the server mutation.
 
+The creator can run a turn, as can a member with a folder supplied through
+`memberFolders` for this thread on this device. The server checks this when
+queuing and beginning a turn, and refuses a member's forged folder when
+beginning it. Without a supplied folder, a member's message stays plain chat.
+
 ## Screens
 
 | Screen                                                             | Source                                                                    | Paper artboard               |
@@ -18,7 +23,8 @@ threads through the server mutation.
 | Thread list in the sidebar ("New thread ⌘N", then threads)         | `ui/thread-list.tsx`                                                      | shown on every chat artboard |
 
 Not drawn yet: the composer with text in it (Send filled), the "Choose a folder" dialog, the delete dialog, a failed or
-stopped reply line ("Stopped", "Failed · …"), a queued message (dashed box).
+stopped reply line ("Stopped · by Ari", "Failed · …"), and a queued message
+(dashed box). Cancelling a queued message shows "Stopped" without a name.
 
 ## Parts it offers
 
@@ -30,10 +36,10 @@ These are the searches used by the starter add-ons:
 | -------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |
 | `chat.find("top")`                     | `ui/composer.tsx`      | Permission card inside the top lane.                                                             |
 | `chat.find("box")`                     | `ui/composer.tsx`      | Agent row after the prompt box.                                                                  |
-| `chat.find("SendButton")`              | `ui/composer.tsx`      | Stop in place of Send.                                                                           |
+| `chat.find("SendButton")`              | `ui/composer.tsx`      | Stop and, when available, Stop and send in place of Send.                                                                           |
 | `chat.find("heading")`                 | `ui/empty.tsx`         | Agent heading when an agent is available; chat supplies the default.                             |
 | `chat.find("header")`                  | `ui/message.tsx`       | Agent reply header in place of the author line.                                                  |
-| `chat.find("body")`                    | `ui/message.tsx`       | Work lines before the text, cards after it, and a steered body in place of the text when needed. |
+| `chat.find("body")`                    | `ui/message.tsx`       | Work lines and cards for replies, steered text when needed, and actions and an editor for the author of a queued message. |
 | `chat.find("footer")`                  | `ui/message.tsx`       | Change card and notices inside the footer.                                                       |
 | `chat.find("status")`                  | `ui/thread-list.tsx`   | Status icon in the lane before the title.                                                        |
 | `chat.find("detail")`                  | `ui/thread-list.tsx`   | Agent, model and optional profile code in the second line; helper rows after it.                 |
@@ -46,6 +52,12 @@ instances even if a placement changes an element inside them.
 
 Other hooks (not drawn): `holdSend` turns Send off in a composer, `onSent`
 announces each Send, `onDraftSubmit` handles a draft before Send.
+
+Chat's server exposes `stageMessage`, `editStagedMessage`, and
+`deliverMessage` to plugins. Editing replaces only the text of a message
+still queued, by its author, and requires nonempty text. Delivery sets the
+message's display time. A plugin can supply a reason when writing a cancelled
+reply; Chat shows it after “Stopped ·”.
 
 Chat fills the shell's `Region.Sidebar` (thread list) and `Region.Header`
 (thread header) from `pages/chat.tsx`.
@@ -63,7 +75,7 @@ Chat fills the shell's `Region.Sidebar` (thread list) and `Region.Header`
 - The composer tray (`nest-lg/1 surface-tray`, gap 4) or the box padding
   (`py-3 ps-2 pe-3`, plus the input's own `ps-2`): `ai` agent row (no start padding, so its first button
   sits on the box edge), `ai` permission card (`ps-3 pe-1` on the tray), `ai`
-  Stop button (same size as Send). `ai`'s agent picker opens its popover 8 px above
+  Stop button (same size as Send) and its draft action, Stop and send. `ai`'s agent picker opens its popover 8 px above
   the tray, aligned to its start: it finds the tray as the agent row's parent, so the
   row must stay a direct child of the tray.
 - The composer tray's picker and Send hold: check [AI](../ai/DESIGN.md) and
@@ -77,7 +89,8 @@ Chat fills the shell's `Region.Sidebar` (thread list) and `Region.Header`
   `code` change card and notices in `footer`.
 - The body's text style or the author line (avatar, name): `ai` layers over the
   body of a steered reply and draws each steer as the person's message with
-  the same classes (`plugins/ai/src/client/ui/turn-steers.tsx`).
+  the same classes (`plugins/ai/src/client/ui/turn-steers.tsx`). The queued
+  editor keeps chat's body and its dashed outline.
 - `ThreadRow` box (`min-h-8`, `px-row`, `py-1`) or the lead lane (`w-4`):
   `ai` status icon, detail line and helper rows (half rows start at the title edge). Check the
   [AI Profiles](../ai-profiles/DESIGN.md) code beside agent and model, including idle rows.

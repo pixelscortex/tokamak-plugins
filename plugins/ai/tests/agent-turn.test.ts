@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
-import type { JsonValue } from "@tokamak/sdk";
-import type { AgentTurnStart } from "@tokamak/sdk/agent-turn";
+import type { JsonValue } from "@tokamaq/sdk";
+import type { AgentTurnStart } from "@tokamaq/sdk/agent-turn";
 import type { Agent } from "../src/contracts";
 import { startAgent } from "../src/server/agent-turn";
 import { turnControl } from "../src/server/controls";
@@ -16,7 +16,7 @@ function linkedTurn(turnId: string, options: Partial<AgentTurnStart> = {}) {
     history: [],
     ...options,
   };
-  const channel = Symbol.for("tokamak.contract.channel");
+  const channel = Symbol.for("tokamaq.contract.channel");
   let receive!: (method: string, args: JsonValue) => Promise<JsonValue>;
   let finish!: (result: JsonValue) => void;
   const result = new Promise<JsonValue>((resolve) => (finish = resolve));

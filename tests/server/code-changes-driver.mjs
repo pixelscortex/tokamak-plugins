@@ -12,7 +12,7 @@ const h = await agentHarness({ binary: process.argv[2], name: "code-changes" });
 const { ai, chat } = h.api;
 const source = join(workspace, "plugins/code");
 const turnRef = (threadId, turnId) =>
-  `refs/tokamak/threads/${threadId.split(":")[1]}/turns/${turnId.split(":")[1]}`;
+  `refs/tokamaq/threads/${threadId.split(":")[1]}/turns/${turnId.split(":")[1]}`;
 
 try {
   build(source);
@@ -271,7 +271,7 @@ async function changesWithoutLines(desk, code) {
 
 async function startedTracking(desk, code) {
   // A folder under the checkout would discover the checkout's Git repository.
-  const folder = await mkdtemp(join(tmpdir(), "tokamak-changes-"));
+  const folder = await mkdtemp(join(tmpdir(), "tokamaq-changes-"));
   try {
     const git = gitAt(folder);
     const first = await turn(desk, folder, { model: "echo" });
@@ -335,7 +335,7 @@ async function branchChip(desk, code) {
   git("checkout", "--quiet", "--detach");
   assert.equal(await desk.action(code.changes.branch, { threadId }), git("rev-parse", "--short", "HEAD"));
 
-  const plain = await mkdtemp(join(tmpdir(), "tokamak-plain-"));
+  const plain = await mkdtemp(join(tmpdir(), "tokamaq-plain-"));
   try {
     const { threadId: plainThread, turnId } = await turn(desk, plain, { model: "echo" });
     assert.equal(await desk.action(code.changes.branch, { threadId: plainThread }), null);

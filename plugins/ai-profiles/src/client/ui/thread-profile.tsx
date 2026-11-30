@@ -1,8 +1,8 @@
 import { For, Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure, type Id } from "@tokamak/sdk";
-import { useClient, useQuery } from "@tokamak/sdk/client";
-import { Chip, Icon, Menu } from "@tokamak/ui";
+import { isFailure, type Id } from "@tokamaq/sdk";
+import { useClient, useQuery } from "@tokamaq/sdk/client";
+import { Chip, Icon, Menu } from "@tokamaq/ui";
 import { holdSend, type ThreadRowProps } from "plugin:chat/client";
 import { SavedAgentDetail } from "plugin:ai/client";
 import { api } from "../lib/api";

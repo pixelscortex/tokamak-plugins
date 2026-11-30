@@ -1,4 +1,4 @@
-import { createApi, type FunctionReference } from "@tokamak/sdk";
+import { createApi, type FunctionReference } from "@tokamaq/sdk";
 import type { SignInView, SubscriptionView } from "plugin:agent-proxy/server";
 import { api } from "../../server/_generated/api";
 

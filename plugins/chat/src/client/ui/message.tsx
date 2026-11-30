@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
-import type { Id } from "@tokamak/sdk";
-import { Avatar } from "@tokamak/ui";
+import type { Id } from "@tokamaq/sdk";
+import { Avatar } from "@tokamaq/ui";
 import type { MessageDoc } from "../lib/api";
 import { timeOfDay } from "../lib/time";
 import { textOf } from "../../shared/text";
@@ -21,12 +21,12 @@ export interface MessageProps {
 export { textOf as messageText };
 
 /**
- * How a reply ended when it did not complete: "Stopped", "Failed · rate
- * limited", "Interrupted · Tokamak was closed". Undefined otherwise.
+ * How a reply ended when it did not complete: "Stopped · by Ari", "Failed · rate
+ * limited", "Interrupted · Tokamaq was closed". Undefined otherwise.
  */
 function endLine(message: MessageDoc): string | undefined {
   const reason = message.error ? ` · ${message.error}` : "";
-  if (message.status === "cancelled") return "Stopped";
+  if (message.status === "cancelled") return `Stopped${reason}`;
   if (message.status === "error") return `Failed${reason}`;
   if (message.status === "interrupted") return `Interrupted${reason}`;
   return undefined;

@@ -11,7 +11,9 @@ export {
   historyBefore,
   post as postMessage,
   stage as stageMessage,
+  restage as editStagedMessage,
   deliver as deliverMessage,
   prompt as readPrompt,
 } from "./messages/messages";
 export { start as startReply, write as writeReply } from "./replies/replies";
+export { callerFolder } from "./folders/folders";

@@ -1,10 +1,10 @@
-import { isFailure, type FunctionReference, type TokamakClient } from "@tokamak/sdk";
+import { isFailure, type FunctionReference, type TokamaqClient } from "@tokamaq/sdk";
 
-const key = Symbol.for("tokamak.ai.windowId");
+const key = Symbol.for("tokamaq.ai.windowId");
 const windowScope = globalThis as typeof globalThis & { [key]?: string };
-const listeners = new Map<TokamakClient, Set<() => void>>();
+const listeners = new Map<TokamaqClient, Set<() => void>>();
 
-export function onCallerAction(client: TokamakClient, listener: () => void): () => void {
+export function onCallerAction(client: TokamaqClient, listener: () => void): () => void {
   const callbacks = listeners.get(client) ?? new Set();
   listeners.set(client, callbacks);
   callbacks.add(listener);
@@ -16,7 +16,7 @@ export function onCallerAction(client: TokamakClient, listener: () => void): () 
 
 /** Keep all calls in this window's scope, including across a plugin reload. */
 export async function windowAction<A extends { windowId: string }, R>(
-  client: TokamakClient,
+  client: TokamaqClient,
   action: FunctionReference<"action", A, R>,
   args: NoInfer<Omit<A, "windowId">>,
 ): Promise<R> {

@@ -1,4 +1,4 @@
-import { provide } from "@tokamak/sdk";
+import { provide } from "@tokamaq/sdk";
 import * as ai from "plugin:ai/contracts";
 import { fakeAgent } from "./factory";
 

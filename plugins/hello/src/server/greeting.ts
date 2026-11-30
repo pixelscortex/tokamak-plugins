@@ -1,6 +1,6 @@
 // The server part. Every exported function in src/server becomes a reference in
 // `_generated/api.ts`, named by file and export: this one is `api.greeting.get`.
-import { query } from "@tokamak/sdk";
+import { query } from "@tokamaq/sdk";
 
 // The text the page shows. Change it and run `./install.sh hello` to see the
 // running app pick up the new build without a restart.

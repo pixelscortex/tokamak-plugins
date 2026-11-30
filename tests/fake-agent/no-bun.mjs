@@ -6,8 +6,8 @@ import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createApi, TokamakClient, WebSocketTransport } from "../../node_modules/@tokamak/sdk/src/index.ts";
-import { LocalFunctions } from "../../node_modules/@tokamak/runtime/js/local.ts";
+import { createApi, TokamaqClient, WebSocketTransport } from "../../node_modules/@tokamaq/sdk/src/index.ts";
+import { LocalFunctions } from "../../node_modules/@tokamaq/runtime/js/local.ts";
 import { startRunner } from "./start-runner.ts";
 
 const probe = createApi("no-bun-action");
@@ -27,7 +27,7 @@ try {
   let token;
   if (args[0] === "--server") {
     const origin = new URL(args[1]);
-    const headers = { Authorization: `Bearer ${process.env.TOKAMAK_ACCESS_TOKEN}` };
+    const headers = { Authorization: `Bearer ${process.env.TOKAMAQ_ACCESS_TOKEN}` };
     const health = await fetch(new URL("/health", origin), { headers, signal: deadline });
     assert.equal(health.status, 200);
     process.stdout.write("health 200\n");
@@ -44,7 +44,7 @@ try {
   } else {
     const [binary, plugins] = args;
     assert.ok(binary && plugins, "Expected the Runner binary and prebuilt plugins folder");
-    scratch = await mkdtemp(join(tmpdir(), "tokamak-no-bun-"));
+    scratch = await mkdtemp(join(tmpdir(), "tokamaq-no-bun-"));
     const bin = join(scratch, "bin");
     await mkdir(bin);
     await writeFile(
@@ -71,7 +71,7 @@ esac
     ({ ws, token } = runner.endpoint);
   }
   assert.ok(token);
-  socket = new WebSocket(ws, ["tokamak", `tokamak.bearer.${token}`]);
+  socket = new WebSocket(ws, ["tokamaq", `tokamaq.bearer.${token}`]);
   await new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, { once: true });
     socket.addEventListener("error", reject, { once: true });
@@ -82,7 +82,7 @@ esac
     const url = new URL(ws);
     local = new LocalFunctions(transport, runner.launch, url.origin + url.pathname);
   }
-  const client = new TokamakClient(transport, local);
+  const client = new TokamaqClient(transport, local);
   const action = await client.action(probe.probe.run, {}, { signal: deadline });
   assert.deepEqual(action, { ran: true, bun: false });
   process.stdout.write(`server action: ${JSON.stringify(action)}\n`);

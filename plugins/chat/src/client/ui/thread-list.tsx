@@ -1,8 +1,8 @@
 import { ListboxItem } from "@ui-sdk/solid/listbox";
 import { For, Show } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import type { Id } from "@tokamak/sdk";
-import { Icon, Kbd, Row, RowList, cn, rowVariants } from "@tokamak/ui";
+import type { Id } from "@tokamaq/sdk";
+import { Icon, Kbd, Row, RowList, cn, rowVariants } from "@tokamaq/ui";
 import type { Thread } from "../lib/api";
 import { glyphs } from "../lib/icons";
 import { age, useNow } from "../lib/time";

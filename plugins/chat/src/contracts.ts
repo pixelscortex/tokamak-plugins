@@ -1,4 +1,4 @@
-import { contract, type Id } from "@tokamak/sdk";
+import { contract, type Id } from "@tokamaq/sdk";
 
 /** What `threadDeletedServer` providers get: the thread being deleted. */
 export interface DeletedServerThread {
@@ -6,6 +6,8 @@ export interface DeletedServerThread {
 }
 
 export interface ThreadDeletedServer {
+  /** Distinguishes multiple cleanup providers from the same plugin. */
+  readonly id?: string;
   after(thread: DeletedServerThread): Promise<void>;
 }
 
@@ -17,6 +19,8 @@ export interface DeletedThread {
 }
 
 export interface ThreadDeletedLocal {
+  /** Distinguishes multiple cleanup providers from the same plugin. */
+  readonly id?: string;
   after(thread: DeletedThread): Promise<void>;
 }
 
@@ -28,3 +32,22 @@ export const threadDeletedLocal = contract<ThreadDeletedLocal>("threadDeletedLoc
   on: "caller",
   dataMethods: true,
 });
+
+/** Which member's folder is asked for: the thread, the member and the device they are on. */
+export interface MemberFolderRequest {
+  readonly threadId: string;
+  readonly userId: string;
+  readonly deviceId: string;
+}
+
+export interface MemberFolders {
+  /** The member's folder for this thread on this device, an absolute path; null when this provider has none. */
+  folderFor(request: MemberFolderRequest): Promise<string | null>;
+}
+
+/**
+ * Supplies the folder of a member who did not start the thread, on one device.
+ * Providers are server queries (`internalQuery`). The creator's folder stays chat's;
+ * the first provider that answers with a path wins.
+ */
+export const memberFolders = contract<MemberFolders>("memberFolders");

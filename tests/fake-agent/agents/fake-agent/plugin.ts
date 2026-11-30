@@ -1,4 +1,4 @@
-import { definePlugin } from "@tokamak/sdk";
+import { definePlugin } from "@tokamaq/sdk";
 
 // A test agent: fills ai's agent contract by starting the `fake-agent` replay
 // program, the way `claude` and `codex` start their real programs.

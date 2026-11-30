@@ -1,4 +1,4 @@
-import { v, type DatabaseReader, type ArgsOf, type Id, type MutationContext } from "@tokamak/sdk";
+import { v, type DatabaseReader, type ArgsOf, type Id, type MutationContext } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { isSendersDevice, sameSender } from "../shared/turn-shared";
 import { BEAT_MS, CLOSED, RELOADED, SILENCE_MS } from "../shared/turn-timing";
@@ -17,7 +17,7 @@ import {
  * A turn whose app went away. While a turn runs or waits, the sender's local
  * part calls `beat` every few seconds (keep-alive.ts). The server's sweep ends
  * a turn that has been silent for SILENCE_MS as `interrupted` with the reason
- * "Tokamak was closed": the reply so far is kept and the thread is free again.
+ * "Tokamaq was closed": the reply so far is kept and the thread is free again.
  * A slow agent in an open app keeps beating, so it is never interrupted.
  *
  * Queued messages of a crashed app have nobody left to start them, and the

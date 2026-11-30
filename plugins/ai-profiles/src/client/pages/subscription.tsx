@@ -1,8 +1,8 @@
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure } from "@tokamak/sdk";
-import { Region, useClient, useQuery } from "@tokamak/sdk/client";
-import { Avatar, Button, Chip, Icon, Input, icons } from "@tokamak/ui";
+import { isFailure } from "@tokamaq/sdk";
+import { Region, useClient, useQuery } from "@tokamaq/sdk/client";
+import { Avatar, Button, Chip, Icon, Input, icons } from "@tokamaq/ui";
 import { api, type SignIn, type Subscription } from "../lib/api";
 import { modelName, titleOf } from "../lib/format";
 import { manageGlyphs, openSubscription } from "../lib/manage";

@@ -1,6 +1,6 @@
-import { contract, type Failure, type Id, type JsonValue, type CallerActionContext } from "@tokamak/sdk";
+import { contract, type Failure, type Id, type JsonValue, type CallerActionContext } from "@tokamaq/sdk";
 
-import type { LaunchSettings, Run, TurnResult } from "@tokamak/sdk/agent-turn";
+import type { LaunchSettings, Run, TurnResult } from "@tokamaq/sdk/agent-turn";
 export type {
   Access,
   Answer,
@@ -14,7 +14,7 @@ export type {
   Tool,
   TurnResult,
   Usage,
-} from "@tokamak/sdk/agent-turn";
+} from "@tokamaq/sdk/agent-turn";
 
 /**
  * What an agent plugin (`claude`, `codex`, a test fake) tells the agent row,
@@ -105,6 +105,8 @@ export interface TurnHooks {
   readonly afterTimeoutNotice?: string;
   /** Runs before the agent starts. A failure, exception or timeout prevents the agent from starting. */
   before?(turn: TurnInfo): Promise<void | Failure<string, JsonValue>>;
+  /** After every before hook succeeds, add text to the agent's prompt without changing chat. */
+  note?(turn: TurnInfo): Promise<string | void>;
   /** Runs after the agent settles. Errors and timeouts are notices; they never change its outcome. */
   after?(turn: TurnInfo): Promise<void>;
 }

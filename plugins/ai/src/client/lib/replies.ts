@@ -1,4 +1,4 @@
-import type { ResultOf, TokamakClient } from "@tokamak/sdk";
+import type { ResultOf, TokamaqClient } from "@tokamaq/sdk";
 import { createEffect, createSignal, onCleanup, type Accessor } from "solid-js";
 import type { MessageProps } from "plugin:chat/client";
 import { api } from "../../server/_generated/api";
@@ -32,7 +32,7 @@ const [threadsChanged, setThreadsChanged] = createSignal(0, { ownedWrite: true }
  * subscription, not one per reply. Undefined until loaded and for a message
  * no turn wrote.
  */
-export function useTurn(client: TokamakClient, props: MessageProps): Accessor<Turn | undefined> {
+export function useTurn(client: TokamaqClient, props: MessageProps): Accessor<Turn | undefined> {
   const threadId = props.threadId;
   let thread = threads.get(threadId);
   if (!thread) {

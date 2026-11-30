@@ -1,4 +1,4 @@
-# Links to the Tokamak checkout, made by ./setup.sh.
+# Links to the Tokamaq checkout, made by ./setup.sh.
 node_modules/
 # Build output; install.sh copies it into the app's plugins folder.
 dist/
@@ -6,7 +6,7 @@ dist/
 *.log
 
 # Builder-generated type facades and test fixtures.
-.tokamak/
+.tokamaq/
 
 # Playwright traces and reports.
 .ci-results/

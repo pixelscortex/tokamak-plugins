@@ -1,4 +1,4 @@
-import type { Id, CallerActionContext } from "@tokamak/sdk";
+import type { Id, CallerActionContext } from "@tokamaq/sdk";
 import { BEAT_MS, SILENCE_MS } from "../shared/turn-timing";
 import { api } from "./_generated/api";
 

@@ -1,8 +1,8 @@
 /**
- * Builds plugins and installs them into the Tokamak app's plugins folder.
+ * Builds plugins and installs them into the Tokamaq app's plugins folder.
  * Run it through ../install.sh: `./install.sh [--dev] [id...]`.
  *
- * This is an escape hatch until Tokamak has its own installer. The app knows
+ * This is an escape hatch until Tokamaq has its own installer. The app knows
  * nothing about this script: the plugins folder is the only thing they share.
  * To install a plugin is to place its build at `<plugins folder>/<id>`.
  *
@@ -47,14 +47,14 @@ const named = args.filter((arg) => !arg.startsWith("-"));
 // ---- Where things are -------------------------------------------------------
 
 /**
- * The app's data folder, matching `Folders::resolve` in Tokamak: the
- * TOKAMAK_SERVER_DIR override, else the platform data folder, named
- * `Tokamak.dev` for a debug build. The control credential lives here.
+ * The app's data folder, matching `Folders::resolve` in Tokamaq: the
+ * TOKAMAQ_SERVER_DIR override, else the platform data folder, named
+ * `Tokamaq.dev` for a debug build. The control credential lives here.
  */
 function dataFolder(): string {
-  const override = process.env.TOKAMAK_SERVER_DIR;
+  const override = process.env.TOKAMAQ_SERVER_DIR;
   if (override) return resolve(override);
-  const name = dev ? "Tokamak.dev" : "Tokamak";
+  const name = dev ? "Tokamaq.dev" : "Tokamaq";
   if (process.platform === "darwin") {
     return join(homedir(), "Library/Application Support", `com.pixelscortex.${name}`);
   }
@@ -62,21 +62,21 @@ function dataFolder(): string {
     const base = process.env.XDG_DATA_HOME || join(homedir(), ".local/share");
     return join(base, name.toLowerCase());
   }
-  fail(`no default data folder on ${process.platform}; set TOKAMAK_SERVER_DIR and TOKAMAK_PLUGIN_DIR`);
+  fail(`no default data folder on ${process.platform}; set TOKAMAQ_SERVER_DIR and TOKAMAQ_PLUGIN_DIR`);
 }
 
 const data = dataFolder();
-// The plugins folder: TOKAMAK_PLUGIN_DIR, else `plugins` in the data folder.
-const pluginsFolder = resolve(process.env.TOKAMAK_PLUGIN_DIR || join(data, "plugins"));
+// The plugins folder: TOKAMAQ_PLUGIN_DIR, else `plugins` in the data folder.
+const pluginsFolder = resolve(process.env.TOKAMAQ_PLUGIN_DIR || join(data, "plugins"));
 
 /** The checkout the build runs against, found through setup.sh's link. */
-function tokamakCheckout(): string {
-  const sdk = join(repo, "node_modules/@tokamak/sdk");
-  if (!existsSync(sdk)) fail("Tokamak's packages are not linked. Run ./setup.sh first.");
+function tokamaqCheckout(): string {
+  const sdk = join(repo, "node_modules/@tokamaq/sdk");
+  if (!existsSync(sdk)) fail("Tokamaq's packages are not linked. Run ./setup.sh first.");
   return resolve(realpathSync(sdk), "../..");
 }
 
-function tokamakCommit(checkout: string): string {
+function tokamaqCommit(checkout: string): string {
   const git = (...args: string[]) =>
     spawnSync("git", ["-C", checkout, ...args], { encoding: "utf8" });
   const head = git("rev-parse", "HEAD");
@@ -153,7 +153,7 @@ async function deleteTree(path: string): Promise<void> {
 function build(plugin: Plugin): boolean {
   const result = spawnSync(
     process.execPath,
-    [join(repo, "node_modules/@tokamak/build/src/build.ts"), plugin.folder],
+    [join(repo, "node_modules/@tokamaq/build/src/build.ts"), plugin.folder],
     { cwd: repo, stdio: "inherit" },
   );
   return result.status === 0 && existsSync(join(plugin.folder, "dist/manifest.json"));
@@ -303,14 +303,14 @@ async function reload(app: App, id: string, target: string): Promise<string | nu
 
 // ---- Run --------------------------------------------------------------------
 
-const checkout = tokamakCheckout();
+const checkout = tokamaqCheckout();
 const plugins = await allPlugins();
 for (const id of named) if (!plugins.has(id)) fail(`no plugin "${id}" in ${pluginsSource}`);
 const chosen = dependencyOrder(named.length ? named : [...plugins.keys()].sort(), plugins);
 if (!chosen.length) fail(`no plugins found in ${pluginsSource}`);
 
-console.log(`Tokamak checkout: ${checkout}`);
-console.log(`Tokamak commit:   ${tokamakCommit(checkout)}`);
+console.log(`Tokamaq checkout: ${checkout}`);
+console.log(`Tokamaq commit:   ${tokamaqCommit(checkout)}`);
 console.log(`Plugins folder:   ${pluginsFolder}${dev ? " (dev build)" : ""}`);
 
 // The plugins folder must not be (or sit inside) this repository: the
@@ -319,7 +319,7 @@ await mkdir(pluginsFolder, { recursive: true });
 const realFolder = realpathSync(pluginsFolder);
 const realRepo = realpathSync(repo);
 if (realFolder === realRepo || realFolder.startsWith(`${realRepo}/`) || realRepo.startsWith(`${realFolder}/`)) {
-  fail(`the plugins folder ${pluginsFolder} overlaps this repository; point TOKAMAK_PLUGIN_DIR elsewhere`);
+  fail(`the plugins folder ${pluginsFolder} overlaps this repository; point TOKAMAQ_PLUGIN_DIR elsewhere`);
 }
 
 for (const plugin of chosen) {
@@ -345,17 +345,17 @@ for (const copy of staged) console.log(`Installed ${copy.plugin.id} at ${copy.ta
 
 const found = await runningApp();
 if ("absent" in found) {
-  console.log("\nTokamak is not running. The plugins load at the next start.");
+  console.log("\nTokamaq is not running. The plugins load at the next start.");
   process.exit(0);
 }
 if ("problem" in found) {
-  console.log(`\nCould not reach a running Tokamak: ${found.problem}.`);
+  console.log(`\nCould not reach a running Tokamaq: ${found.problem}.`);
   console.log("If the app is running, restart it to load the plugins; otherwise they load at the next start.");
   process.exit(1);
 }
 const appFolder = found.catalog.pluginsFolder;
 if (appFolder && realpathSync(appFolder) !== realFolder) {
-  console.log(`\nThe running Tokamak loads plugins from ${appFolder}, not ${pluginsFolder}. Not reloading.`);
+  console.log(`\nThe running Tokamaq loads plugins from ${appFolder}, not ${pluginsFolder}. Not reloading.`);
   process.exit(1);
 }
 let failed = 0;

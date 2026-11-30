@@ -1,14 +1,34 @@
 /// <reference types="node" />
-import { action, fail, v } from "@tokamak/sdk";
+import { action, fail, v } from "@tokamaq/sdk";
 import { mkdir, stat } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join, resolve as resolvePath } from "node:path";
+import { memberFolders } from "../../contracts";
 import { api } from "../_generated/api";
-import { threadCreatorId } from "../_functions";
+import { query, threadCreatorId } from "../_functions";
+
+/** Whether the caller owns the thread or has a supplied folder on this device. */
+export const callerFolder = query({
+  args: { threadId: v.id("threads") },
+  handler: async ({ db, auth }, { threadId }): Promise<
+    { kind: "creator" } | { kind: "member"; path: string } | null
+  > => {
+    const thread = await db.get(threadId);
+    if (!thread) return null;
+    if (threadCreatorId(thread) === auth.user.id) return { kind: "creator" };
+    const request = { threadId, userId: auth.user.id, deviceId: auth.device.id };
+    for (const provider of await memberFolders.list()) {
+      const path = await provider.folderFor(request);
+      if (path !== null) return { kind: "member", path };
+    }
+    return null;
+  },
+});
 
 /**
- * The folder a thread works in, on its creator's computer, ready to use; null
- * on anyone else's computer. A "No folder" thread's own folder,
+ * The folder a thread works in on this device, ready to use. Other members
+ * get their supplied folder, or null if they have none. For the creator,
+ * a "No folder" thread's own folder,
  * `<app data>/no-project/threads/<thread>`, is made and stored the first time
  * it is asked for. The window asks right after
  * the first Send, before announcing it; anything that works in the folder
@@ -20,8 +40,10 @@ export const resolve = action({
   handler: async (ctx, { threadId }) => {
     const thread = await ctx.runQuery(api.threads.get, { threadId });
     if (!thread) throw new Error("Thread no longer exists");
-    // The folder is on the creator's computer; another member's Send stays plain chat.
-    if (threadCreatorId(thread) !== ctx.auth.user.id) return null;
+    if (threadCreatorId(thread) !== ctx.auth.user.id) {
+      const supplied = await ctx.runQuery(api.folders.callerFolder, { threadId });
+      return supplied?.kind === "member" ? supplied.path : null;
+    }
     const folder = thread.folder;
     if (folder?.kind === "chosen") return expand(folder.path);
     if (folder?.path !== undefined) {
@@ -30,7 +52,7 @@ export const resolve = action({
     }
     // Threads from before folders existed work in a folder of their own, too.
     const data = appData();
-    const path = join(data ?? join(tmpdir(), "tokamak"), "no-project", "threads", folderKey(threadId));
+    const path = join(data ?? join(tmpdir(), "tokamaq"), "no-project", "threads", folderKey(threadId));
     await mkdir(path, { recursive: true });
     // A temporary folder is not saved, so the thread gets a lasting one once the client
     // provides its data folder.
@@ -68,7 +90,7 @@ function home(): string {
 /** The client's data folder; without one (a client that did not set it) a thread's own
  *  folder is a temporary one, so Send and the agent's turn still work. */
 function appData(): string | undefined {
-  const path = process.env.TOKAMAK_APP_DATA_DIR;
+  const path = process.env.TOKAMAQ_APP_DATA_DIR;
   if (path && isAbsolute(path)) return path;
   // oxlint-disable-next-line no-console -- The Runner worker sends console output to the client's log.
   console.warn("chat: the client did not provide its data folder; using a temporary folder");

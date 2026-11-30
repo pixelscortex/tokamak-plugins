@@ -1,6 +1,6 @@
 # Codex 0.170.0 app-server recording; local data removed. The recorded model catalog is shortened and split to check pagination.
 {"read":"init","expect":{"method":"initialize"}}
-{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamak/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
+{"out":{"id":{"$":"init.id"},"result":{"userAgent":"tokamaq/0.170.0 (example-platform)","codexHome":"/example/.codex","platformFamily":"unix","platformOs":"macos"}}}
 {"read":"ready","expect":{"method":"initialized"}}
 {"read":"account","expect":{"method":"account/read"}}
 {"out":{"id":{"$":"account.id"},"result":{"account":{"type":"chatgpt","email":null,"planType":"plus","workspaceName":"Example"},"userId":null,"requiresOpenaiAuth":true,"workspaceRouting":{"chatgptAccountId":"00000000-0000-4000-8000-000000000000","backendOrigin":"https://chatgpt.com","accountRoutingOverride":"NO_CONSTRAINT"}}}}

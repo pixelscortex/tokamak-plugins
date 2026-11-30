@@ -10,8 +10,8 @@ import {
   type Id,
   type Infer,
   type CallerActionContext,
-} from "@tokamak/sdk";
-import { hasLocalChannel } from "@tokamak/sdk/agent-turn";
+} from "@tokamaq/sdk";
+import { hasLocalChannel } from "@tokamaq/sdk/agent-turn";
 import { agent, type LaunchSettings, type Run, type Usage } from "../contracts";
 import { errorText, hookRunnerUpdate, setupReason } from "../shared/turn-shared";
 import { controlFor, noRunningTurn, turnControl } from "./controls";
@@ -40,7 +40,7 @@ import { keepAlive } from "./keep-alive";
 import { hooksFor } from "./turn-hooks";
 import { windowKey, workingOn } from "./working";
 
-import { RELOADED } from "../shared/turn-timing";
+import { RELOADED, STOP_POLL_MS } from "../shared/turn-timing";
 
 const turnArgs = {
   windowId: v.string(),
@@ -143,7 +143,8 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
   const begun = await ctx.runMutation(api.turns.begin, {
     threadId,
     messageId,
-    ...(hasLocalChannel(provider) && { folder }),
+    folder,
+    skipHistoryFit: !hasLocalChannel(provider),
     agent: { id: provider.id, name: provider.name },
     ...settings,
     ...(modelName !== undefined && { modelName }),
@@ -185,6 +186,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
     void control.forceStop().catch(() => {});
   };
   const alive = keepAlive(ctx, turnId, loseTurn);
+  const stopPolling = pollForStop(ctx, turnId, control);
   const reloaded = () => loseTurn(RELOADED);
   ctx.retiring?.addEventListener("abort", reloaded, { once: true });
   if (ctx.retiring?.aborted) reloaded();
@@ -198,10 +200,13 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
   try {
     let ending: Pick<ArgsOf<typeof api.turns.finish>, "state" | "error" | "sessionId">;
     const beforeError = lost ?? launchError ?? setupError ?? (await hooks.before());
+    const notes = lost === undefined && beforeError === undefined && !hooks.stoppedBefore && control.active
+      ? await hooks.notes()
+      : [];
     const lostBefore = lost;
     if (lostBefore !== undefined) {
       ending = { state: "interrupted", error: lostBefore };
-    } else if (hooks.stoppedBefore) {
+    } else if (hooks.stoppedBefore || (!control.active && beforeError === undefined)) {
       ending = { state: "stopped" };
     } else if (beforeError !== undefined) {
       ending = { state: "failed", error: beforeError };
@@ -211,7 +216,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
         void writer.broke.then(() => control.forceStop()).catch(() => {});
         const input = {
           folder,
-          prompt,
+          prompt: [prompt, ...notes].join("\n\n"),
           ...settings,
           history,
           ...(launchSettings && { launchSettings }),
@@ -224,6 +229,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
           reports,
           questions,
           control,
+          notes.length > 0,
         );
         ending = result
           ? {
@@ -243,6 +249,7 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
     if (lost !== undefined) ending = { ...ending, state: "interrupted", error: lost };
     // A graceful interruption can still return the session and its existing grants.
     questions.end(ending.sessionId);
+    stopPolling();
     control.finish();
     finishing.set(turnId, owner);
     await writer.settled();
@@ -286,11 +293,37 @@ async function runTurn(ctx: CallerActionContext, args: Infer<typeof turnInput>, 
     };
   } finally {
     ctx.retiring?.removeEventListener("abort", reloaded);
+    stopPolling();
     control.close();
     finishing.delete(turnId);
     alive.stop();
     unregister();
   }
+}
+
+function pollForStop(
+  ctx: CallerActionContext,
+  turnId: Id<"turns">,
+  control: ReturnType<typeof turnControl>,
+) {
+  let closed = false;
+  let timer: ReturnType<typeof setTimeout>;
+  const poll = async () => {
+    // Liveness handles connection loss. A failed read here can wait for the next poll.
+    const requested = await ctx.runQuery(api.turns.stopRequested, { turnId }).catch(() => false);
+    if (closed) return;
+    if (requested) {
+      // The server already marked the stop; use the same local path as the Stop button.
+      await control.requestStop(async () => {}).catch(() => {});
+    } else {
+      timer = setTimeout(() => void poll(), STOP_POLL_MS);
+    }
+  };
+  void poll();
+  return () => {
+    closed = true;
+    clearTimeout(timer);
+  };
 }
 
 /** Collect a fresh snapshot before even probing the agent's CLI. */
@@ -329,7 +362,7 @@ async function resolveLaunch(
       const owned = ownedAgentLaunchArg(agentId, value.args);
       if (owned)
         return {
-          error: `Could not start the turn: plugin "${plugin}" supplied ${owned}, which Tokamak sets.`,
+          error: `Could not start the turn: plugin "${plugin}" supplied ${owned}, which Tokamaq sets.`,
         };
       if (value.provider) {
         if (provider)

@@ -1,4 +1,4 @@
-import type { CallerActionContext } from "@tokamak/sdk";
+import type { CallerActionContext } from "@tokamaq/sdk";
 import type { Run, TurnResult } from "plugin:ai/contracts";
 import { ReplyEvents } from "./events";
 import { Permissions } from "./permissions";

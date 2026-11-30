@@ -1,4 +1,4 @@
-import { isFailure, type TokamakClient } from "@tokamak/sdk";
+import { isFailure, type TokamaqClient } from "@tokamaq/sdk";
 import { BEAT_MS } from "../../shared/turn-timing";
 import { api } from "./agents";
 import { windowAction } from "./window-actions";
@@ -11,7 +11,7 @@ const TRIES = 4;
  * windows on this device instead of waiting for the server's 45-second limit.
  * Fresh heartbeats keep other windows' turns alive.
  */
-export async function releaseOrphanedTurns(client: TokamakClient): Promise<void> {
+export async function releaseOrphanedTurns(client: TokamaqClient): Promise<void> {
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const turns = await windowAction(client, api.working.list, {});
     if (isFailure(turns)) return;

@@ -1,7 +1,7 @@
 import { For, Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
-import { isFailure } from "@tokamak/sdk";
-import { useClient, useQuery, view } from "@tokamak/sdk/client";
-import { Button, icons } from "@tokamak/ui";
+import { isFailure } from "@tokamaq/sdk";
+import { useClient, useQuery, view } from "@tokamaq/sdk/client";
+import { Button, icons } from "@tokamaq/ui";
 import { api, type SignIn, type Subscription } from "../lib/api";
 import { profilesIcon } from "../lib/icons";
 import { watchSignInReturns } from "../lib/sign-in-return";

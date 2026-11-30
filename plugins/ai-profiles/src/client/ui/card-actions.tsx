@@ -1,8 +1,8 @@
 import { Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
-import { isFailure } from "@tokamak/sdk";
-import { useClient } from "@tokamak/sdk/client";
-import { Tooltip, icons } from "@tokamak/ui";
+import { isFailure } from "@tokamaq/sdk";
+import { useClient } from "@tokamaq/sdk/client";
+import { Tooltip, icons } from "@tokamaq/ui";
 import { api, type Subscription } from "../lib/api";
 import { modelName, nameOf } from "../lib/format";
 import { manageGlyphs, openSubscription, removing } from "../lib/manage";

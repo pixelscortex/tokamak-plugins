@@ -1,6 +1,6 @@
-import { isFailure, type TokamakClient } from "@tokamak/sdk";
+import { isFailure, type TokamaqClient } from "@tokamaq/sdk";
 import { onSent, type Sent } from "plugin:chat/client";
-import { runLocalTurn } from "./local-turn";
+import { runWindowTurn } from "./turn-controls";
 import { errorText, hookRunnerUpdate } from "../../shared/turn-shared";
 import { connectMachine, connectedClient, machineNotice, notice, reasonLine, unavailable } from "./agents";
 import { threadChoices, toStored } from "./choices";
@@ -13,17 +13,17 @@ import { releaseOrphanedTurns } from "./release";
  * with the thread's choices (`threadChoices`). Without an agent, the message
  * stays plain chat.
  */
-export async function startTurn(client: TokamakClient, sent: Sent): Promise<void> {
+export async function startTurn(client: TokamaqClient, sent: Sent): Promise<void> {
   notice.set(undefined);
   machineNotice.set(undefined);
   try {
-    // Chat gives no folder on any computer but the thread creator's: their Send stays plain chat.
+    // Without the creator's folder or a supplied member folder, the Send stays plain chat.
     if (sent.folder === undefined) return;
     const resolved = await threadChoices(client, sent.threadId, sent.first);
     if (!resolved || unavailable(resolved.agent)) return;
     // Only what the agent offers: a window action takes JSON, where undefined is not a value.
     const { agent: _agent, ...settings } = toStored(resolved);
-    const result = await runLocalTurn(client, {
+    const result = await runWindowTurn(client, {
       threadId: sent.threadId,
       messageId: sent.messageId,
       folder: sent.folder,
@@ -55,11 +55,11 @@ export async function startTurn(client: TokamakClient, sent: Sent): Promise<void
   }
 }
 
-let queueClient: TokamakClient | undefined;
+let queueClient: TokamaqClient | undefined;
 let unlistenQueue: (() => void) | undefined;
 
 /** Once chat has a connection, keep the queue alive when its composers unmount. */
-export function listenForQueue(client: TokamakClient): void {
+export function listenForQueue(client: TokamaqClient): void {
   if (queueClient === client) return;
   unlistenQueue?.();
   queueClient = client;
@@ -67,7 +67,7 @@ export function listenForQueue(client: TokamakClient): void {
   void releaseOrphanedTurns(client).catch(() => {});
 }
 
-const listening = Symbol.for("tokamak.ai.onSent");
+const listening = Symbol.for("tokamaq.ai.onSent");
 type Listening = typeof globalThis & { [listening]?: () => void };
 
 /**

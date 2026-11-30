@@ -1,0 +1,28 @@
+.github/workflows/release.yml
+  s_af5b73ca97ec53::t_1cb5975681e620 38-54
+  s_af5b73ca97ec53::t_3f844129d90303 1-37
+README.md
+  s_af5b73ca97ec53::t_015f1048c91b06 11-12,60-72
+scripts/install.ts
+  s_af5b73ca97ec53::t_8fd92de369121e 24-25,29-31,243-246
+scripts/plugin-build.ts
+  s_af5b73ca97ec53::t_a289b550a197d8 1-103
+scripts/release.ts
+  s_af5b73ca97ec53::t_132775bf19139c 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2ffddcb32e53b5aed3031c6393441f4c384116cd",
+  "prompts": {},
+  "sessions": {
+    "s_af5b73ca97ec53": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d21-92ab-7590-9482-c477338416b2",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "JustKira <shighgamerhg@gmail.com>"
+    }
+  }
+}

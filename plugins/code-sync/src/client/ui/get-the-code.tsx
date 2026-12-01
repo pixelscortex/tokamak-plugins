@@ -1,8 +1,9 @@
-import { Match, Switch, createEffect } from "solid-js";
+import { Match, Switch, createEffect, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { state as windowState, useClient, useQuery, type OriginalElement } from "@tokamaq/sdk/client";
 import { Button } from "@tokamaq/ui";
+import { FolderChoice } from "./folder-choice";
 import { ai } from "../lib/ai";
 import { api } from "../../server/_generated/api";
 import { catchUpNow } from "../lib/catch-up";
@@ -52,37 +53,55 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
   const threadId = () => props.threadId;
   const base = useQuery(client, api.bases.get, () => ({ threadId: threadId() as Id<"threads"> }));
   const active = useQuery(client, ai.turns.active, () => ({ threadId: threadId() }));
+  const [pin, setPin] = createSignal<{ id: string; path: string | null } | null>(null);
+  let pinRevision = 0;
+  const pinned = () => pin()?.id === threadId() ? pin()?.path ?? null : null;
   createEffect(
-    () => (base.data()?.kind === "remote" ? threadId() : undefined),
+    () => {
+      const kind = base.data()?.kind;
+      return kind === "remote" || kind === "noRemote" ? threadId() : undefined;
+    },
     (id) => {
-      if (id) void readLocal(client, id);
+      if (!id) return;
+      const revision = ++pinRevision;
+      void readLocal(client, id);
+      void client.action(api.copies.destination, { threadId: id as Id<"threads"> }).then(result => {
+        if (revision === pinRevision && id === threadId() && !isFailure(result)) setPin({ id, path: result });
+      }).catch(() => {});
     },
   );
-  const state = () => getting()[threadId()] ?? idle;
-  const setState = (value: Getting) => {
+  async function save(path: string) {
+    ++pinRevision;
     const id = threadId();
+    const result = await client.action(api.copies.destination, { threadId: id as Id<"threads">, parent: path });
+    if (isFailure(result) || !result) throw new Error(isFailure(result) ? messageOf(result.kind, result.data) : "Could not save this folder.");
+    if (threadId() === id) { setState(idle); setPin({ id, path: result }); }
+  }
+  const state = () => getting()[threadId()] ?? idle;
+  const setState = (value: Getting, id = threadId()) => {
     getting.set((all) => ({ ...all, [id]: value }));
   };
 
   async function get() {
     if (state().kind === "getting") return;
-    setState({ kind: "getting" });
+    const id = threadId();
+    setState({ kind: "getting" }, id);
     try {
-      const result = await client.action(api.copies.get, { threadId: threadId() as Id<"threads"> });
+      const result = await client.action(api.copies.get, { threadId: id as Id<"threads"> });
       if (isFailure(result)) {
         if (result.kind === "noMachine") {
-          setState({ kind: "idle" });
-          await readLocal(client, threadId());
+          await readLocal(client, id);
+          setState(idle, id);
           return;
         }
-        setState({ kind: "failed", message: messageOf(result.kind, result.data) });
+        setState({ kind: "failed", message: messageOf(result.kind, result.data) }, id);
         return;
       }
-      setState({ kind: "idle" });
-      await readLocal(client, threadId());
-      catchUpNow(threadId());
+      await readLocal(client, id);
+      setState(idle, id);
+      catchUpNow(id);
     } catch (cause) {
-      setState({ kind: "failed", message: cause instanceof Error && cause.message ? cause.message : fallbackMessage });
+      setState({ kind: "failed", message: cause instanceof Error && cause.message ? cause.message : fallbackMessage }, id);
     }
   }
 
@@ -90,24 +109,31 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
   const shown = () => {
     const kind = base.data()?.kind;
     if (active.data()?.stoppingAt !== undefined) return;
-    if (kind === "noRemote") return "noRemote";
-    if (kind !== "remote") return;
+    if (kind !== "remote" && kind !== "noRemote") return;
     const local = localOf(threadId()).kind;
     if (local === "noMachine") return "noMachine";
     if (local !== "none") return;
+    if (kind === "noRemote") return "noRemote";
     return state().kind;
   };
+
+  createEffect(
+    () => shown() === "idle" && pinned() ? threadId() : undefined,
+    (id) => { if (id) void get(); },
+  );
 
   return (
     <Switch fallback={<Original />}>
       <Match when={shown() === "noRemote"}>
-        <Original>Sharing code needs a Git remote</Original>
+        <Original>{pinned() ? "Folder saved. Waiting for the creator’s Git remote." : "Choose where to keep this project. The creator still needs to share a Git remote."}</Original>
+        <FolderChoice path={pinned()} save={save} />
       </Match>
       <Match when={shown() === "noMachine"}>
         <Original>A copy of the code needs the Tokamaq desktop app</Original>
       </Match>
       <Match when={shown() === "idle"}>
-        <Original>Get your own copy of the code to run the agent here</Original>
+        <Original>Where should this computer keep the project?</Original>
+        <FolderChoice path={pinned()} save={save} />
         <Button variant="quiet" size="sm" class="ms-2" onClick={() => void get()}>
           Get the code
         </Button>
@@ -122,6 +148,7 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
             <Button variant="quiet" size="sm" class="ms-2" onClick={() => void get()}>
               Try again
             </Button>
+            <FolderChoice path={pinned()} save={save} />
           </>
         )}
       </Match>

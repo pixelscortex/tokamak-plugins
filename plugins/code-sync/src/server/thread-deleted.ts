@@ -1,7 +1,7 @@
 import { action, provide, v } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer, type DeletedThread } from "plugin:chat/contracts";
 import { folderPath, git } from "../local/git";
-import { dropPending, dropPosition, listPending, readPosition } from "../local/journal";
+import { dropDestination, dropPending, dropPosition, listPending, readPosition } from "../local/journal";
 import { deleteVersionRefs } from "../local/publish";
 import { packPrefix } from "../pack";
 import { internalMutation } from "./_functions";
@@ -39,6 +39,7 @@ export const cleanupLocal = provide(threadDeletedLocal, {
       }
       for (const turn of pending) await dropPending(ctx, turn);
       await dropPosition(ctx, threadId);
+      await dropDestination(ctx, threadId);
     },
   }),
 });

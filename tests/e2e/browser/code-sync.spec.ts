@@ -349,6 +349,7 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await ariPage.getByRole("textbox", { name: "Folder path" }).fill(parent);
     await ariPage.getByRole("button", { name: "Use folder" }).click();
     await expect(agentLine(ariPage)).toHaveText("Folder saved. Waiting for the creator’s Git remote.");
+    await expect(ariPage.getByRole("dialog", { includeHidden: true })).toHaveCount(0);
     await capture(ariPage, "folder-saved");
     await openThread(ariPage, plainTitle);
     await openThread(ariPage, localTitle);

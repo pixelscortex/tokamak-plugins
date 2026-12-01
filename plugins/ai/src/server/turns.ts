@@ -311,12 +311,19 @@ async function handOver(
   startSettings: Pick<Turn, "model" | "effort" | "speed" | "mode" | "access">,
 ) {
   const { agent, model, effort, speed, mode, access, sender } = turn;
+  // A queued prompt is delivered now. Include posts made while it waited; chat skips staged rows.
+  const cutoff = turn.state === "queued" ? {} : { before: message.createdAt };
   const history = await ctx.use(chat).historyBefore({
     threadId: turn.threadId as ArgsOf<typeof chat.getThread>["threadId"],
-    before: message.createdAt,
+    ...cutoff,
   });
   const sessionId =
-    earlier?.agent.id === agent.id && earlier.sender.device === sender.device ? earlier.sessionId : undefined;
+    earlier?.sessionId && earlier.agent.id === agent.id && earlier.sender.id === sender.id &&
+    earlier.sender.device === sender.device && await ctx.use(chat).canResumeAfter({
+      threadId: turn.threadId as ArgsOf<typeof chat.getThread>["threadId"],
+      previousPrompt: earlier.messageId as ArgsOf<typeof chat.readPrompt>["messageId"],
+      ...cutoff,
+    }) ? earlier.sessionId : undefined;
   const input = {
     turnId: turn._id,
     prompt: message.text,

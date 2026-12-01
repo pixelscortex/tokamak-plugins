@@ -9,6 +9,7 @@ export {
 export {
   list as listMessages,
   historyBefore,
+  canResumeAfter,
   post as postMessage,
   stage as stageMessage,
   restage as editStagedMessage,

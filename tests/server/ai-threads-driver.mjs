@@ -349,4 +349,14 @@ async function choicesBelongToTheThread() {
     agentId: OTHER.id,
   });
   assert.ok(isFailure(again) && again.kind === "Answered", "a message gets one turn");
+
+  // The member's chat-only message belongs to the next turn on the same desktop.
+  const followup = await desktop.mutation(chat.messages.post, { threadId, text: "What did Noor ask?" });
+  const reply = await contextTurn(desktop, { threadId, messageId: followup, folder, agent: OTHER });
+  assert.match(reply.reply, /user Noor: Noor asks/);
+
+  const queued = await desktop.mutation(ai.turns.enqueue, { threadId, text: "Any updates?", ...saved });
+  await member.mutation(chat.messages.post, { threadId, text: "Use the green folder" });
+  const queuedReply = await contextTurn(desktop, { threadId, messageId: queued.messageId, folder, agent: OTHER });
+  assert.match(queuedReply.reply, /user Noor: Use the green folder/);
 }

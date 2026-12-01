@@ -12,10 +12,10 @@ thread with every plugin on, one artboard per state.
 
 | State | What the person sees | Where | Source | Paper artboard |
 | --- | --- | --- | --- | --- |
-| Get the code | ai's line becomes "Get your own copy of the code to run the agent here", then a quiet sm Button "Get the code" | ai's agent row, under the composer box (member with no folder here) | `src/client/ui/get-the-code.tsx` | `Code sync · get the code` |
+| Get the code | "Where should this computer keep the project?", then "Choose folder…" or "Get the code" for the default location | ai's agent row, under the composer box (member with no folder here) | `src/client/ui/get-the-code.tsx` | `Code sync · get the code` |
 | Getting the code | the line says "Getting the code…", no button | same | same | `Code sync · getting the code` |
 | A failure | the plugin's message ("The creator has to push commit 1a2b3c4d before you can get the code.", "Couldn't reach git@host:team/app.git. Check that you have access to it, or ask the creator." (a remote on disk shows its last two parts)), then "Try again" | same | same | `Code sync · base not pushed`, `Code sync · remote unreachable` |
-| No remote, friend | "Sharing code needs a Git remote" (no button), the creator's words | same | same | `Code sync · friend, no remote` |
+| No remote, friend | "Choose where to keep this project. The creator still needs to share a Git remote." and "Choose folder…" | same | same | `Code sync · friend, no remote` |
 | No remote, creator | "Sharing code needs a Git remote" in `text-label text-ink-3` | ai's `statusExtras`, before ai's own line | `ui/notices.tsx` (`NeedsRemote`) | `Code sync · creator, no remote` |
 | No Runner (browser) | "A copy of the code needs the Tokamaq desktop app", no button | ai's agent row | `ui/get-the-code.tsx` | `Code sync · browser` |
 | Version line | Chip after the title: "Version 3", "Starting commit" (version 0), "Getting version 4…" while catching up (shown after 300 ms, so the sender's own version never flashes it) | chat's header, after the folder chip | `ui/version-chip.tsx` | `Code sync · version`, `Code sync · getting version` |
@@ -25,12 +25,21 @@ thread with every plugin on, one artboard per state.
 
 A listener attached to chat's thread header watches readable version heads
 once per window and asks its Runner to catch up; it also records the base on
-the creator's device when they open a thread that has none yet, so a friend
-can get the code before the creator's first turn. It draws nothing.
+the creator's device when they open a thread without a recorded remote.
+After the creator adds and pushes a remote, reopening the project lets a
+friend choose Get the code without waiting for another turn. It draws nothing.
+
+Choose folder opens a dialog that asks for the path to an existing parent folder on this computer. The
+Runner saves this choice locally for the member, device and thread. It makes a
+new subfolder inside that parent when cloning. Until the creator has a remote,
+the row shows “Folder saved. Waiting for the creator’s Git remote.” with
+“Change folder…”. A saved destination does not grant access to run the agent:
+only a successful registered copy does. The fallback dialog and waiting state are on the “Code sync · choose folder” and
+“Code sync · folder saved” artboards. Desktop members can still use “Get the
+code” for the default app folder. Browser-only members cannot pin a folder.
 
 Adopting an existing clone (`copies.get` with `path`) is not in the window
-yet: plugins have no folder picker, and a typed path field is more than this
-first version needs.
+yet. Choosing a parent for a new copy never adopts or changes an existing clone.
 
 ## Data and actions
 

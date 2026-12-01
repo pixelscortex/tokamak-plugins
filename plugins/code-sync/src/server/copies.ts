@@ -1,6 +1,7 @@
+import { destination as readDestination } from "../local/journal";
 import { action, fail, LOCAL_USER, v } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
-import { getCopy } from "../local/copies";
+import { getCopy, pinFolder } from "../local/copies";
 import { findBase, findCopy, mutation, query } from "./_functions";
 
 // This runs on the server, but the path belongs to the caller's device.
@@ -47,6 +48,18 @@ export const reached = mutation({
     const head = await ctx.db.query("heads").withIndex("by_thread", (q) => q.eq("threadId", threadId)).first();
     if (head && version <= head.number) await ctx.db.patch(row._id, { version, updatedAt: Date.now() });
     return null;
+  },
+});
+
+/** The choice stays on this device. It does not grant folder access until a clone succeeds. */
+export const destination = action({
+  on: "caller",
+  args: { threadId: v.id("threads"), parent: v.optional(v.string()) },
+  handler: async (ctx, { threadId, parent }) => {
+    const creator = await ctx.runQuery(chat.threadCreator, { threadId });
+    if (!creator || creator.id === ctx.auth.user.id) return isCreator();
+    if (parent === undefined) return readDestination(ctx, threadId);
+    return pinFolder(ctx, threadId, parent);
   },
 });
 

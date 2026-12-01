@@ -57,7 +57,7 @@ async function read<T>(path: string): Promise<T | undefined> {
   }
 }
 
-async function write(path: string, data: Pending | Position | Update) {
+async function write(path: string, data: Pending | Position | Update | string) {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = path + "." + randomUUID();
   try {
@@ -72,6 +72,27 @@ async function remove(path: string) {
   await unlink(path).catch((cause: NodeJS.ErrnoException) => {
     if (cause.code !== "ENOENT") throw cause;
   });
+}
+
+function destinationPath(ctx: CallerActionContext, threadId: string) {
+  const dir = directory(ctx);
+  return dir && join(dir, "destinations", key(threadId) + ".json");
+}
+
+export async function destination(ctx: CallerActionContext, threadId: string) {
+  const path = destinationPath(ctx, threadId);
+  return path ? await read<string>(path) ?? null : null;
+}
+
+export async function pinDestination(ctx: CallerActionContext, threadId: string, parent: string) {
+  const path = destinationPath(ctx, threadId);
+  if (!path) throw new Error("This device has no app data folder.");
+  await write(path, parent);
+}
+
+export async function dropDestination(ctx: CallerActionContext, threadId: string) {
+  const path = destinationPath(ctx, threadId);
+  if (path) await remove(path);
 }
 
 export async function recordPending(ctx: CallerActionContext, pending: Pending) {

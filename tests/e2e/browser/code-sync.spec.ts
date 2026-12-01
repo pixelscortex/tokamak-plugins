@@ -251,7 +251,7 @@ test("a friend gets the code, follows each version, sees the same skipped files,
 
     // Ari's desktop before they have a copy: the hint, one action, and the same skipped list.
     await openThread(ariPage, title);
-    await expect(agentLine(ariPage)).toHaveText("Get your own copy of the code to run the agent here");
+    await expect(agentLine(ariPage)).toHaveText("Where should this computer keep the project?");
     await expect(versionChip(ariPage)).toHaveCount(0);
     const ariNotice = replies(ariPage).first().getByRole("button", { name: /^1 file above 100 MB can't be synced/ });
     await ariNotice.click();
@@ -336,9 +336,38 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await expect(samPage.getByRole("group", { name: "Agent" }).getByRole("status").filter({ hasText: "Sharing code needs a Git remote" })).toBeVisible();
     await capture(samPage, "creator-no-remote");
     await openThread(ariPage, localTitle);
-    await expect(agentLine(ariPage)).toHaveText("Sharing code needs a Git remote");
+    await expect(agentLine(ariPage)).toHaveText("Choose where to keep this project. The creator still needs to share a Git remote.");
     await expect(ariPage.getByRole("button", { name: "Get the code" })).toHaveCount(0);
     await capture(ariPage, "friend-no-remote");
+
+    const parent = join(people.ariDesk.home, "My projects");
+    await mkdir(parent);
+    await writeFile(join(parent, "keep.txt"), "already here");
+    await ariPage.getByRole("button", { name: "Choose folder…" }).click();
+    await expect(ariPage.getByRole("dialog")).toHaveCSS("opacity", "1");
+    await capture(ariPage, "choose-folder");
+    await ariPage.getByRole("textbox", { name: "Folder path" }).fill(parent);
+    await ariPage.getByRole("button", { name: "Use folder" }).click();
+    await expect(agentLine(ariPage)).toHaveText("Folder saved. Waiting for the creator’s Git remote.");
+    await expect(ariPage.getByRole("dialog", { includeHidden: true })).toHaveCount(0);
+    await capture(ariPage, "folder-saved");
+    await openThread(ariPage, plainTitle);
+    await openThread(ariPage, localTitle);
+    await expect(agentLine(ariPage)).toHaveText("Folder saved. Waiting for the creator’s Git remote.");
+
+    // Adding the remote outside Tokamaq is enough. Reopen the project without running another agent.
+    await mkdir(local.bare, { recursive: true });
+    gitIn(local.bare, home)("init", "--quiet", "--bare", "--initial-branch=main");
+    local.git("remote", "add", "origin", local.bare);
+    local.git("push", "--quiet", "-u", "origin", "main");
+    await openThread(samPage, plainTitle);
+    await openThread(samPage, localTitle);
+    await expect(async () => {
+      const [copy] = await readdir(parent, { withFileTypes: true }).then(rows => rows.filter(row => row.isDirectory()));
+      expect(copy).toBeDefined();
+      expect(await readFile(join(parent, copy!.name, "a.txt"), "utf8")).toBe("a\n");
+    }).toPass({ timeout: 15000 });
+    expect(await readFile(join(parent, "keep.txt"), "utf8")).toBe("already here");
 
     // The thread's commit was never pushed.
     const ahead = await project(home, "ahead", { ".gitignore": "go\n", "a.txt": "a\n" });

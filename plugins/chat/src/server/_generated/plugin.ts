@@ -2,6 +2,7 @@
 import { createApi, type ReferenceFromDefinition } from "@tokamaq/sdk";
 type References = {
   readonly "messages": {
+    readonly "canResumeAfter": ReferenceFromDefinition<typeof import("../messages/messages")["canResumeAfter"]>;
     readonly "deliver": ReferenceFromDefinition<typeof import("../messages/messages")["deliver"]>;
     readonly "historyBefore": ReferenceFromDefinition<typeof import("../messages/messages")["historyBefore"]>;
     readonly "prompt": ReferenceFromDefinition<typeof import("../messages/messages")["prompt"]>;
@@ -14,6 +15,7 @@ type References = {
   };
 };
 export const plugin: References = createApi("chat", [
+  "messages:canResumeAfter",
   "messages:deliver",
   "messages:historyBefore",
   "messages:prompt",

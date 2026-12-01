@@ -9,6 +9,7 @@ type References = {
     readonly "record": ReferenceFromDefinition<typeof import("../bases")["record"]>;
   };
   readonly "copies": {
+    readonly "destination": ReferenceFromDefinition<typeof import("../copies")["destination"]>;
     readonly "get": ReferenceFromDefinition<typeof import("../copies")["get"]>;
     readonly "mine": ReferenceFromDefinition<typeof import("../copies")["mine"]>;
     readonly "reached": ReferenceFromDefinition<typeof import("../copies")["reached"]>;
@@ -42,6 +43,7 @@ export const api: References = createApi("code-sync", [
   "base:record",
   "bases:get",
   "bases:record",
+  "copies:destination",
   "copies:get",
   "copies:mine",
   "copies:reached",

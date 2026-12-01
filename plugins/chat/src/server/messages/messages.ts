@@ -37,7 +37,7 @@ export const list = query({
 /** Sent text for a fresh agent session, newest first until its size budget fills. */
 export const historyBefore = pluginOnly(
   query({
-    args: { threadId: v.id("threads"), before: v.number() },
+    args: { threadId: v.id("threads"), before: v.optional(v.number()) },
     handler: async ({ db }, { threadId, before }) => {
       const history: { role: "user" | "agent" | "note"; name: string; text: string }[] = [];
       let remaining = HISTORY_BUDGET;
@@ -62,6 +62,20 @@ export const historyBefore = pluginOnly(
       }
       if (omitted) history.push(omittedHistoryNote(omitted));
       return history.reverse();
+    },
+  }),
+);
+
+/** A resumed provider session has never seen chat-only posts by other members. */
+export const canResumeAfter = pluginOnly(
+  query({
+    args: { threadId: v.id("threads"), previousPrompt: v.id("messages"), before: v.optional(v.number()) },
+    handler: async ({ db, auth }, { threadId, previousPrompt, before }) => {
+      for await (const row of recentMessages(db, threadId, before, Infinity)) {
+        if (row._id === previousPrompt) return true;
+        if (row.role === "user" && row.status === "complete" && row.author?.id !== auth.user.id) return false;
+      }
+      return false;
     },
   }),
 );

@@ -1,14 +1,14 @@
 /// <reference types="node" />
 import { fail, isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { randomUUID } from "node:crypto";
-import { mkdir, realpath, rename, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rename, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api } from "../server/_generated/api";
 import type { BaseState } from "../server/schema";
 import { git, gitError } from "./git";
-import { dropPosition, dropUpdate, key } from "./journal";
+import { destination, pinDestination, dropPosition, dropUpdate, key } from "./journal";
 
 type RemoteBase = Extract<BaseState, { kind: "remote" }>;
 
@@ -44,6 +44,16 @@ function defaultPath(threadId: string, remote: string) {
 
 async function exists(path: string) {
   return (await stat(path).catch(() => undefined))?.isDirectory() ?? false;
+}
+
+export async function pinFolder(ctx: CallerActionContext, threadId: Id<"threads">, input: string) {
+  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
+  const expanded = input === "~" ? home : input.startsWith("~/") ? join(home, input.slice(2)) : input;
+  if (!isAbsolute(expanded) || !await exists(expanded))
+    return fail("NotAFolder", { message: "Choose an existing folder on this computer." });
+  const parent = await realpath(expanded);
+  await pinDestination(ctx, threadId, parent);
+  return parent;
 }
 
 async function hasCommit(ctx: CallerActionContext, path: string, commit: string) {
@@ -92,20 +102,22 @@ async function adopt(ctx: CallerActionContext, input: string, base: RemoteBase) 
   return path;
 }
 
-async function clone(ctx: CallerActionContext, path: string, base: RemoteBase) {
+async function clone(ctx: CallerActionContext, path: string, base: RemoteBase, pinned = false) {
   const parent = dirname(path);
-  await mkdir(parent, { recursive: true });
-  const temp = join(parent, `.${basename(path)}.${randomUUID()}`);
+  if (!pinned) await mkdir(parent, { recursive: true });
+  const temp = pinned ? await mkdtemp(join(parent, "tokamaq-project-")) : join(parent, `.${basename(path)}.${randomUUID()}`);
+  let keep = false;
   try {
     const cloned = await git(ctx, parent, ["clone", "--no-checkout", "--quiet", "--no-tags", "--", base.remote, temp]);
     if (cloned.code !== 0) return unreachable(base.remote, cloned);
     if (!await hasCommit(ctx, temp, base.commit)) return baseNotPushed(base.commit);
     await checkout(ctx, temp, base.commit);
     if (ctx.signal.aborted) throw new Error("Copy cancelled");
+    if (pinned) { keep = true; return temp; }
     await rename(temp, path);
     return path;
   } finally {
-    await rm(temp, { recursive: true, force: true });
+    if (!keep) await rm(temp, { recursive: true, force: true });
   }
 }
 
@@ -144,10 +156,11 @@ async function prepareCopy(ctx: CallerActionContext, threadId: Id<"threads">, in
   if (adopted) {
     path = await adopt(ctx, input, base);
   } else {
-    const target = defaultPath(threadId, base.remote);
+    const parent = await destination(ctx, threadId);
+    const target = parent ? join(parent, "project") : defaultPath(threadId, base.remote);
     if (target === null)
       return fail("NoDataFolder", { message: "This device has no app data folder. Choose an existing clone instead." });
-    path = await clone(ctx, target, base);
+    path = await clone(ctx, target, base, parent !== null);
   }
   if (isFailure(path)) return path;
   const recorded = await ctx.runMutation(api.copies.record, { threadId, path, adopted });

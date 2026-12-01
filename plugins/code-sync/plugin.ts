@@ -2,7 +2,7 @@ import { definePlugin } from "@tokamaq/sdk";
 
 export default definePlugin({
   id: "code-sync",
-  version: "0.1.1",
+  version: "0.1.2",
   name: "Code sync",
   description: "Gives thread members their own copy of the project.",
   depends: ["chat", "ai", "code"],

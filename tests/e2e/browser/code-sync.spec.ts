@@ -340,6 +340,20 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await expect(ariPage.getByRole("button", { name: "Get the code" })).toHaveCount(0);
     await capture(ariPage, "friend-no-remote");
 
+    // Adding the remote outside Tokamaq is enough. Reopen the project without running another agent.
+    await mkdir(local.bare, { recursive: true });
+    gitIn(local.bare, home)("init", "--quiet", "--bare", "--initial-branch=main");
+    local.git("remote", "add", "origin", local.bare);
+    local.git("push", "--quiet", "-u", "origin", "main");
+    await openThread(samPage, plainTitle);
+    await openThread(samPage, localTitle);
+    await ariPage.getByRole("button", { name: "Get the code" }).click({ timeout: 10000 });
+    await expect(ariPage.getByRole("button", { name: "Get the code" })).toHaveCount(0);
+    await expect(async () => {
+      const copy = await copyFolder(people.ariDesk.home);
+      expect(await readFile(join(copy, "a.txt"), "utf8")).toBe("a\n");
+    }).toPass({ timeout: 10000 });
+
     // The thread's commit was never pushed.
     const ahead = await project(home, "ahead", { ".gitignore": "go\n", "a.txt": "a\n" });
     await writeFile(join(ahead.folder, "a.txt"), "a, then b\n");

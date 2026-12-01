@@ -4,7 +4,7 @@
  * skipped-files list where its version list says the same.
  */
 import { createEffect } from "solid-js";
-import { isFailure, LOCAL_USER, type Id } from "@tokamaq/sdk";
+import { LOCAL_USER, type Id } from "@tokamaq/sdk";
 import { after, append, attach, auth, hide, layer, prepend, useClient, useQuery } from "@tokamaq/sdk/client";
 import * as ai from "plugin:ai/client";
 import * as chat from "plugin:chat/client";
@@ -16,7 +16,7 @@ import { CopyHint } from "./ui/get-the-code";
 import { endsTurn, NeedsRemote, SetAsideNotice, SkippedNotice, skippedOf } from "./ui/notices";
 import { VersionChip } from "./ui/version-chip";
 
-/** Threads whose base this window already asked the creator's Runner to record. */
+/** Coalesce reads while the creator's Runner is inspecting a folder. */
 const recording = new Set<string>();
 
 /**
@@ -34,16 +34,13 @@ function SyncListener(props: chat.HeaderProps) {
     () => {
       const thread = props.thread;
       const mine = (thread.createdBy ?? LOCAL_USER) === me.id;
-      return mine && thread.folder?.path && !base.loading() && base.data() === null ? thread._id : undefined;
+      return mine && thread.folder?.path && !base.loading() && base.data()?.kind !== "remote" ? thread._id : undefined;
     },
     (threadId) => {
       if (!threadId || recording.has(threadId)) return;
       recording.add(threadId);
       void client.action(api.base.record, { threadId: threadId as Id<"threads"> }).then(
-        (result) => {
-          // No Runner here, or no folder yet: the creator's first turn records it.
-          if (isFailure(result) && result.kind === "noMachine") recording.delete(threadId);
-        },
+        () => recording.delete(threadId),
         () => recording.delete(threadId),
       );
     },

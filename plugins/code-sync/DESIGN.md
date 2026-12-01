@@ -29,7 +29,7 @@ the creator's device when they open a thread without a recorded remote.
 After the creator adds and pushes a remote, reopening the project lets a
 friend choose Get the code without waiting for another turn. It draws nothing.
 
-Choose folder opens the desktop’s native directory picker. Cancel keeps the current choice. On earlier desktops the dialog asks for the path to an existing parent folder on this computer. The
+Choose folder opens a dialog that asks for the path to an existing parent folder on this computer. The
 Runner saves this choice locally for the member, device and thread. It makes a
 new subfolder inside that parent when cloning. Until the creator has a remote,
 the row shows “Folder saved. Waiting for the creator’s Git remote.” with

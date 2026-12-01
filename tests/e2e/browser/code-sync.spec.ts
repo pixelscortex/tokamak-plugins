@@ -354,26 +354,6 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await openThread(ariPage, localTitle);
     await expect(agentLine(ariPage)).toHaveText("Folder saved. Waiting for the creator’s Git remote.");
 
-    // A desktop with the native picker keeps its pin on cancel and uses a new selection.
-    const selected = join(people.ariDesk.home, "Native picker destination");
-    await mkdir(selected);
-    await ariPage.evaluate((folder) => {
-      let cancelled = false;
-      Object.defineProperty(window, "tokamaqChooseProjectFolder", {
-        configurable: true, value: async () => {
-          if (!cancelled) { cancelled = true; return null; }
-          return folder;
-        },
-      });
-    }, selected);
-    const changeFolder = ariPage.getByRole("button", { name: "Change folder…" });
-    await changeFolder.click();
-    await expect(changeFolder).toBeEnabled();
-    await expect(ariPage.getByRole("dialog")).toHaveCount(0);
-    await changeFolder.click();
-    await expect(changeFolder).toBeEnabled();
-    await expect(ariPage.getByRole("dialog")).toHaveCount(0);
-
     // Adding the remote outside Tokamaq is enough. Reopen the project without running another agent.
     await mkdir(local.bare, { recursive: true });
     gitIn(local.bare, home)("init", "--quiet", "--bare", "--initial-branch=main");
@@ -382,9 +362,9 @@ test("Get the code says why it failed, a thread with no code shows nothing, and 
     await openThread(samPage, plainTitle);
     await openThread(samPage, localTitle);
     await expect(async () => {
-      const [copy] = await readdir(selected, { withFileTypes: true }).then(rows => rows.filter(row => row.isDirectory()));
+      const [copy] = await readdir(parent, { withFileTypes: true }).then(rows => rows.filter(row => row.isDirectory()));
       expect(copy).toBeDefined();
-      expect(await readFile(join(selected, copy!.name, "a.txt"), "utf8")).toBe("a\n");
+      expect(await readFile(join(parent, copy!.name, "a.txt"), "utf8")).toBe("a\n");
     }).toPass({ timeout: 15000 });
     expect(await readFile(join(parent, "keep.txt"), "utf8")).toBe("already here");
 

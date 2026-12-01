@@ -17,26 +17,14 @@ export function FolderChoice(props: { path: string | null; save: (path: string) 
       setProblem(error instanceof Error ? error.message : "Could not save this folder.");
     } finally { setBusy(false); }
   }
-  async function choose() {
+  function choose() {
     if (busy()) return;
     setProblem("");
     setPath(props.path ?? "");
-    const picker = (window as Window & { tokamaqChooseProjectFolder?: () => Promise<string | null> }).tokamaqChooseProjectFolder;
-    if (!picker) { setOpen(true); return; }
-    setBusy(true);
-    try {
-      const selected = await picker();
-      if (selected !== null) {
-        setPath(selected);
-        await props.save(selected);
-      }
-    } catch (error) {
-      setProblem(error instanceof Error ? error.message : "Could not choose the folder. Enter its path instead.");
-      setOpen(true);
-    } finally { setBusy(false); }
+    setOpen(true);
   }
   return <>
-    <Button variant="quiet" size="sm" class="ms-2" disabled={busy()} onClick={() => void choose()}>{props.path ? "Change folder…" : "Choose folder…"}</Button>
+    <Button variant="quiet" size="sm" class="ms-2" disabled={busy()} onClick={choose}>{props.path ? "Change folder…" : "Choose folder…"}</Button>
     <Dialog.Root open={open()} onOpenChange={setOpen}>
       <Dialog.Backdrop />
       <Dialog.Content class="fixed inset-0 z-50 h-fit">

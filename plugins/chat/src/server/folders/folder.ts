@@ -9,11 +9,14 @@ export type Folder = Infer<typeof folder>;
 
 export const isFullPath = (path: string) => /^(?:\/|~(?:\/|$)|[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)/.test(path);
 
-/** A stored path belongs to the device that recorded it. Older local threads stay local. */
+/**
+ * A stored path belongs to the device that recorded it. A thread from before
+ * devices were recorded keeps belonging to its creator on every device, as it did then.
+ */
 export function ownsFolder(
   thread: { createdBy?: string; folder?: Folder; folderDevice?: string }, auth: AuthContext,
 ) {
   if ((thread.createdBy ?? LOCAL_USER) !== auth.user.id) return false;
   if (thread.folder?.path === undefined) return true;
-  return thread.folderDevice === undefined ? auth.user.id === LOCAL_USER : thread.folderDevice === auth.device.id;
+  return thread.folderDevice === undefined || thread.folderDevice === auth.device.id;
 }

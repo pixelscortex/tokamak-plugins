@@ -148,7 +148,9 @@ export async function repository(
     const result = await readWorktree(gitAt(ctx, path, {}, signal));
     if (result.root) {
       const { root } = result;
-      const prefix = folderPrefix(root, await realpath(path));
+      // Compare both in their real form: Git does not follow a junction or a
+      // substituted drive the way realpath does.
+      const prefix = folderPrefix(await realpath(root).catch(() => root), await realpath(path));
       return { root, prefix };
     }
     // The local process runner invokes Git through a shell on Unix; a missing

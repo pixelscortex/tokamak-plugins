@@ -1,12 +1,12 @@
 /// <reference types="node" />
 import { isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { mkdir, readdir, unlink } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { isFullLocalPath, join, readWorktree, samePath } from "./paths";
 import { api as ai } from "plugin:ai/server";
 import { api as chat } from "plugin:chat/server";
 import { api } from "../server/_generated/api";
 import { applyUpdate, type Difference } from "./apply-update";
-import { folderPath } from "./git";
+import { folderPath, git } from "./git";
 import { directory, key, readPosition, readUpdate, recordPosition, recordUpdate, type SetAside, type Version } from "./journal";
 import { recoverPending, turnVersionRef, versionRefs } from "./publish";
 import { pauseCatchUp } from "./test-pause";
@@ -42,18 +42,16 @@ async function catchUpFolder(
   if (base?.kind !== "remote") return empty;
   const copy = await ctx.runQuery(api.copies.mine, { threadId });
   folder ??= copy?.path;
-  if (!folder && (await ctx.runQuery(chat.threadCreator, { threadId }))?.id === ctx.auth.user.id) {
-    const path = (await ctx.runQuery(chat.getThread, { threadId }))?.folder?.path;
-    if (path) folder = folderPath(path);
-  }
-  if (!folder || !isAbsolute(folder)) return empty;
+  folder ??= (await ctx.runQuery(chat.deviceFolder, { threadId })) ?? undefined;
+  if (folder) folder = folderPath(folder);
+  if (!folder || !isFullLocalPath(folder)) return empty;
   if (!turnSignal && (await ctx.runQuery(ai.listTurns, { threadId })).some(({ sender, state }) =>
     sender.device === ctx.auth.device.id && (state === "running" || state === "waiting"),
   )) return { skipped: "TurnRunning" };
 
   if (turnSignal) await recoverPending(ctx, threadId, turnSignal).catch(() => {});
   else await recoverPending(ctx, threadId);
-  const root = (await checkedGit(ctx, folder, signal)(["rev-parse", "--show-toplevel"])).join("\n");
+  const { root } = await readWorktree((args) => git(ctx, folder, args, signal));
   if (!root) throw new Error("Couldn't find the project repository.");
   const run = checkedGit(ctx, root, signal);
   const interrupted = await readUpdate(ctx, threadId);
@@ -67,13 +65,13 @@ async function catchUpFolder(
     }
   };
   if (interrupted) {
-    if (interrupted.root !== root || interrupted.threadId !== threadId)
+    if (!samePath(interrupted.root, root) || interrupted.threadId !== threadId)
       throw new Error("The interrupted code update belongs to a different folder.");
-    collect(await applyUpdate(ctx, interrupted, signal, true));
+    collect(await applyUpdate(ctx, { ...interrupted, root }, signal, true));
   }
 
   const position = await readPosition(ctx, threadId);
-  const local = position?.root === root ? position : undefined;
+  const local = position && samePath(position.root, root) ? position : undefined;
   const version = local?.version ?? copy?.version ?? 0;
   const rows = await ctx.runQuery(api.versions.list, { threadId, after: version });
   const skipped = new Map<string, number>();

@@ -38,6 +38,7 @@ try {
   const project = await fixture("project");
   const { args, copy } = await getTheCode(owner, member, project);
   await secondDevice(address, member, args, copy);
+  await creatorOtherDevice(address, owner, args, project);
   await nothingExtraWritten(copy.path, project);
   await turnInTheCopy(owner, member, args, project.folder, copy.path);
   await failures(owner, member, project, args);
@@ -194,6 +195,26 @@ async function getTheCode(owner, member, project) {
   await availability.until("registering a copy enables the turn", (value) => value === true);
   pass("member gets the code; Chat supplies the copy and ai enables turns");
   return { args, copy };
+}
+
+async function creatorOtherDevice(address, owner, args, project) {
+  const token = await h.ownerDevice(address, "Other creator device");
+  const second = await h.connect(address, { token, local: true, env });
+  try {
+    const [a, b] = await Promise.all([owner.query(authCaller, {}), second.query(authCaller, {})]);
+    assert.equal(a.user.id, b.user.id);
+    assert.notEqual(a.device.id, b.device.id);
+    assert.equal(await owner.action(chat.folders.resolve, args), project.folder);
+    assert.equal(await second.action(chat.folders.resolve, args), null);
+    assert.equal(await second.action(code.changes.branch, args), null);
+    assert.equal(await second.action(sync.versions.position, args), null);
+    const copy = await second.action(sync.copies.get, args);
+    assert.ok(!isFailure(copy) && copy.path !== project.folder);
+    assert.equal(await second.action(chat.folders.resolve, args), copy.path);
+  } finally {
+    await h.quit(second);
+  }
+  pass("the creator's second device cannot use the original folder and can get its own copy");
 }
 
 async function secondDevice(address, member, args, first) {

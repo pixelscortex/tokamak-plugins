@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { createHash } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, realpath, rename, unlink, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { isAbsolute } from "node:path";
+import { ancestors, join, nativePath, pathKey, samePath } from "./paths";
 import type { CallerActionContext, Id } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import {
@@ -53,7 +54,7 @@ async function record(ctx: CallerActionContext, tracked: Tracked): Promise<void>
   const dir = directory(ctx);
   if (!dir) throw new Error("the client did not provide its data folder");
   await mkdir(dir, { recursive: true });
-  const file = join(dir, key(threadId, root));
+  const file = join(dir, key(threadId, pathKey(root)));
   const temporary = file + "." + crypto.randomUUID();
   await writeFile(temporary, JSON.stringify(tracked), { mode: 0o600 });
   try {
@@ -84,8 +85,8 @@ export async function findBeforeSnapshot(ctx: CallerActionContext, turn: TurnFol
       // A recorded before cannot silently disappear if the folder or worktree was removed.
       await realpath(folderPath(turn.folder));
       const root = await repository(ctx, tracked.root, turn.signal);
-      if (root?.root === tracked.root) {
-        const found = await find({ root: tracked.root, prefix: tracked.prefix });
+      if (root && samePath(root.root, tracked.root)) {
+        const found = await find({ root: root.root, prefix: tracked.prefix });
         if (found) return found;
       }
       throw new Error("The original snapshot worktree is no longer available");
@@ -97,9 +98,10 @@ export async function findBeforeSnapshot(ctx: CallerActionContext, turn: TurnFol
     if (cause.code !== "ENOENT") throw cause;
   });
   if (!path) return;
-  for (let root = dirname(path); root !== dirname(root); root = dirname(root)) {
-    if (root === current?.root || !(await lstat(join(root, ".git")).catch(() => undefined))) continue;
-    if ((await repository(ctx, root, turn.signal))?.root !== root) continue;
+  for (const root of ancestors(path)) {
+    if ((current && samePath(root, current.root)) || !(await lstat(join(root, ".git")).catch(() => undefined))) continue;
+    const repo = await repository(ctx, root, turn.signal);
+    if (!repo || !samePath(repo.root, root)) continue;
     const found = await find({ root, prefix: folderPrefix(root, path) });
     if (found) return found;
   }
@@ -116,7 +118,9 @@ async function records(dir: string) {
 
 async function readTracked(dir: string, name: string): Promise<Tracked | undefined> {
   const tracked: Tracked = JSON.parse(await readFile(join(dir, name), "utf8"));
-  if (name === key(tracked.threadId, tracked.root) && isAbsolute(tracked.root)) return tracked;
+  if (!isAbsolute(tracked.root)) return;
+  if (name === key(tracked.threadId, tracked.root) || name === key(tracked.threadId, pathKey(tracked.root)))
+    return { ...tracked, root: nativePath(tracked.root) };
 }
 
 export async function pruneSnapshots(ctx: CallerActionContext): Promise<void> {
@@ -143,7 +147,7 @@ export async function ensureAfter(ctx: CallerActionContext, turn: TurnFolder): P
   const saved = await findBeforeSnapshot(ctx, turn);
   if (!saved) return null;
   const { target, before } = saved;
-  const id = key(target.root, turn.threadId, turn.turnId);
+  const id = key(pathKey(target.root), turn.threadId, turn.turnId);
   const running = ending.get(id);
   if (running) return running;
   const save = (async () => {

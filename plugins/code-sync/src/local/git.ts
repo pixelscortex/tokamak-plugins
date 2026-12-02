@@ -1,10 +1,12 @@
 /// <reference types="node" />
 import type { CallerActionContext } from "@tokamaq/sdk";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isFullLocalPath, join, nativePath } from "./paths";
 
 export function folderPath(path: string) {
-  return path === "~" ? homedir() : path.startsWith("~/") ? join(homedir(), path.slice(2)) : path;
+  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
+  const expanded = path === "~" ? home : path.startsWith("~/") ? join(home, path.slice(2)) : path;
+  return isFullLocalPath(expanded) ? nativePath(expanded) : expanded;
 }
 
 async function lines(stream: AsyncIterable<string>) {

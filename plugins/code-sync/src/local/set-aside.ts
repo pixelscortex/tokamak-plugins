@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { join } from "node:path";
+import { join } from "./paths";
 import type { SetAside, Update } from "./journal";
 import { setAsideRefs } from "../refs";
 import type { Reason, Side } from "./merge-rule";

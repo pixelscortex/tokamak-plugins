@@ -48,7 +48,10 @@ and is not stored.
   text, and only with that token. A finished reply can be cancelled or failed.
   Exported from `src/server/api.ts` as `startReply` / `writeReply`.
 - `folders:callerFolder({ threadId })` checks whether the caller started the
-  thread or has a supplied folder on this device. Exported as `callerFolder`.
+  thread and owns its folder on this device, or has a supplied folder here.
+  Exported as `callerFolder`.
+- `folders:deviceFolder({ threadId })` reads this device’s folder without making
+  it. Older shared threads without a recording device do not reuse their stored paths.
 - Caller actions: `folders:resolve`, `folders:check`, `threads:removeLocal`. Call them
   with `client.action`; a window without a Runner receives `noMachine`.
   Only the creator can rename or delete a thread. The server calls the

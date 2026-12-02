@@ -1,7 +1,7 @@
 /// <reference types="node" />
+import { join } from "./paths";
 import type { CallerActionContext } from "@tokamaq/sdk";
 import { lstat } from "node:fs/promises";
-import { join } from "node:path";
 import { git } from "./git";
 
 export type RunGit = (args: string[], options?: Parameters<typeof git>[4]) => Promise<string[]>;

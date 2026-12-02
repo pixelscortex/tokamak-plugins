@@ -1,6 +1,6 @@
 /// <reference types="node" />
 import type { CallerActionContext, Id } from "@tokamaq/sdk";
-import { resolve } from "node:path";
+import { readWorktree, resolveGitPath } from "./paths";
 import { api } from "../server/_generated/api";
 import type { BaseState } from "../server/schema";
 import { git, gitError } from "./git";
@@ -13,13 +13,13 @@ export function relativeRemote(remote: string) {
 export async function readBase(
   ctx: CallerActionContext, folder: string, signal = ctx.signal,
 ): Promise<BaseState> {
-  const found = await git(ctx, folder, ["rev-parse", "--show-toplevel"], signal);
-  if (found.code !== 0) {
+  const found = await readWorktree((args) => git(ctx, folder, args, signal));
+  if (!found.root) {
     if (found.code === 127 || found.err.some((line) => /not a git repository|must be run in a work tree/.test(line)))
       return { kind: "noGit" };
     throw new Error(gitError(found, "Could not find the Git worktree."));
   }
-  const root = found.out.join("\n");
+  const { root } = found;
   const run = (args: string[]) => git(ctx, root, args, signal);
   const [branches, remotes] = await Promise.all([run(["branch", "--show-current"]), run(["remote"])]);
   const branch = branches.out[0];
@@ -38,7 +38,7 @@ export async function readBase(
   if (url.code !== 0 || !remote) throw new Error(gitError(url, "Could not read the Git remote URL."));
   const commit = head.out[0];
   if (head.code !== 0 || !commit) throw new Error(gitError(head, "Could not read the current Git commit."));
-  return { kind: "remote", remote: relativeRemote(remote) ? resolve(root, remote) : remote, commit, ...(branch ? { branch } : {}) };
+  return { kind: "remote", remote: relativeRemote(remote) ? resolveGitPath(root, remote) : remote, commit, ...(branch ? { branch } : {}) };
 }
 
 export async function recordBase(

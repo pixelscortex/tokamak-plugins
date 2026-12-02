@@ -17,4 +17,4 @@ export {
   prompt as readPrompt,
 } from "./messages/messages";
 export { start as startReply, write as writeReply } from "./replies/replies";
-export { callerFolder } from "./folders/folders";
+export { callerFolder, deviceFolder } from "./folders/folders";

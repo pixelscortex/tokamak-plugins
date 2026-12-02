@@ -1,3 +1,4 @@
+import { pathKey, readWorktree } from "../local/paths";
 import { action, provide, v } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer, type DeletedThread } from "plugin:chat/contracts";
 import { folderPath, git } from "../local/git";
@@ -32,10 +33,15 @@ export const cleanupLocal = provide(threadDeletedLocal, {
       const position = await readPosition(ctx, threadId);
       const pending = await listPending(ctx, threadId);
       const folders = new Set([folder, position?.root, ...pending.map((turn) => turn.folder)]);
+      const seen = new Set<string>();
       for (const path of folders) {
         if (!path) continue;
-        const result = await git(ctx, folderPath(path), ["rev-parse", "--show-toplevel"]).catch(() => null);
-        if (result?.code === 0) await deleteVersionRefs(ctx, result.out.join("\n"), threadId);
+        const result = await readWorktree((args) => git(ctx, folderPath(path), args)).catch(() => null);
+        if (!result?.root) continue;
+        const key = pathKey(result.root);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        await deleteVersionRefs(ctx, result.root, threadId);
       }
       for (const turn of pending) await dropPending(ctx, turn);
       await dropPosition(ctx, threadId);

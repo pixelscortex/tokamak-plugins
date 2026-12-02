@@ -1,7 +1,7 @@
 import { action, v, type DatabaseReader, type Doc, type Id } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer } from "../../contracts";
 import { api } from "../_generated/api";
-import { folder } from "../folders/folder";
+import { folder, isFullPath, ownsFolder } from "../folders/folder";
 import { mutation, nonempty, query, thread, threadCreatorId, type Model } from "../_functions";
 
 export const list = query({
@@ -48,6 +48,7 @@ export const start = mutation({
     const threadId = await db.insert("threads", {
       title: titleFrom(content),
       folder: folder.kind === "chosen" ? { kind: "chosen", path: fullPath(folder.path) } : { kind: "own" },
+      ...(folder.kind === "chosen" ? { folderDevice: auth.device.id } : {}),
       createdBy: auth.user.id,
       createdAt: now,
       updatedAt: now,
@@ -76,7 +77,7 @@ export const setFolder = mutation({
     // Threads from before folders existed have none and get an own folder too.
     if (current.folder && (current.folder.kind !== "own" || current.folder.path !== undefined))
       throw new Error("This thread already has a folder");
-    return db.patch(threadId, { folder: { kind: "own", path: fullPath(path) } });
+    return db.patch(threadId, { folder: { kind: "own", path: fullPath(path) }, folderDevice: auth.device.id });
   },
 });
 
@@ -85,7 +86,7 @@ export const recentFolders = query({
   handler: async ({ db, auth }) => {
     const folders: string[] = [];
     for (const row of await db.query("threads").withIndex("by_updatedAt").order("desc").take(RECENT_SCAN)) {
-      if (row.folder?.kind !== "chosen" || threadCreatorId(row) !== auth.user.id) continue;
+      if (row.folder?.kind !== "chosen" || !ownsFolder(row, auth)) continue;
       if (!folders.includes(row.folder.path)) folders.push(row.folder.path);
       if (folders.length === RECENT_FOLDERS) break;
     }
@@ -105,7 +106,7 @@ function titleFrom(text: string) {
  */
 function fullPath(path: string) {
   const value = nonempty(path);
-  if (!/^(\/|~(\/|$)|[A-Za-z]:[\\/])/.test(value)) throw new Error("A folder must be a full path");
+  if (!isFullPath(value)) throw new Error("A folder must be a full path");
   return value;
 }
 
@@ -152,7 +153,7 @@ export const removeLocal = action({
       const hooks = await threadDeletedLocal.list(ctx, {
         onUnavailable: ({ message }) => cleanupFailed(message),
       });
-      const folder = current.folder?.path;
+      const folder = ownsFolder(current, ctx.auth) ? current.folder?.path : undefined;
       const event = { threadId, ...(folder === undefined ? {} : { folder }) };
       await Promise.all(
         hooks.map(async (hook) => {

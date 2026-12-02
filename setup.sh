@@ -82,6 +82,7 @@ links=(
 # From deps/, not from the checkout.
 own=(
   "marked" "deps/node_modules/marked"
+  "@tokamaq-plugin/support" "deps/node_modules/@tokamaq-plugin/support"
 )
 
 # Check everything first, so a problem never leaves half the links changed.

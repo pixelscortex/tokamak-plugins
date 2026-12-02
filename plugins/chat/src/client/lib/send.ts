@@ -1,3 +1,4 @@
+import { isDesktopWindow, runnerFailureMessage } from "./runner-failure";
 import { createSignal } from "solid-js";
 import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { api } from "./api";
@@ -53,5 +54,6 @@ export function createSend(
 export async function resolveFolder(client: TokamaqClient, threadId: Id<"threads">) {
   const path = await client.action(api.folders.resolve, { threadId });
   if (!isFailure(path)) return path ?? undefined;
-  if (path.kind !== "noMachine") throw new Error("The Runner cannot resolve this thread's folder.");
+  if (path.kind !== "noMachine" || isDesktopWindow())
+    throw new Error(runnerFailureMessage(path.kind, "Chat", "The Runner couldn’t open this thread’s folder."));
 }

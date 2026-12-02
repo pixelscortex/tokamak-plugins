@@ -1,3 +1,4 @@
+import { isDesktopWindow, runnerFailureMessage } from "../lib/runner-failure";
 import { For, Show, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isFailure } from "@tokamaq/sdk";
@@ -53,14 +54,15 @@ function FolderPicker(props: EmptyProps): JSX.Element {
     try {
       const path = typed();
       const checked = await client.action(api.folders.check, { path });
-      const result = isFailure(checked) && checked.kind === "noMachine" ? path.trim() : checked;
+      const result = isFailure(checked) && checked.kind === "noMachine" && !isDesktopWindow()
+        ? path.trim() : checked;
       if (isFailure(result)) {
         setProblem(
           result.kind === "NotAFolder"
             ? `There is no folder at ${result.data.path}.`
             : result.kind === "NotFullPath"
               ? "Use a full path."
-              : "The Runner cannot check this folder.",
+              : runnerFailureMessage(result.kind, "Chat", "The Runner couldn’t check this folder."),
         );
         return;
       }

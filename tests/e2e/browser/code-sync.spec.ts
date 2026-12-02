@@ -8,7 +8,9 @@ import { randomBytes } from "node:crypto";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, stat, truncate, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { signInMember } from "../../fake-agent/harness.mjs";
+import { api as chat } from "../../../plugins/chat/src/server/_generated/api";
+import { api as sync } from "../../../plugins/code-sync/src/server/_generated/api";
+import { connect as connectClient, signInMember } from "../../fake-agent/harness.mjs";
 import { startHostedFixture } from "../hosted-fixture";
 import { pickAgentOption } from "./agent-picker";
 import { asDesktop } from "./desktop";
@@ -204,6 +206,48 @@ const exists = (path: string) =>
     () => false,
   );
 
+test("a desktop without code sync sees how to install the server's build", async ({ browser }) => {
+  const plugins = await pluginsWithSync();
+  const shared = await withPlugins(plugins, () =>
+    startHostedFixture({
+      port: 0,
+      ownerKey: randomBytes(32).toString("hex"),
+      extraPlugins: ["chat", "ai", "code", "code-sync", "fake-agent", "basic-auth"],
+    }),
+  );
+  const cleanup: (() => void)[] = [];
+  const page = await browser.newPage(screen);
+  try {
+    const ws = new URL("/ws", shared.url.replace(/^http:/, "ws:")).href;
+    const owner = await connectClient(ws, { token: shared.ownerKey, cleanup });
+    const text = "Add a CSV export";
+    const { threadId } = await owner.mutation(chat.threads.start, { text, folder: { kind: "own" } });
+    await owner.mutation(sync.bases.record, {
+      threadId,
+      state: { kind: "remote", remote: "https://example.invalid/invoices.git", commit: "a".repeat(40) },
+    });
+    const member = await signInMember(shared.url, shared.ownerKey, "Ari");
+
+    await page.addInitScript((key) => localStorage.setItem("tokamaq.access-token", key), member.key);
+    await page.goto(new URL("/p/chat", shared.url).href);
+    const sidebar = page.getByRole("navigation", { name: "Chat threads" });
+    await expect(sidebar.getByText(text, { exact: true })).toBeVisible();
+    // Load the hosted UI without a local client, then make the window identify as desktop.
+    await page.evaluate(() => Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {} }));
+    await openThread(page, text);
+    await expect(agentLine(page)).toHaveText(
+      "This computer doesn’t have this server’s Code sync build. Install it in Settings → Plugins.",
+    );
+    await expect(page.getByRole("button", { name: "Get the code" })).toHaveCount(0);
+    await capture(page, "build-missing");
+  } finally {
+    await page.close();
+    for (const close of cleanup) close();
+    shared.stop();
+    expect(await shared.exited).toBe(0);
+  }
+});
+
 test("a friend gets the code, follows each version, sees the same skipped files, and drops a set-aside edit", async ({
   browser,
 }) => {
@@ -245,6 +289,7 @@ test("a friend gets the code, follows each version, sees the same skipped files,
       await expect(versionChip(plain)).toHaveCount(0);
       await expect(replies(plain).first().getByRole("button", { name: /^1 file above 100 MB/ })).toBeVisible();
       await capture(plain, "browser-needs-desktop");
+
     } finally {
       await plain.close();
     }

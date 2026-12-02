@@ -1,3 +1,4 @@
+import { runnerFailureMessage } from "plugin:chat/client";
 import { For, Show, createSignal, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isFailure, type Id } from "@tokamaq/sdk";
@@ -111,11 +112,9 @@ export function SetAsideNotice(props: ComposerProps): JSX.Element {
         setProblem({
           number,
           line:
-            result.kind === "noMachine"
-              ? "Dropping an edit needs the desktop app"
-              : typeof message === "string"
-                ? message
-                : "Couldn't drop this edit.",
+            result.kind !== "runnerArtifactMismatch" && typeof message === "string"
+              ? message
+              : runnerFailureMessage(result.kind, "Code sync", "Couldn’t drop this edit.", "Dropping an edit needs the Tokamaq desktop app."),
         });
       }
     } catch (cause) {

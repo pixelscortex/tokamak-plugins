@@ -1,3 +1,4 @@
+import { isDesktopWindow, runnerFailureMessage } from "plugin:chat/client";
 import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { state } from "@tokamaq/sdk/client";
 import { api } from "../../server/_generated/api";
@@ -14,6 +15,7 @@ import { api } from "../../server/_generated/api";
 export type Local =
   | { readonly kind: "unknown" }
   | { readonly kind: "noMachine" }
+  | { readonly kind: "failed"; readonly message: string }
   | { readonly kind: "none" }
   | { readonly kind: "at"; readonly version: number };
 
@@ -37,7 +39,10 @@ function setLocal(threadId: string, value: Local) {
 }
 
 function sameLocal(a: Local | undefined, b: Local) {
-  return a?.kind === b.kind && (a.kind !== "at" || (b.kind === "at" && a.version === b.version));
+  if (a?.kind !== b.kind) return false;
+  if (a.kind === "at") return b.kind === "at" && a.version === b.version;
+  if (a.kind === "failed") return b.kind === "failed" && a.message === b.message;
+  return true;
 }
 
 /**
@@ -56,7 +61,11 @@ export function readLocal(client: TokamaqClient, threadId: string): Promise<void
     .then(
       (result) => {
         if (isFailure(result)) {
-          if (result.kind === "noMachine") setLocal(threadId, { kind: "noMachine" });
+          if (result.kind === "noMachine" && !isDesktopWindow()) setLocal(threadId, { kind: "noMachine" });
+          else setLocal(threadId, {
+            kind: "failed",
+            message: runnerFailureMessage(result.kind, "Code sync", "Couldn’t read this device’s code version."),
+          });
           return;
         }
         setLocal(threadId, result ? { kind: "at", version: result.version } : { kind: "none" });

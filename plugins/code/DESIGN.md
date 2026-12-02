@@ -16,10 +16,15 @@ shows each part.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------- |
 | Base: chat's open thread without this plugin (a copy of `Chat · open thread`)                                                                                        | `plugins/chat`                                                                              | `Base · Chat · open thread` |
 | The review panel open beside the thread ("Turn 2", files, plain diffs), with the change cards under the replies and the branch chip and layout control in the header | `plugins/code/src/client/ui/review-panel.tsx`, `ui/change-card.tsx`, `ui/thread-header.tsx` | `Code · review panel`       |
+| The review panel when this computer is missing the server’s Code build | `ui/review-panel.tsx` | `Code · review build missing` |
 
 Not drawn yet: "Started tracking · 12 files", a binary-only change, the
 panel's notes ("Reading the changes…", "No turn in this thread has changed
 files yet.", the 3,000-line cut), the skipped-files notice under a reply.
+
+When the Runner cannot read changes, the panel gives the reason. A missing or different Code build points to
+Settings → Plugins; an offline or lost Runner says to reopen Tokamaq. In a browser with no Runner, the panel still
+asks the member to connect a machine. Other failures name the restriction or include its kind.
 
 ## Parts it offers
 

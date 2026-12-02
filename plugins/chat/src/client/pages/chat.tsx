@@ -1,3 +1,4 @@
+import { runnerFailureMessage } from "../lib/runner-failure";
 import { For, Show, createEffect, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
@@ -81,7 +82,8 @@ export const Chat = view({ route: "/", icon: chatIcon }, () => {
                 const args = { threadId: thread()._id };
                 const deletion = await client.action(api.threads.removeLocal, args);
                 if (isFailure(deletion)) {
-                  if (deletion.kind !== "noMachine") throw new Error("The Runner cannot delete this thread.");
+                  if (deletion.kind !== "noMachine")
+                    throw new Error(runnerFailureMessage(deletion.kind, "Chat", "The Runner couldn’t delete this thread."));
                   await client.mutation(api.threads.remove, args);
                 }
                 if (openThread() === args.threadId) openThread.set(undefined);

@@ -39,14 +39,17 @@ only, disabled as “Stopping…” once somebody asks.
 
 All of these are chat screens with ai's parts in them. The client draws them
 when the caller has a Runner. Caller actions discover agents, run turns and handle controls.
-When a Send has a folder and a resolved agent but its turn start returns `noMachine`,
-the status line on the right of the composer’s agent row says “Connect a machine to run this.”
-Plain chat Send does not show this line.
+The agent row says “Checking agents…” while the thread’s profile can still change
+which agents are available. Send waits for the scoped catalog. A turn start with no Runner
+in a browser says “Connect a machine to run this.” A missing desktop AI build points to
+Settings → Plugins; an offline or lost Runner says to reopen Tokamaq. Turn controls and
+permission questions also show the reason when the Runner cannot act.
 
 | Screen                                                                                         | Source                                                              | Paper artboard              |
 | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------- |
 | Base: chat's open thread without this plugin (a copy of `Chat · open thread`)                  | `plugins/chat`                                                      | `Base · Chat · open thread` |
 | New thread: agent heading when an agent is available, agent row                                | `plugins/ai/src/client/api.tsx`, `ui/agent-row.tsx`                 | `AI · new thread`           |
+| Checking the agent catalog for this thread’s profile | `ui/agent-row.tsx` | `AI · checking agents` |
 | Agent picker open: one popover above the new thread's composer                                 | `ui/agent-picker.tsx`                                               | `AI · picker open`          |
 | Reply while the turn runs: work line with the step and clock, Stop, thread status              | `ui/reply-work.tsx`, `ui/turn-controls.tsx`, `ui/thread-status.tsx` | `AI · reply running`        |
 | Reply after the turn: reply header, "Worked · 5 actions", helper row, text, tasks, plan, usage | `ui/reply-header.tsx`, `ui/reply-work.tsx`, `ui/reply-cards.tsx`    | `AI · reply finished`       |

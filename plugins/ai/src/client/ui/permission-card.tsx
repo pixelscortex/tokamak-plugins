@@ -43,7 +43,7 @@ export function PermissionCard(props: ComposerProps): JSX.Element {
     shortcutsReadyAt = performance.now() + DIGIT_GRACE_MS;
     void stillAsked(client, asked).then(
       (held) => held || setProblem({ id: asked.id, line: expiredLine }),
-      () => {},
+      (cause: unknown) => setProblem({ id: asked.id, line: errorText(cause) }),
     );
   });
 

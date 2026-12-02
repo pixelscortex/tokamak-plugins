@@ -13,3 +13,5 @@ export { onDraftSubmit, onSent, type DraftIntent, type DraftSubmission, type Sen
 export { resolveFolder } from "./lib/send";
 export { holdSend, type Hold } from "./lib/hold";
 export type { Folder, MessageDoc, Thread } from "./lib/api";
+
+export { isDesktopWindow, runnerFailureMessage } from "./lib/runner-failure";

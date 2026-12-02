@@ -1,3 +1,4 @@
+import { runnerFailureMessage } from "plugin:chat/client";
 import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
 import { state } from "@tokamaq/sdk/client";
 import type { Answer } from "../../contracts";
@@ -53,10 +54,9 @@ export const answers: readonly { readonly answer: Answer; readonly label: string
  * question from before the app quit: the card says it expired straight away.
  */
 export async function stillAsked(client: TokamaqClient, question: Waiting): Promise<boolean> {
-  return (
-    (await windowAction(client, api.run.pending, { turnId: question.turnId, questionId: question.id })) ===
-    true
-  );
+  const result = await windowAction(client, api.run.pending, { turnId: question.turnId, questionId: question.id });
+  if (isFailure(result)) throw new Error(runnerFailureMessage(result.kind, "AI", "Couldn’t check this question."));
+  return result === true;
 }
 
 /**
@@ -69,5 +69,7 @@ export async function sendAnswer(client: TokamaqClient, question: Waiting, answe
     questionId: question.id,
     answer,
   });
-  return !isFailure(result);
+  if (!isFailure(result)) return true;
+  if (result.kind === "Expired") return false;
+  throw new Error(runnerFailureMessage(result.kind, "AI", "Couldn’t send this answer."));
 }

@@ -2,7 +2,8 @@
 import type { CallerActionContext, Id } from "@tokamaq/sdk";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute } from "node:path";
+import { join, samePath } from "./paths";
 import type { Decision, Reason, Side } from "./merge-rule";
 
 export type Pending = { threadId: Id<"threads">; turnId: string; folder: string; startVersion: number };
@@ -136,7 +137,7 @@ export async function recordPosition(ctx: CallerActionContext, position: Positio
   const file = positionPath(ctx, position.threadId);
   if (!file) return;
   const previous = await read<Position>(file);
-  if (!previous || previous.root !== position.root || previous.version <= position.version) await write(file, position);
+  if (!previous || !samePath(previous.root, position.root) || previous.version <= position.version) await write(file, position);
 }
 
 export async function dropPosition(ctx: CallerActionContext, threadId: string) {

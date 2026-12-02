@@ -1,7 +1,7 @@
 /// <reference types="node" />
+import { join } from "./paths";
 import type { CallerActionContext } from "@tokamaq/sdk";
 import { lstat, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 
 export async function pauseCatchUp(
   ctx: CallerActionContext, root: string, phase: "download" | "update", signal: CallerActionContext["signal"],

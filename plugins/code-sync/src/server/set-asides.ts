@@ -1,3 +1,4 @@
+import { pathKey, readWorktree } from "../local/paths";
 import { action, fail, provide, v, type AuthContext, type DatabaseReader, type ModelFromSchema } from "@tokamaq/sdk";
 import { threadDeletedLocal, threadDeletedServer, type DeletedThread } from "plugin:chat/contracts";
 import { api as chat } from "plugin:chat/server";
@@ -98,7 +99,7 @@ export const drop = action({
       return fail("UpdatePending", { message: "Finish catching up before dropping these hand edits." });
     const position = await readPosition(ctx, threadId);
     const copy = await ctx.runQuery(api.copies.mine, args);
-    const folder = position?.root ?? copy?.path ?? (await ctx.runQuery(chat.getThread, args))?.folder?.path;
+    const folder = position?.root ?? copy?.path ?? (await ctx.runQuery(chat.deviceFolder, args));
     if (!folder) return fail("NoFolder", { message: "Couldn't find this device's code folder." });
     const ref = setAsideRefs(threadId) + number;
     await checkedGit(ctx, folderPath(folder), ctx.signal)(["update-ref", "--no-deref", "-d", ref]);
@@ -127,13 +128,16 @@ export const cleanupSetAsideRefs = provide(threadDeletedLocal, {
       const update = await readUpdate(ctx, threadId);
       const pending = await listPending(ctx, threadId);
       const folders = new Set([folder, position?.root, update?.root, ...pending.map((turn) => turn.folder)]);
+      const seen = new Set<string>();
       for (const path of folders) {
         if (!path) continue;
-        const result = await git(ctx, folderPath(path), ["rev-parse", "--show-toplevel"]).catch(() => null);
-        if (result?.code === 0) {
-          const run = checkedGit(ctx, result.out.join("\n"), ctx.signal);
-          await deleteSetAsideRefs(run, threadId);
-        }
+        const result = await readWorktree((args) => git(ctx, folderPath(path), args)).catch(() => null);
+        if (!result?.root) continue;
+        const key = pathKey(result.root);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const run = checkedGit(ctx, result.root, ctx.signal);
+        await deleteSetAsideRefs(run, threadId);
       }
     },
   }),

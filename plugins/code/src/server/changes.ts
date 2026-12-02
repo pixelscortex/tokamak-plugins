@@ -10,28 +10,30 @@ import { repository, type Repository } from "../local/git";
  */
 
 /**
- * Each thread's worktree once found: a thread's folder never changes, and the
+ * Each device folder's worktree once found: the
  * branch chip asks every few seconds. A folder without Git is looked up again
  * each time, so Git added later is found; a worktree that stops working is dropped.
  */
-const repositories = new Map<Id<"threads">, Repository>();
+const repositories = new Map<string, Repository>();
 
 async function withRepository<T>(
   ctx: CallerActionContext,
   threadId: Id<"threads">,
   read: (repo: Repository) => Promise<T>,
 ): Promise<T | null> {
-  let repo = repositories.get(threadId);
+  const folder = await ctx.runQuery(chat.deviceFolder, { threadId });
+  if (!folder) return null;
+  const key = JSON.stringify([ctx.auth.user.id, ctx.auth.device.id, threadId, folder]);
+  let repo = repositories.get(key);
   if (!repo) {
-    const thread = await ctx.runQuery(chat.getThread, { threadId });
-    repo = thread?.folder?.path ? await repository(ctx, thread.folder.path) : undefined;
+    repo = await repository(ctx, folder);
     if (!repo) return null;
-    repositories.set(threadId, repo);
+    repositories.set(key, repo);
   }
   try {
     return await read(repo);
   } catch (cause) {
-    repositories.delete(threadId);
+    repositories.delete(key);
     throw cause;
   }
 }

@@ -1,6 +1,6 @@
 /// <reference types="node" />
+import { join } from "./paths";
 import { isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
-import { join } from "node:path";
 import { PACK_FIELD, packName, packPath } from "../pack";
 import { api } from "../server/_generated/api";
 import { directory, key } from "./journal";

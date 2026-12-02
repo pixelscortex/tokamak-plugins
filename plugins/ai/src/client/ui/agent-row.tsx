@@ -139,7 +139,7 @@ function Row(props: {
 }): JSX.Element {
   let row: HTMLDivElement | undefined;
   const [catalog, setCatalog] = createSignal<readonly AgentEntry[] | undefined>(undefined);
-  const [checking, setChecking] = createSignal(false);
+  const [checking, setChecking] = createSignal(true);
   let revision = 0;
   let catalogJson: string | undefined;
   let retired = false;
@@ -162,12 +162,13 @@ function Row(props: {
     void agentCatalog(props.client, props.threadId).then(
       (list) => {
         if (request !== revision) return;
-        setChecking(false);
         rememberCatalog(props.client, props.threadId, list);
         const json = JSON.stringify(list);
-        if (json === catalogJson) return;
-        catalogJson = json;
-        setCatalog(list);
+        if (json !== catalogJson) {
+          catalogJson = json;
+          setCatalog(list);
+        }
+        setChecking(false);
       },
       () => {
         if (request !== revision) return;
@@ -175,6 +176,9 @@ function Row(props: {
       },
     );
   };
+  // The unscoped agent list can report a local sign-out while this thread's
+  // profile supplies credentials. Wait for the scoped answer before showing setup problems.
+  queueMicrotask(() => refreshCatalog());
   const resolved = () => props.resolved(catalog());
   const notOffered = () => {
     const current = resolved();
@@ -188,13 +192,13 @@ function Row(props: {
   };
   const missing = () => {
     const current = resolved();
+    if (!current) return;
+    if (checking()) return "Checking agents…";
     return notOffered()
       ? "Pick an available agent or change your selection."
-      : current && unavailable(current.agent);
+      : unavailable(current.agent);
   };
-  onCleanup(
-    holdSend((composer) => composer.threadId === props.threadId && (checking() || missing() !== undefined)),
-  );
+  onCleanup(holdSend((composer) => composer.threadId === props.threadId && missing() !== undefined));
   const refresh = (open: boolean) => {
     if (!open) return;
     void refreshAgents(props.client);

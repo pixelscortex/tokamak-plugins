@@ -2,7 +2,7 @@ import { isFailure, type TokamaqClient } from "@tokamaq/sdk";
 import { onSent, type Sent } from "plugin:chat/client";
 import { runWindowTurn } from "./turn-controls";
 import { errorText, hookRunnerUpdate } from "../../shared/turn-shared";
-import { connectMachine, connectedClient, machineNotice, notice, reasonLine, unavailable } from "./agents";
+import { connectedClient, machineNotice, notice, reasonLine, unavailable } from "./agents";
 import { threadChoices, toStored } from "./choices";
 import { guardQuit } from "./quit";
 import { watchQueue } from "./queue";
@@ -34,7 +34,7 @@ export async function startTurn(client: TokamaqClient, sent: Sent): Promise<void
     // The row was a moment out of date, or the thread is busy: say what the Runner found.
     if (isFailure(result)) {
       if (result.kind === "noMachine") {
-        machineNotice.set(connectMachine);
+        machineNotice.set(reasonLine(result.kind, resolved.agent.name));
         return;
       }
       if (result.kind === "runnerCapabilityUnavailable") {

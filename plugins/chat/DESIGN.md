@@ -5,7 +5,7 @@ nothing about agents or code; `ai` and `code` add to its parts.
 Paper page: `App 1:1 · Chat plugin`.
 
 Folder checking and resolution, and deletion with machine cleanup, use caller
-actions. Without a Runner, Chat stores the chosen path as typed and deletes
+actions. A browser without a Runner can store a chosen path as typed and delete
 threads through the server mutation.
 
 The creator can run a turn, as can a member with a folder supplied through
@@ -18,13 +18,20 @@ beginning it. Without a supplied folder, a member's message stays plain chat.
 | Screen                                                             | Source                                                                    | Paper artboard               |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------- | ---------------------------- |
 | New thread: icon, "Start a conversation", folder choices, composer | `plugins/chat/src/client/pages/chat.tsx` (`NewThread`), `ui/empty.tsx`    | `Chat · new thread`          |
+| Choose a folder: missing desktop build | `ui/empty.tsx`, `lib/runner-failure.ts` | `Chat · choose folder, build missing` |
 | Open thread: header, messages, composer                            | `pages/chat.tsx` (`OpenThread`), `ui/message.tsx`, `ui/thread-header.tsx` | `Chat · open thread`         |
 | Thread menu open (Rename, Delete thread)                           | `ui/thread-header.tsx` (`ThreadMenu`)                                     | `Chat · thread menu`         |
 | Thread list in the sidebar ("New thread ⌘N", then threads)         | `ui/thread-list.tsx`                                                      | shown on every chat artboard |
 
-Not drawn yet: the composer with text in it (Send filled), the "Choose a folder" dialog, the delete dialog, a failed or
+Not drawn yet: the composer with text in it (Send filled), the delete dialog, a failed or
 stopped reply line ("Stopped · by Ari", "Failed · …"), and a queued message
 (dashed box). Cancelling a queued message shows "Stopped" without a name.
+
+The folder dialog reports invalid paths and missing folders inline. A missing or mismatched local build says
+“This computer doesn’t have this server’s Chat build. Install it in Settings → Plugins.” An offline or lost Runner says
+“The Runner on this computer isn’t reachable. Reopen Tokamaq.” Other failures name the restriction or include its kind.
+A browser with no Runner still accepts the full path as typed. Opening a thread folder and cleaning up during deletion
+use the same Runner messages when they fail. A stored folder is opened only on the device that recorded it.
 
 ## Parts it offers
 

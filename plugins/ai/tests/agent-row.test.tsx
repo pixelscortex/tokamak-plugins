@@ -29,6 +29,7 @@ const ready: Info = {
 let installed: { id: string; name: string; info: Info }[] = [];
 let stored: JsonValue = null;
 let scoped: typeof installed | undefined;
+let scopedWait: Promise<void> | undefined;
 let requestedScope: JsonValue;
 let creator: JsonValue = { id: "local", name: "Sam" };
 let canRun = true;
@@ -69,7 +70,10 @@ function client(): TokamaqClient {
         return (args.messageId === sent.messageId && runningHere) || { turnId, state: "done" };
       if (name !== "ai/agents:list") throw new Error(`Unexpected action ${name}`);
       asked += 1;
-      if (args.threadId || args.draft) requestedScope = args.threadId ?? "draft";
+      if (args.threadId || args.draft) {
+        requestedScope = args.threadId ?? "draft";
+        await scopedWait;
+      }
       return structuredClone(
         (args.threadId || args.draft) && scoped ? scoped : installed,
       ) as unknown as JsonValue;
@@ -140,6 +144,7 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup();
   stored = null;
   scoped = undefined;
+  scopedWait = undefined;
   requestedScope = null;
   creator = { id: "local", name: "Sam" };
   canRun = true;
@@ -156,8 +161,7 @@ afterEach(() => {
 test("with one agent, signed out, the agent picker still opens and asks again", async () => {
   installed = [{ id: "solo", name: "Solo", info: { ...ready, signedIn: false } }];
   mount(undefined);
-  const status = await screen.findByRole("status");
-  expect(status.textContent).toBe("Solo is signed out. Sign in, then come back.");
+  await screen.findByText("Solo is signed out. Sign in, then come back.");
   expect(isHeld(composer(undefined))).toBe(true);
   // Signed out, the chip names only the agent.
   const closed = screen.getByRole("button", { name: chip("Solo") });
@@ -173,12 +177,28 @@ test("with one agent, signed out, the agent picker still opens and asks again", 
   expect(screen.getByRole("button", { name: chip("Solo · opus 5.5"), hidden: true })).toBeTruthy();
 });
 
+test("an open thread waits for its profile's agent status before showing a local sign-out", async () => {
+  installed = [{ id: "codex", name: "Codex", info: { ...ready, signedIn: false } }];
+  stored = { agent: { id: "codex", name: "Codex" }, model: "opus", access: "ask" };
+  scoped = [{ ...installed[0]!, info: ready }];
+  let release!: () => void;
+  scopedWait = new Promise((resolve) => (release = resolve));
+  mount(threadId);
+  await screen.findByText("Checking agents…");
+  expect(screen.queryByText(/Codex is signed out/)).toBeNull();
+  expect(isHeld(composer(threadId))).toBe(true);
+  expect(requestedScope).toBe(threadId);
+  release();
+  await screen.findByRole("button", { name: chip("Codex · opus 5.5") });
+  expect(screen.queryByText(/Codex is signed out/)).toBeNull();
+  expect(isHeld(composer(threadId))).toBe(false);
+});
+
 test("a thread whose agent plugin was removed keeps that agent, says it isn't installed and holds Send", async () => {
   installed = [{ id: "solo", name: "Solo", info: ready }];
   stored = { agent: { id: "gone", name: "Gone" }, model: "opus", access: "ask" };
   mount("t1");
-  const status = await screen.findByRole("status");
-  expect(status.textContent).toBe("Gone isn't installed.");
+  await screen.findByText("Gone isn't installed.");
   expect(screen.getByRole("button", { name: chip("Gone") })).toBeTruthy();
   expect(isHeld(composer("t1"))).toBe(true);
   expect(isHeld(composer("t2"))).toBe(false);

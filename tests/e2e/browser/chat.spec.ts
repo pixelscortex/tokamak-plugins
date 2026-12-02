@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { out, screen, shot } from "./screen-capture";
 
 // Chat on its own: pure threads, no agent. The real server runs the chat build;
 // two pages stand in for two windows on the same server.
@@ -115,4 +116,21 @@ test("a chosen folder is stored with the thread and offered again", async ({ pag
     .getByRole("button", { name: /New thread/ })
     .click();
   await expect(page.locator(`[role="radio"][title="${folder}"]`)).toBeVisible();
+});
+
+test("a desktop without the Chat build cannot accept a folder unchecked", async ({ page }) => {
+  await page.setViewportSize(screen.viewport);
+  await page.emulateMedia({ colorScheme: screen.colorScheme });
+  await openChat(page);
+  // The endpoint has no Runner. Mark this already-open window as a desktop
+  // so the same noMachine result takes the desktop path, without Tauri startup.
+  await page.evaluate(() => Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {} }));
+  await page.getByRole("button", { name: "Choose a folder…" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Folder path" }).fill("C:/Users/t/project");
+  await dialog.getByRole("button", { name: "Use folder" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "This computer doesn’t have this server’s Chat build. Install it in Settings → Plugins.",
+  );
+  if (out) await shot(page, "chat-choose-folder-build-missing");
 });

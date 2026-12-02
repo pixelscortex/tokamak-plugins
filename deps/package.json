@@ -2,7 +2,9 @@
   "name": "tokamaq-plugins-deps",
   "private": true,
   "description": "Packages the plugins import that no Tokamaq checkout installs. setup.sh installs them here and links them into node_modules.",
+  "workspaces": ["plugin-support"],
   "dependencies": {
+    "@tokamaq-plugin/support": "workspace:*",
     "marked": "18.2.0"
   }
 }

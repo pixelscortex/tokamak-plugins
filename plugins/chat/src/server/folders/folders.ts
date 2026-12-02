@@ -1,13 +1,24 @@
 /// <reference types="node" />
-import { action, fail, v } from "@tokamaq/sdk";
-import { mkdir, stat } from "node:fs/promises";
+import { action, fail, v, type AuthContext, type Id } from "@tokamaq/sdk";
+import { mkdir, realpath, stat } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { isAbsolute, join, resolve as resolvePath } from "node:path";
+import pathModule, { isAbsolute, join } from "node:path";
+import { isFullLocalPath, joinLocalPath, nativePath } from "@tokamaq-plugin/support/paths";
 import { memberFolders } from "../../contracts";
 import { api } from "../_generated/api";
-import { query, threadCreatorId } from "../_functions";
+import { query } from "../_functions";
+import { ownsFolder } from "./folder";
 
-/** Whether the caller owns the thread or has a supplied folder on this device. */
+async function suppliedFolder(threadId: Id<"threads">, auth: AuthContext): Promise<string | null> {
+  const request = { threadId, userId: auth.user.id, deviceId: auth.device.id };
+  for (const provider of await memberFolders.list()) {
+    const path = await provider.folderFor(request);
+    if (path !== null) return path;
+  }
+  return null;
+}
+
+/** Whether the caller owns the thread folder here or has a supplied folder on this device. */
 export const callerFolder = query({
   args: { threadId: v.id("threads") },
   handler: async ({ db, auth }, { threadId }): Promise<
@@ -15,13 +26,20 @@ export const callerFolder = query({
   > => {
     const thread = await db.get(threadId);
     if (!thread) return null;
-    if (threadCreatorId(thread) === auth.user.id) return { kind: "creator" };
-    const request = { threadId, userId: auth.user.id, deviceId: auth.device.id };
-    for (const provider of await memberFolders.list()) {
-      const path = await provider.folderFor(request);
-      if (path !== null) return { kind: "member", path };
-    }
-    return null;
+    if (ownsFolder(thread, auth)) return { kind: "creator" };
+    const path = await suppliedFolder(threadId, auth);
+    return path === null ? null : { kind: "member", path };
+  },
+});
+
+/** Read only the folder associated with this caller's device, without creating it. */
+export const deviceFolder = query({
+  args: { threadId: v.id("threads") },
+  handler: async (ctx, { threadId }): Promise<string | null> => {
+    const thread = await ctx.db.get(threadId);
+    if (!thread) return null;
+    if (ownsFolder(thread, ctx.auth)) return thread.folder?.path ?? null;
+    return suppliedFolder(threadId, ctx.auth);
   },
 });
 
@@ -40,15 +58,17 @@ export const resolve = action({
   handler: async (ctx, { threadId }) => {
     const thread = await ctx.runQuery(api.threads.get, { threadId });
     if (!thread) throw new Error("Thread no longer exists");
-    if (threadCreatorId(thread) !== ctx.auth.user.id) {
-      const supplied = await ctx.runQuery(api.folders.callerFolder, { threadId });
-      return supplied?.kind === "member" ? supplied.path : null;
+    if (!ownsFolder(thread, ctx.auth)) {
+      const supplied = await ctx.runQuery(api.folders.deviceFolder, { threadId });
+      return supplied === null ? null : expand(supplied);
     }
     const folder = thread.folder;
     if (folder?.kind === "chosen") return expand(folder.path);
     if (folder?.path !== undefined) {
-      await mkdir(folder.path, { recursive: true });
-      return folder.path;
+      const path = expand(folder.path);
+      if (path === null) return null;
+      await mkdir(path, { recursive: true });
+      return path;
     }
     // Threads from before folders existed work in a folder of their own, too.
     const data = appData();
@@ -70,17 +90,16 @@ export const check = action({
   args: { path: v.string() },
   handler: async (_ctx, { path }) => {
     const full = expand(path.trim());
-    if (!isAbsolute(full)) return fail("NotFullPath", {});
+    if (full === null) return fail("NotFullPath", {});
     const found = await stat(full).catch(() => undefined);
     if (!found?.isDirectory()) return fail("NotAFolder", { path: full });
-    return full;
+    return pathModule.sep === "\\" ? nativePath(await realpath(full), pathModule) : full;
   },
 });
 
-function expand(path: string): string {
-  if (path === "~") return home();
-  if (path.startsWith("~/")) return join(home(), path.slice(2));
-  return resolvePath(path);
+function expand(path: string): string | null {
+  const full = path === "~" ? home() : path.startsWith("~/") ? joinLocalPath(pathModule, home(), path.slice(2)) : path;
+  return isFullLocalPath(full, pathModule) ? nativePath(full, pathModule) : null;
 }
 
 function home(): string {

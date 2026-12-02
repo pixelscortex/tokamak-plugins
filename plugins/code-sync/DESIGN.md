@@ -1,7 +1,7 @@
 # Code sync
 
 Gives members their own copy of a thread's Git project, starting at the
-creator's recorded commit. The creator keeps working in their own folder.
+creator's recorded commit. The creator keeps working in their own folder on the device where they started the thread. Their other devices can get their own copy.
 
 ## Screens
 
@@ -18,6 +18,7 @@ thread with every plugin on, one artboard per state.
 | No remote, friend | "Choose where to keep this project. The creator still needs to share a Git remote." and "Choose folder…" | same | same | `Code sync · friend, no remote` |
 | No remote, creator | "Sharing code needs a Git remote" in `text-label text-ink-3` | ai's `statusExtras`, before ai's own line | `ui/notices.tsx` (`NeedsRemote`) | `Code sync · creator, no remote` |
 | No Runner (browser) | "A copy of the code needs the Tokamaq desktop app", no button | ai's agent row | `ui/get-the-code.tsx` | `Code sync · browser` |
+| Runner unavailable | A missing or different build points to Settings → Plugins; an offline or lost Runner says to reopen Tokamaq | ai’s status row, the folder dialog and the set-aside row | `ui/get-the-code.tsx`, `ui/notices.tsx` | `Code sync · build missing` |
 | Version line | Chip after the title: "Version 3", "Starting commit" (version 0), "Getting version 4…" while catching up (shown after 300 ms, so the sender's own version never flashes it) | chat's header, after the folder chip | `ui/version-chip.tsx` | `Code sync · version`, `Code sync · getting version` |
 | Skipped files | Collapsible trigger "12 files above 100 MB can't be synced (coming soon)"; its panel lists each `FileName` with its size in `text-data` | chat's `footer`, last reply of the turn; the same for the sender, every receiver and a browser | `ui/notices.tsx` (`SkippedNotice`) | `Code sync · skipped files` |
 | Set-aside edit | "Your edit to project.txt was set aside: version 2 changed it too. Your next turn asks the agent to combine them." and a quiet Button "Drop my edit" | chat's composer `top`, above the prompt (only on the member's own device) | `ui/notices.tsx` (`SetAsideNotice`) | `Code sync · set-aside edit` |

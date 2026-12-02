@@ -4,6 +4,7 @@ type References = {
   readonly "folders": {
     readonly "callerFolder": ReferenceFromDefinition<typeof import("../folders/folders")["callerFolder"]>;
     readonly "check": ReferenceFromDefinition<typeof import("../folders/folders")["check"]>;
+    readonly "deviceFolder": ReferenceFromDefinition<typeof import("../folders/folders")["deviceFolder"]>;
     readonly "resolve": ReferenceFromDefinition<typeof import("../folders/folders")["resolve"]>;
   };
   readonly "messages": {
@@ -25,6 +26,7 @@ type References = {
 export const api: References = createApi("chat", [
   "folders:callerFolder",
   "folders:check",
+  "folders:deviceFolder",
   "folders:resolve",
   "messages:list",
   "messages:post",

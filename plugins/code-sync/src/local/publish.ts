@@ -1,8 +1,9 @@
 /// <reference types="node" />
+import { join } from "./paths";
 import { isFailure, type ArgsOf, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { mkdtemp, rmdir, unlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { api as code } from "plugin:code/server";
 import { api as chat } from "plugin:chat/server";
 import { refKey } from "../pack";

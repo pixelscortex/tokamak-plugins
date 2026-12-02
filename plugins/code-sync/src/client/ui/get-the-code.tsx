@@ -1,3 +1,4 @@
+import { isDesktopWindow, runnerFailureMessage } from "plugin:chat/client";
 import { Match, Switch, createEffect, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isFailure, type Id, type TokamaqClient } from "@tokamaq/sdk";
@@ -34,7 +35,9 @@ function messageOf(kind: string, data: unknown): string {
   const fields = (data ?? {}) as { message?: unknown; remote?: unknown };
   if (kind === "RemoteUnreachable" && typeof fields.remote === "string")
     return `Couldn't reach ${shortRemote(fields.remote)}. Check that you have access to it, or ask the creator.`;
-  return typeof fields.message === "string" && fields.message ? fields.message : fallbackMessage;
+  return kind !== "runnerArtifactMismatch" && typeof fields.message === "string" && fields.message
+    ? fields.message
+    : runnerFailureMessage(kind, "Code sync", fallbackMessage, "A copy of the code needs the Tokamaq desktop app.");
 }
 
 /**
@@ -89,7 +92,7 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
     try {
       const result = await client.action(api.copies.get, { threadId: id as Id<"threads"> });
       if (isFailure(result)) {
-        if (result.kind === "noMachine") {
+        if (result.kind === "noMachine" && !isDesktopWindow()) {
           await readLocal(client, id);
           setState(idle, id);
           return;
@@ -110,9 +113,10 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
     const kind = base.data()?.kind;
     if (active.data()?.stoppingAt !== undefined) return;
     if (kind !== "remote" && kind !== "noRemote") return;
-    const local = localOf(threadId()).kind;
-    if (local === "noMachine") return "noMachine";
-    if (local !== "none") return;
+    const local = localOf(threadId());
+    if (local.kind === "noMachine") return "noMachine";
+    if (local.kind === "failed") return "runnerFailed";
+    if (local.kind !== "none") return;
     if (kind === "noRemote") return "noRemote";
     return state().kind;
   };
@@ -130,6 +134,12 @@ export function CopyHint(props: RowProps, Original: OriginalElement): JSX.Elemen
       </Match>
       <Match when={shown() === "noMachine"}>
         <Original>A copy of the code needs the Tokamaq desktop app</Original>
+      </Match>
+      <Match when={shown() === "runnerFailed" && localOf(threadId())}>
+        {(local) => {
+          const status = local();
+          return status.kind === "failed" ? <Original>{status.message}</Original> : <Original />;
+        }}
       </Match>
       <Match when={shown() === "idle"}>
         <Original>Where should this computer keep the project?</Original>

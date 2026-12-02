@@ -1,3 +1,4 @@
+import { runnerFailureMessage } from "plugin:chat/client";
 import { isFailure, type Id, type MachineFailure, type TokamaqClient } from "@tokamaq/sdk";
 import { state } from "@tokamaq/sdk/client";
 import type { Info } from "../../contracts";
@@ -131,13 +132,12 @@ export function reasonLine(reason: Reason, agent: string, updateRequired?: strin
     case "noMachine":
     case "machineOffline":
     case "machineLost":
-      return connectMachine;
     case "machineForbidden":
     case "machineLimit":
     case "runnerArtifactMismatch":
     case "serverOnly":
     case "runnerCapabilityUnavailable":
-      return "This machine cannot run this action.";
+      return runnerFailureMessage(reason, "AI", "This machine can’t run this action.");
     case "NotInstalled":
       return updateRequired ?? `${agent} isn't installed.`;
     case "SignedOut":

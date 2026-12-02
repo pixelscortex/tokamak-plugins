@@ -2,12 +2,12 @@
 import { fail, isFailure, type CallerActionContext, type Id } from "@tokamaq/sdk";
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, realpath, rename, rm, stat } from "node:fs/promises";
-import { homedir } from "node:os";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isFullLocalPath, join, pathKey, readWorktree, resolveGitPath, samePath } from "./paths";
 import { api } from "../server/_generated/api";
 import type { BaseState } from "../server/schema";
-import { git, gitError } from "./git";
+import { folderPath, git, gitError } from "./git";
 import { destination, pinDestination, dropPosition, dropUpdate, key } from "./journal";
 
 type RemoteBase = Extract<BaseState, { kind: "remote" }>;
@@ -27,17 +27,17 @@ function stripRemote(remote: string) {
 async function remoteKey(root: string, url: string) {
   const value = url.trim();
   const local = value.startsWith("file://") ? fileURLToPath(value)
-    : isAbsolute(value) || !value.includes(":") ? resolve(root, value)
+    : isFullLocalPath(value) || !value.includes(":") ? resolveGitPath(root, value)
     : null;
   if (local === null) return stripRemote(value);
-  return stripRemote(await realpath(local).catch(() => local));
+  return stripRemote(pathKey(await realpath(local).catch(() => local)));
 }
 
 function defaultPath(threadId: string, remote: string) {
   const data = process.env.TOKAMAQ_APP_DATA_DIR;
   if (!data || !isAbsolute(data)) return null;
   const key = threadId.slice(threadId.lastIndexOf(":") + 1).replace(/[^A-Za-z0-9_-]/g, "_");
-  const segment = stripRemote(remote).split(/[/:]/).at(-1) ?? "";
+  const segment = stripRemote(remote).split(/[\\/:]/).at(-1) ?? "";
   const name = segment.replace(/[^A-Za-z0-9_.-]/g, "_");
   return join(data, "code-sync", "copies", key, name && name !== "." && name !== ".." ? name : "project");
 }
@@ -47,9 +47,8 @@ async function exists(path: string) {
 }
 
 export async function pinFolder(ctx: CallerActionContext, threadId: Id<"threads">, input: string) {
-  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
-  const expanded = input === "~" ? home : input.startsWith("~/") ? join(home, input.slice(2)) : input;
-  if (!isAbsolute(expanded) || !await exists(expanded))
+  const expanded = folderPath(input.trim());
+  if (!isFullLocalPath(expanded) || !await exists(expanded))
     return fail("NotAFolder", { message: "Choose an existing folder on this computer." });
   const parent = await realpath(expanded);
   await pinDestination(ctx, threadId, parent);
@@ -66,13 +65,12 @@ async function checkout(ctx: CallerActionContext, path: string, commit: string) 
 }
 
 async function adopt(ctx: CallerActionContext, input: string, base: RemoteBase) {
-  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
-  const expanded = input === "~" ? home : input.startsWith("~/") ? join(home, input.slice(2)) : input;
-  if (!isAbsolute(expanded) || !await exists(expanded))
+  const expanded = folderPath(input.trim());
+  if (!isFullLocalPath(expanded) || !await exists(expanded))
     return fail("NotAFolder", { message: "Choose an existing folder on this device." });
   const path = await realpath(expanded);
-  const root = await git(ctx, path, ["rev-parse", "--show-toplevel"]);
-  if (root.code !== 0 || await realpath(root.out.join("\n")) !== path)
+  const { root } = await readWorktree((args) => git(ctx, path, args));
+  if (!root || !samePath(await realpath(root), path))
     return fail("NotAClone", { message: "Choose the root folder of a Git clone." });
 
   const expected = await remoteKey(path, base.remote);

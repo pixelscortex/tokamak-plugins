@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import type { CallerActionContext } from "@tokamaq/sdk";
 import { lstat, mkdir, open, readdir, rename, rmdir, unlink } from "node:fs/promises";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { sep } from "node:path";
+import { gitPath, gitRelativePath, join, nativePath, parentsWithin, pathKey, resolveGitPath } from "./paths";
 import { git, isAncestor } from "./git";
 import { isFailure } from "@tokamaq/sdk";
 import { api } from "../server/_generated/api";
@@ -81,22 +82,25 @@ async function currentFiles(run: RunGit, root: string, paths: Entry[], staging: 
   const regular: { path: string; mode: string }[] = [];
   const links: string[] = [];
   type Parent = { kind: "present" } | { kind: "missing" } | { kind: "blocked"; at: string };
-  const parents = new Map<string, Parent>([[root, { kind: "present" }]]);
-  async function inspectParent(folder: string): Promise<Parent> {
-    const known = parents.get(folder);
-    if (known) return known;
-    let parent = await inspectParent(dirname(folder));
-    // Do not follow a symlink (or a file) in the middle of a shared path.
-    if (parent.kind === "present") {
+  const parents = new Map<string, Parent>();
+  async function inspectParent(file: string): Promise<Parent> {
+    let parent: Parent = { kind: "present" };
+    for (const folder of parentsWithin(root, file).reverse()) {
+      if (parent.kind !== "present") break;
+      const key = pathKey(folder);
+      const known = parents.get(key);
+      if (known) { parent = known; continue; }
+      // Do not follow a symlink (or a file) in the middle of a shared path.
       const stat = await statPath(folder);
-      parent = !stat ? { kind: "missing" } : stat.isDirectory() ? parent : { kind: "blocked", at: relative(root, folder).split(sep).join("/") };
+      if (!stat) parent = { kind: "missing" };
+      else if (!stat.isDirectory()) parent = { kind: "blocked", at: gitRelativePath(root, folder) };
+      parents.set(key, parent);
     }
-    parents.set(folder, parent);
     return parent;
   }
   for (const { path } of paths) {
     const full = join(root, path);
-    const parent = await inspectParent(dirname(full));
+    const parent = await inspectParent(full);
     if (parent.kind !== "present") {
       if (parent.kind === "blocked") blockers.set(path, parent.at);
       continue;
@@ -269,7 +273,7 @@ async function isBinary(path: string) {
 // bytes directly into files so CR/LF, missing newlines and other bytes survive.
 async function unpackBlob(run: RunGit, scratch: string, blob: string) {
   await mkdir(scratch, { recursive: true, mode: 0o700 });
-  const gitDir = (await run(["rev-parse", "--absolute-git-dir"])).join("\n");
+  const gitDir = nativePath((await run(["rev-parse", "--absolute-git-dir"])).join("\n"));
   const [file] = await run(["-C", scratch, "--git-dir=" + gitDir, "unpack-file", blob]);
   if (!file || !/^\.merge_file_[A-Za-z0-9]+$/.test(file)) throw new Error("Git did not unpack the file.");
   return join(scratch, file);
@@ -379,12 +383,13 @@ async function buildPlan(
 }
 
 export async function applyUpdate(ctx: CallerActionContext, update: Update, signal: Signal, replay: boolean) {
+  update = { ...update, root: nativePath(update.root) };
   const { root, threadId, from, to } = update;
   const run = checkedGit(ctx, root, signal);
   // A death during checkout leaves a scratch file, never half a file in the folder.
-  const [gitPath] = await run(["rev-parse", "--git-path", "tokamaq-update-" + key(threadId, String(update.startedAt))]);
-  if (!gitPath) throw new Error("Git did not return an update scratch path.");
-  const staging = resolve(root, gitPath);
+  const scratchPath = (await run(["rev-parse", "--git-path", "tokamaq-update-" + key(threadId, String(update.startedAt))])).join("\n");
+  if (!scratchPath) throw new Error("Git did not return an update scratch path.");
+  const staging = resolveGitPath(root, scratchPath);
   await discardStaging(staging);
   const differs: Difference[] = [];
   let setAside: UpdatePlan["setAside"];
@@ -458,7 +463,7 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
       if (merged.length) await run(["update-index", "-z", "--index-info"], {
         env, input: merged.map(({ path, final }) => `${final!.mode} ${final!.blob}\t${path}\0`).join(""),
       });
-      await run(["checkout-index", "-f", "-z", "--stdin", "--prefix=" + join(staging, "files") + sep], {
+      await run(["checkout-index", "-f", "-z", "--stdin", "--prefix=" + gitPath(join(staging, "files")) + "/"], {
         env, input: writes.map(({ path }) => path + "\0").join(""),
       });
     }
@@ -472,10 +477,9 @@ export async function applyUpdate(ctx: CallerActionContext, update: Update, sign
     for (const entry of deletes) {
       if (signal.aborted) throw new Error("Code update cancelled.");
       const path = join(root, entry.path);
+      const parents = parentsWithin(root, path);
       await unlink(path);
-      for (let parent = dirname(path); parent !== root && await removeEmpty(parent); parent = dirname(parent)) {
-        // Parent removed; try the next one up.
-      }
+      for (const parent of parents) if (!await removeEmpty(parent)) break;
       await noteApplied(entry);
     }
     for (const entry of writes) {

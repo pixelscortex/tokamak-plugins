@@ -9,5 +9,5 @@ export function folderName(path: string): string {
  * Windows drive. A relative path would depend on where a program happens to start.
  */
 export function isFullPath(path: string): boolean {
-  return /^(\/|~(\/|$)|[A-Za-z]:[\\/])/.test(path.trim());
+  return /^(?:\/|~(?:\/|$)|[A-Za-z]:[\\/]|\\\\[^\\]+\\[^\\]+)/.test(path.trim());
 }

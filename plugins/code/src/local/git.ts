@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { cp, lstat, mkdtemp, realpath, rm, unlink } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
-import { join, relative, resolve, sep } from "node:path";
+import { sep } from "node:path";
+import { gitRelativePath, isFullLocalPath, join, nativePath, readWorktree, resolveGitPath } from "./paths";
 import type { CallerActionContext, Id } from "@tokamaq/sdk";
 
 export type Repository = { root: string; prefix: string };
@@ -142,11 +143,14 @@ export async function repository(
   signal = ctx.signal,
 ): Promise<Repository | undefined> {
   const path = folderPath(folder);
+  if (!isFullLocalPath(path)) return;
   try {
-    const result = await gitAt(ctx, path, {}, signal)(["rev-parse", "--show-toplevel"]);
-    if (result.code === 0) {
-      const root = result.out.join("\n");
-      const prefix = folderPrefix(root, await realpath(path));
+    const result = await readWorktree(gitAt(ctx, path, {}, signal));
+    if (result.root) {
+      const { root } = result;
+      // Compare both in their real form: Git does not follow a junction or a
+      // substituted drive the way realpath does.
+      const prefix = folderPrefix(await realpath(root).catch(() => root), await realpath(path));
       return { root, prefix };
     }
     // The local process runner invokes Git through a shell on Unix; a missing
@@ -161,15 +165,13 @@ export async function repository(
 }
 
 export function folderPath(folder: string): string {
-  return folder === "~"
-    ? homedir()
-    : folder.startsWith("~/")
-      ? join(homedir(), folder.slice(2))
-      : resolve(folder);
+  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
+  const expanded = folder === "~" ? home : folder.startsWith("~/") ? join(home, folder.slice(2)) : folder;
+  return isFullLocalPath(expanded) ? nativePath(expanded) : expanded;
 }
 
 export function folderPrefix(root: string, path: string): string {
-  return relative(root, path).split(sep).join("/");
+  return gitRelativePath(root, path);
 }
 
 const MAX_NEW_FILE_BYTES = 100_000_000;
@@ -258,7 +260,7 @@ async function seedIndex(repoGit: Git, git: Git, root: string, index: string, ha
     return;
   }
   const indexPath = (await checked(repoGit, ["rev-parse", "--git-path", "index"])).join("\n");
-  const copied = await cp(resolve(root, indexPath), index, { preserveTimestamps: true }).then(
+  const copied = await cp(resolveGitPath(root, indexPath), index, { preserveTimestamps: true }).then(
     () => true,
     (cause: unknown) => {
       if (isMissing(cause)) return false;

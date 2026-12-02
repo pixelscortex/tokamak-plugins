@@ -1,5 +1,5 @@
 import { destination as readDestination } from "../local/journal";
-import { action, fail, LOCAL_USER, v } from "@tokamaq/sdk";
+import { action, fail, v } from "@tokamaq/sdk";
 import { api as chat } from "plugin:chat/server";
 import { getCopy, pinFolder } from "../local/copies";
 import { findBase, findCopy, mutation, query } from "./_functions";
@@ -24,7 +24,7 @@ export const record = mutation({
   args: { threadId: v.id("threads"), path: v.string(), adopted: v.boolean() },
   handler: async (ctx, { threadId, path, adopted }) => {
     const thread = await ctx.runQuery(chat.getThread, { threadId });
-    if (thread && (thread.createdBy ?? LOCAL_USER) === ctx.auth.user.id) return isCreator();
+    if ((await ctx.runQuery(chat.callerFolder, { threadId }))?.kind === "creator") return isCreator();
     if (!thread || (await findBase(ctx.db, threadId))?.state.kind !== "remote")
       return fail("NoBase", { message: "This thread has no Git remote recorded." });
     if (!absolutePath.test(path)) return fail("NotAFolder", { message: "The copy must have an absolute folder path." });
@@ -56,8 +56,9 @@ export const destination = action({
   on: "caller",
   args: { threadId: v.id("threads"), parent: v.optional(v.string()) },
   handler: async (ctx, { threadId, parent }) => {
-    const creator = await ctx.runQuery(chat.threadCreator, { threadId });
-    if (!creator || creator.id === ctx.auth.user.id) return isCreator();
+    if (!await ctx.runQuery(chat.getThread, { threadId }))
+      return fail("NoThread", { message: "This thread is no longer available." });
+    if ((await ctx.runQuery(chat.callerFolder, { threadId }))?.kind === "creator") return isCreator();
     if (parent === undefined) return readDestination(ctx, threadId);
     return pinFolder(ctx, threadId, parent);
   },
@@ -67,8 +68,7 @@ export const get = action({
   on: "caller",
   args: { threadId: v.id("threads"), path: v.optional(v.string()) },
   handler: async (ctx, { threadId, path }) => {
-    const creator = await ctx.runQuery(chat.threadCreator, { threadId });
-    if (creator?.id === ctx.auth.user.id) return isCreator();
+    if ((await ctx.runQuery(chat.callerFolder, { threadId }))?.kind === "creator") return isCreator();
     return getCopy(ctx, threadId, path);
   },
 });

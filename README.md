@@ -22,10 +22,10 @@ TOKAMAQ_DIR=/path/to/tokamaq ./setup.sh
 
 `setup.sh` links `@tokamaq/sdk`, `@tokamaq/build`, `@tokamaq/ui` and
 `@tokamaq/runtime`, plus the plugins' build and test dependencies, into `node_modules`.
-Packages a plugin uses that Tokamaq does not install (today `marked`) are
+Packages a plugin uses that Tokamaq does not install are
 declared in `deps/package.json`; setup installs them there from `deps/bun.lock`
-and links them too. Run it again after moving the checkout; it only replaces
-its own links.
+and links them too. This includes `marked` and the local package with shared
+path helpers. Run it again after moving the checkout; it only replaces its own links.
 
 This repository is the only home of the plugins: Tokamaq no longer has a
 `plugins/` folder.

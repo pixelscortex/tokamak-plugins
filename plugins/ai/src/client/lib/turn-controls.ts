@@ -65,10 +65,10 @@ async function submit(
   if (holder.state !== "queued" && holder.sender.id === senderId && intent === "steer") {
     const result = await windowAction(client, api.run.steer, { turnId: holder._id, text });
     if (isFailure(result)) {
-      if (result.kind === "noMachine" || result.kind === "runnerCapabilityUnavailable")
-        throw new Error(reasonLine(result.kind, ""));
+      if (result.kind === "EmptySteer") return false;
       if (result.kind === "NoSteerHandler")
         throw new Error("This agent doesn't accept follow-ups during a turn. Use Cmd+Enter to queue.");
+      if (result.kind !== "NotRunning") throw new Error(reasonLine(result.kind, ""));
       if (!(await client.query(api.turns.pending, { threadId }))) return false;
       throw new Error("This turn is running in another window or is ending.");
     }

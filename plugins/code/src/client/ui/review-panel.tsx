@@ -1,3 +1,4 @@
+import { runnerFailureMessage } from "plugin:chat/client";
 import { For, Match, Show, Switch, createEffect, createSignal } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { isFailure, type Id, type MachineFailure, type ResultOf, type TokamaqClient } from "@tokamaq/sdk";
@@ -47,8 +48,7 @@ async function load(client: TokamaqClient, threadId: Id<"threads">, turnId?: str
 function unavailable(failure: MachineFailure): Loaded {
   return {
     state: "failed",
-    reason:
-      failure.kind === "noMachine" ? "Connect a machine to run this." : "The Runner cannot read the changes.",
+    reason: runnerFailureMessage(failure.kind, "Code", "The Runner couldn’t read the changes."),
   };
 }
 
